@@ -104,6 +104,25 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
   - **Left:** `PartnerDialog` sends name and description untrimmed. Admin CI's
     "reactivates in one tap" failed once on 5.30.0 (`Unable to find role="menuitem"
     and name "Ativar"`) and passed on rerun; the DOM dump was truncated, so no cause.
+- **5.32.0: cultivar details export and import, `admin/` only.** No API change: the
+  file is built from and written through the existing cultivar and details routes.
+  - **Shape:** one JSON envelope (`sator-cultivar-details`, version 1) for the list
+    and the record page, so either file works in either place. `admin/README.md`
+    has the format; `types/detailsFile.ts` holds the parse and the plan.
+  - **List import** shows a reviewed plan before any write, then writes one
+    cultivar at a time and reports failures per name. A key the file omits keeps
+    the stored value and only an explicit null clears, matching the record page;
+    the first build replaced the whole record and would have wiped every field a
+    partial file left out. A file over 1000 entries is refused, since the review
+    lists each one.
+  - **Record-page import** is details-only and opens the edit dialog with each
+    changed field marked "Do arquivo"; nothing saves until Salvar.
+  - **Also in this batch:** a range field is judged once focus leaves the pair,
+    so typing the minimum no longer flags an unfinished maximum as inverted; a
+    pasted link shows its accents (`decodeURI`, which keeps `%2F` and `%26`).
+  - **Pasto Certo was down on 2026-10-20**, refusing connections from Railway, a
+    local machine and a fetch tool alike (`net::ERR_TUNNEL_CONNECTION_FAILED` in the
+    reader). The admin still blames our reader for it; a distinct message is owed.
 - **5.29.0: resend invite, M3 admin forms, translations, legal `2026-10-19.3`.**
   - **History:** the app's history button shows on every tab, since it holds comparisons too.
   - **Resend invite:** a superuser resends a pending invite from the user's menu

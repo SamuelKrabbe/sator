@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button, CloseButton, Dialog, Stack, Text, Portal } from "@chakra-ui/react";
 import { useLanguage } from "@/i18n";
 
@@ -11,6 +12,11 @@ interface ConfirmDialogProps {
     confirmLabel: string;
     tone?: "danger" | "warning";
     isLoading?: boolean;
+    confirmDisabled?: boolean;
+    /** A result with nothing to cancel. */
+    hideCancel?: boolean;
+    /** Body content past the two lines, e.g. a list of what the action touches. */
+    children?: ReactNode;
     onConfirm: () => void;
     onClose: () => void;
 }
@@ -25,6 +31,9 @@ export function ConfirmDialog({
     confirmLabel,
     tone = "danger",
     isLoading = false,
+    confirmDisabled = false,
+    hideCancel = false,
+    children,
     onConfirm,
     onClose,
 }: ConfirmDialogProps) {
@@ -54,27 +63,31 @@ export function ConfirmDialog({
                                         {detail}
                                     </Text>
                                 )}
+                                {children}
                             </Stack>
                         </Dialog.Body>
 
                         <Dialog.Footer gap={3} pt={2}>
-                            <Button
-                                variant="ghost"
-                                color="muted"
-                                _hover={{ bg: "border", color: "text" }}
-                                onClick={onClose}
-                                disabled={isLoading}
-                                flex={1}
-                                minH={{ base: 12, md: "auto" }}
-                            >
-                                {t('common.cancel')}
-                            </Button>
+                            {!hideCancel && (
+                                <Button
+                                    variant="ghost"
+                                    color="muted"
+                                    _hover={{ bg: "border", color: "text" }}
+                                    onClick={onClose}
+                                    disabled={isLoading}
+                                    flex={1}
+                                    minH={{ base: 12, md: "auto" }}
+                                >
+                                    {t('common.cancel')}
+                                </Button>
+                            )}
                             <Button
                                 bg={bg}
                                 color={fg}
                                 _hover={tone === "danger" ? { bg: "danger.hover" } : { bg: "warningContainer", opacity: 0.9 }}
                                 onClick={onConfirm}
                                 loading={isLoading}
+                                disabled={confirmDisabled}
                                 flex={1}
                                 minH={{ base: 12, md: "auto" }}
                             >

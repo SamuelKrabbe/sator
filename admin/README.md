@@ -254,6 +254,41 @@ each reconnect and backs off 3s → 60s, resetting on `open`. Without the refres
 it retried into a `401` every three seconds indefinitely — seen ninety times in
 one production log.
 
+### Export and import of cultivar details
+
+Dev and prod hold different UUIDs, so the cultivar catalogue travels as a file and
+cultivars are matched by `name` (trimmed, case-insensitive, Unicode NFC). The
+Cultivares list has an overflow menu before Criar: "Exportar cultivares" writes
+every cultivar, sorted by name, "Importar cultivares" reads a file back through a
+reviewed plan. A record page's menu has the same pair for one cultivar.
+
+The file is one JSON envelope for both flows, so a file from either works in
+either place:
+`{ "format": "sator-cultivar-details", "version": 1, "exported_at": ISO, "cultivars": [{ "name", "is_brs", "species" | null, "details": CultivarDetailsRequest | null }] }`.
+`species` is the API's species value, never a genus derived from the binomial.
+The shape and the plan live in `features/cultivars/types/detailsFile.ts`, the
+sequential writer in `detailsImport.ts`.
+
+List import never writes before the dialog is confirmed. The dialog lists new
+cultivars (each with a checkbox, ticked by default), identity changes
+(`is_brs` and `species`, old to new), details written for the first time versus
+replaced, a count of unchanged ones, and invalid entries with the reason; invalid
+entries are skipped. A new name that differs from an existing one only by accents
+is flagged "parece ser X" and starts unticked. A key the file omits keeps the
+stored value; only a field the file carries as null clears it. A file holds at
+most 1000 entries, so the review can list each one. Nothing is ever deleted or renamed. Writes
+run one at a time and failures are reported per name; a cultivar whose creation
+fails gets no details. Re-running a file is idempotent: the plan is built from the
+server's current state, so a second run reports everything unchanged.
+
+Record-page import is details-only and never touches the open cultivar's name,
+`is_brs` or `species`. It takes the entry with this cultivar's name; if the file has
+exactly one entry under another name it uses that one and the dialog says "Detalhes
+de X"; with several entries and none matching it refuses. The file's values open
+the usual "Editar detalhes" dialog, each changed field marked "Do arquivo" like the
+Pasto Certo fill marks its own, and nothing is saved until Salvar. A field the file
+lacks keeps the record's value.
+
 ### Service worker updates
 
 This app is a PWA too, and its update path is **the same implementation as

@@ -15,14 +15,17 @@ import {
 import { ApiError } from '@/lib/api'
 import { CultivarPage } from './index'
 
-const { getByIDMock, updateMock, createMock, listMock, deleteMock, readMock } = vi.hoisted(() => ({
+const { getByIDMock, updateMock, createMock, listMock, deleteMock, readMock, saveBlobMock } = vi.hoisted(() => ({
   listMock: vi.fn(),
   getByIDMock: vi.fn(),
   updateMock: vi.fn(),
   createMock: vi.fn(),
   deleteMock: vi.fn(),
   readMock: vi.fn(),
+  saveBlobMock: vi.fn(),
 }))
+
+vi.mock('@/utils/download', () => ({ saveBlob: saveBlobMock }))
 
 vi.mock('@/features/auth', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -364,5 +367,162 @@ describe('CultivarPage', () => {
 
     expect(await screen.findByText('list')).toBeInTheDocument()
     expect(deleteMock).toHaveBeenCalledWith(A.id)
+  })
+})
+
+describe('CultivarPage details file', () => {
+  const kebab = lookup(pt, 'common.moreActions')
+  const exportItem = lookup(pt, 'detailsTransfer.exportDetails')
+  const importItem = lookup(pt, 'detailsTransfer.importDetails')
+  const fromFile = lookup(pt, 'detailsTransfer.fromFile')
+
+  function fileOf(entries: unknown[]) {
+    const body = JSON.stringify({ format: 'sator-cultivar-details', version: 1, exported_at: '', cultivars: entries })
+    return new File([body], 'detalhes.json', { type: 'application/json' })
+  }
+  const entry = (name: string, extra: Record<string, unknown> = {}) => ({
+    name, is_brs: false, species: null, details: { drought_tolerance: 5, dm_yield_t_ha_year: { lower: '8', upper: '20' } }, ...extra,
+  })
+
+  async function pageReady(d: CultivarDetailsResponse | null) {
+    getByIDMock.mockResolvedValue(served(A, d))
+    renderAt(`/cultivars/${A.id}`)
+    const button = await screen.findByRole('button', { name: editDetails })
+    await waitFor(() => expect(button).toBeEnabled())
+  }
+
+  const picker = () => screen.getByLabelText(importItem, { selector: 'input' })
+
+  it('exports the cultivar as the shared envelope with its identity and details', async () => {
+    await pageReady(details('d-a', A.id, { drought_tolerance: 4, source: 'embrapa' }))
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: kebab }))
+    await user.click(await screen.findByRole('menuitem', { name: exportItem }))
+
+    await waitFor(() => expect(saveBlobMock).toHaveBeenCalledTimes(1))
+    const [blob, filename] = saveBlobMock.mock.calls[0] as [Blob, string]
+    expect(filename).toMatch(/^detalhes-zuri-\d{4}-\d{2}-\d{2}\.json$/)
+    const file = JSON.parse(await blob.text())
+    expect(file.format).toBe('sator-cultivar-details')
+    expect(file.cultivars).toHaveLength(1)
+    expect(file.cultivars[0]).toMatchObject({ name: 'Zuri', is_brs: true, species: 'Megathyrsus maximus' })
+    expect(file.cultivars[0].details.drought_tolerance).toBe(4)
+  })
+
+  it('has nothing to export while the cultivar has no details', async () => {
+    await pageReady(null)
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: kebab }))
+    expect(await screen.findByRole('menuitem', { name: exportItem })).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('prefills the details form from the entry with this name, marks it, and saves nothing until Salvar', async () => {
+    await pageReady(details('d-a', A.id, { cold_tolerance: 3 }))
+    updateMock.mockResolvedValue(details('d-a', A.id))
+    const user = userEvent.setup()
+
+    await user.upload(picker(), fileOf([entry('Marandu'), entry('zuri ')]))
+
+    const dialog = await screen.findByRole('dialog', { name: editDetails })
+    expect(within(dialog).getByLabelText(minOf(dmYield))).toHaveValue('8')
+    expect(within(dialog).getByLabelText(maxOf(dmYield))).toHaveValue('20')
+    expect(within(within(dialog).getByRole('group', { name: drought })).getByRole('button', { name: 'Alta' }))
+      .toHaveAttribute('aria-pressed', 'true')
+    expect(within(dialog).getAllByText(fromFile).length).toBeGreaterThan(0)
+    expect(within(dialog).getByText(lookup(pt, 'detailsTransfer.bannerSame'))).toBeInTheDocument()
+    expect(updateMock).not.toHaveBeenCalled()
+    expect(createMock).not.toHaveBeenCalled()
+
+    await user.click(within(dialog).getByRole('button', { name: saveLabel }))
+    await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(1))
+    // A field the file does not carry stays as the record has it.
+    expect(updateMock).toHaveBeenCalledWith(A.id, expect.objectContaining({
+      drought_tolerance: 5, dm_yield_t_ha_year: { lower: '8', upper: '20' }, cold_tolerance: 3,
+    }))
+  })
+
+  it('names a nameless entry by its place in the file, never as this cultivar', async () => {
+    await pageReady(null)
+    const user = userEvent.setup()
+
+    const nameless: Record<string, unknown> = { ...entry('x') }
+    delete nameless.name
+    await user.upload(picker(), fileOf([nameless]))
+
+    const dialog = await screen.findByRole('dialog', { name: editDetails })
+    expect(within(dialog).getByText(lookup(pt, 'detailsTransfer.bannerOther').replace('{{name}}', '#1'))).toBeInTheDocument()
+  })
+
+  it('takes the only entry of another name and says whose details they are', async () => {
+    await pageReady(null)
+    const user = userEvent.setup()
+
+    await user.upload(picker(), fileOf([entry('Marandu')]))
+
+    const dialog = await screen.findByRole('dialog', { name: editDetails })
+    expect(within(dialog).getByText(lookup(pt, 'detailsTransfer.bannerOther').replace('{{name}}', 'Marandu'))).toBeInTheDocument()
+    expect(within(dialog).getByLabelText(minOf(dmYield))).toHaveValue('8')
+  })
+
+  it('never changes the open cultivar identity from a file', async () => {
+    await pageReady(null)
+    createMock.mockResolvedValue(details('d-new', A.id))
+    const user = userEvent.setup()
+
+    await user.upload(picker(), fileOf([entry('Zuri', { is_brs: false, species: null })]))
+    const dialog = await screen.findByRole('dialog', { name: editDetails })
+    await user.click(within(dialog).getByRole('button', { name: saveLabel }))
+
+    await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(updateMock)).not.toHaveBeenCalled()
+  })
+
+  it('refuses a file with several entries and none of this name, opening nothing', async () => {
+    await pageReady(null)
+    const user = userEvent.setup()
+
+    await user.upload(picker(), fileOf([entry('Marandu'), entry('Mombaça')]))
+
+    expect(await screen.findByText(lookup(pt, 'detailsTransfer.pickNoMatch').replace('{{name}}', 'Zuri'))).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('refuses an entry without details', async () => {
+    await pageReady(null)
+    const user = userEvent.setup()
+
+    await user.upload(picker(), fileOf([entry('Zuri', { details: null })]))
+
+    expect(await screen.findByText(lookup(pt, 'detailsTransfer.pickNoDetails'))).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('shows a range the form refuses under its field and holds the save', async () => {
+    await pageReady(null)
+    const user = userEvent.setup()
+
+    await user.upload(picker(), fileOf([entry('Zuri', { details: { dm_yield_t_ha_year: { lower: '30', upper: '3' } } })]))
+    const dialog = await screen.findByRole('dialog', { name: editDetails })
+    await user.click(within(dialog).getByRole('button', { name: saveLabel }))
+
+    expect(await within(dialog).findByText(lookup(pt, 'cultivarsDetails.rangeInvertedError'))).toBeInTheDocument()
+    expect(createMock).not.toHaveBeenCalled()
+  })
+
+  it('discards the file on Cancelar and the next plain edit opens unmarked', async () => {
+    await pageReady(null)
+    const user = userEvent.setup()
+
+    await user.upload(picker(), fileOf([entry('Zuri')]))
+    const dialog = await screen.findByRole('dialog', { name: editDetails })
+    await user.click(within(dialog).getByRole('button', { name: lookup(pt, 'common.close') }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(createMock).not.toHaveBeenCalled()
+
+    const reopened = await openDetails(user)
+    expect(within(reopened).queryByLabelText(minOf(dmYield))).not.toBeInTheDocument()
+    expect(within(reopened).queryByText(fromFile)).not.toBeInTheDocument()
   })
 })

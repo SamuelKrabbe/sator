@@ -186,6 +186,18 @@ describe('CultivarsTable flow', () => {
         await waitFor(() => expect(within(table).getByText('Xaraes')).toBeInTheDocument())
     })
 
+    it('puts the file menu in the toolbar before Criar', async () => {
+        acceptLegalTerms()
+        getCultivarsWithDetailsMock.mockResolvedValue([{ ...cultivar(), details: null }])
+
+        await loginAndGoToCultivars()
+        await waitFor(() => getTable())
+
+        const menu = await screen.findByRole('button', { name: pt.detailsTransfer.menuLabel })
+        const create = screen.getByRole('button', { name: pt.cultivars.addButton })
+        expect(menu.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
     it('opens the record page from a table row, with no separate details button', async () => {
         acceptLegalTerms()
         getCultivarsWithDetailsMock.mockResolvedValue([{ ...cultivar({ name: 'Xaraes' }), details: null }])

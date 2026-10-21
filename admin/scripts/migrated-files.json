@@ -20,6 +20,8 @@
   "src/features/cultivars/components/CultivarPage/cards.tsx",
   "src/features/cultivars/components/CultivarPage/DetailsDialog.tsx",
   "src/features/cultivars/components/CultivarPage/PastoCertoFill.tsx",
+  "src/features/cultivars/components/transfer/CultivarsImportDialog.tsx",
+  "src/features/cultivars/components/transfer/CultivarsTransfer.tsx",
   "src/features/standards/components/StandardsPage.tsx",
   "src/features/standards/components/StandardsSection.tsx",
   "src/features/standards/components/PmsGrid.tsx",

@@ -1,3 +1,5 @@
+import { readableUrl } from "@/utils/url";
+
 export interface NumericRange {
   lower: string | null;
   upper: string | null;
@@ -246,7 +248,7 @@ export function applyPastoCertoRead(
 
   next.source = "embrapa";
   next.source_title = "Pasto Certo";
-  next.source_url = read.source_url;
+  next.source_url = readableUrl(read.source_url);
   next.source_checked_on = today;
   for (const key of ["source", "source_title", "source_url", "source_checked_on"] as const) filled.add(key);
   return { form: next, filled };

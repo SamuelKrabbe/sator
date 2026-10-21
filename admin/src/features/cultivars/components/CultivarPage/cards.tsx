@@ -227,12 +227,20 @@ export function RangeInput({ label, value, unit, hint, error, note, onChange, on
             aria-describedby={describedBy}
             placeholder={placeholder}
             onChange={(e) => change(side, e.target.value)}
-            onBlur={onBlur}
         />
     );
 
     return (
-        <Stack gap={1} role="group" aria-labelledby={labelId}>
+        // Judged once focus leaves the pair: moving from min to max is still typing, so an
+        // unfinished max would read as an inverted range.
+        <Stack
+            gap={1}
+            role="group"
+            aria-labelledby={labelId}
+            onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onBlur?.();
+            }}
+        >
             <Text id={labelId} textStyle="label" color="muted">{label}</Text>
             <HStack gap={2}>
                 {input("lower", lower, t('cultivarsDetails.minPlaceholder'))}

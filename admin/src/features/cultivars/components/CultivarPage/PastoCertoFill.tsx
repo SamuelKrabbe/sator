@@ -5,6 +5,7 @@ import { FormField } from "@/components/common";
 import { readPastoCerto, type PastoCertoReadResult } from "@/features/cultivars";
 import { type DictKey, useLanguage } from "@/i18n";
 import { ApiError } from "@/lib/api";
+import { readableUrl } from "@/utils/url";
 import { fieldLabel } from "./fields";
 
 const READ_ERRORS: Record<string, DictKey> = {
@@ -69,7 +70,7 @@ export function PastoCertoFill({ onRead }: { onRead: (result: PastoCertoReadResu
                             type="url"
                             value={link}
                             placeholder="https://www.pastocerto.com/details/…"
-                            onChange={(e) => setLink(e.target.value)}
+                            onChange={(e) => setLink(readableUrl(e.target.value))}
                             // Enter would submit the details form around this field.
                             onKeyDown={(e) => {
                                 if (e.key !== "Enter") return;

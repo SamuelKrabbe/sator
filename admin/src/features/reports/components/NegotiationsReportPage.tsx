@@ -9,6 +9,7 @@ import { useAuth } from "@/features/auth";
 import { usePartners } from "@/features/partners";
 import { useLanguage } from "@/i18n";
 import { ApiError } from "@/lib/api";
+import { saveBlob } from "@/utils/download";
 import { anonymizeNegotiationsOfClient, exportNegotiationsCsv } from "../api/negotiationReports";
 import { useNegotiationReport } from "../hooks/useNegotiationReport";
 import type { Dimension } from "../types/report";
@@ -25,17 +26,6 @@ import { NegotiationsList } from "./NegotiationsList";
 import { Scorecards } from "./Scorecards";
 
 const BREAKDOWN_PAGE_SIZE = 25;
-
-function saveBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
 
 export function NegotiationsReportPage() {
   usePageHeader("pageTitles.negotiations");

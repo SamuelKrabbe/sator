@@ -1,29 +1,32 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Badge, Flex, Grid, Link, Stack, Text } from "@chakra-ui/react";
-import { MdDeleteOutline, MdOpenInNew, MdSearchOff } from "react-icons/md";
+import { MdDeleteOutline, MdFileDownload, MdFileUpload, MdOpenInNew, MdSearchOff } from "react-icons/md";
 import { ConfirmDialog, EmptyState, LoadingState } from "@/components/common";
 import { EditAction, RecordActions, RecordHeader } from "@/components/common/recordPage";
 import { toaster } from "@/components/ui";
 // Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
 import { usePageHeader } from "@/components/layout/PageHeaderContext";
-import { type CultivarDetailsRequest, CULTIVAR_USES, useCultivars } from "@/features/cultivars";
+import {
+    type CultivarDetailsRequest,
+    CULTIVAR_USES,
+    buildSingleDetailsFile,
+    detailsFileName,
+    parseDetailsFile,
+    pickEntryForCultivar,
+    readDetails,
+    useCultivars,
+} from "@/features/cultivars";
 import { CultivarDialog, type CultivarSubmitData } from "@/features/cultivars/components/CultivarDialog";
-import { type DictKey, useLanguage } from "@/i18n";
+import { useLanguage } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { DetailCard, DetailRow, ScaleRow, Value } from "./cards";
-import { DetailsDialog } from "./DetailsDialog";
-import { GROUPS, RANGES, SCALE_LABELS, SCALE_STEP_LABELS, SOURCE_LABELS, USE_LABELS } from "./fields";
+import { DetailsFilePicker } from "../transfer/DetailsFilePicker";
+import { fileErrorText, issueText } from "../transfer/transferText";
+import { saveBlob } from "@/utils/download";
+import { DetailsDialog, type IncomingDetails } from "./DetailsDialog";
+import { GROUPS, RANGES, SAVE_ERRORS, SCALE_LABELS, SCALE_STEP_LABELS, SOURCE_LABELS, USE_LABELS } from "./fields";
 import { formatCalendarDate, formatRange } from "./format";
-
-const SAVE_ERRORS: Record<string, DictKey> = {
-    range_inverted: 'cultivarsDetails.rangeInvertedError',
-    range_negative: 'cultivarsDetails.rangeNegativeError',
-    percent_out_of_range: 'cultivarsDetails.percentOutOfRangeError',
-    invalid_source_url: 'cultivarsDetails.invalidSourceUrlError',
-    source_title_too_long: 'cultivarsDetails.sourceTitleTooLongError',
-    invalid_date: 'cultivarsDetails.invalidDateError',
-};
 
 export function CultivarPage() {
     usePageHeader('pageTitles.cultivars', '/cultivars');
@@ -39,6 +42,8 @@ export function CultivarPage() {
     const [identityOpen, setIdentityOpen] = useState(false);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [incoming, setIncoming] = useState<IncomingDetails | null>(null);
+    const pickerRef = useRef<HTMLInputElement>(null);
 
     // The provider fetches fresh details for whichever id is set; a cached record can
     // be older than another staff member's save.
@@ -65,6 +70,42 @@ export function CultivarPage() {
             });
             throw err;
         }
+    };
+
+    const failImport = (description: string) =>
+        toaster.create({ title: t('detailsTransfer.importErrorTitle'), description, type: "error", duration: 5000, closable: true });
+
+    const handleExport = () => {
+        if (!cultivar || !shown) return;
+        const now = new Date();
+        const file = buildSingleDetailsFile({ ...cultivar, details: shown }, now);
+        saveBlob(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }), detailsFileName(now, cultivar.name));
+        toaster.create({
+            title: t('detailsTransfer.exportedToast'),
+            description: t('detailsTransfer.exportedDescription', { count: 1 }),
+            type: "success",
+            duration: 3000,
+            closable: true,
+        });
+    };
+
+    // Details only: whatever identity the file carries, this cultivar keeps its own.
+    const handleImportText = (text: string) => {
+        if (!cultivar) return;
+        const parsed = parseDetailsFile(text);
+        if (!parsed.ok) return failImport(fileErrorText(t, parsed.error, parsed.version));
+        const pick = pickEntryForCultivar(parsed.entries, cultivar.name);
+        if ("error" in pick) {
+            return failImport(pick.error === "empty"
+                ? t('detailsTransfer.errorEmpty')
+                : t('detailsTransfer.pickNoMatch', { name: cultivar.name }));
+        }
+        if (pick.entry.details == null) return failImport(t('detailsTransfer.pickNoDetails'));
+        const read = readDetails(pick.entry.details);
+        if (!read.ok) return failImport(issueText(t, read.issue));
+        const sourceName = pick.sameName ? null : pick.entry.label;
+        setIncoming({ details: read.details, sourceName });
+        setEditingDetails(true);
     };
 
     const handleIdentitySubmit = async (data: CultivarSubmitData) => {
@@ -165,6 +206,17 @@ export function CultivarPage() {
                         editLabel={t('cultivarPage.editCultivar')}
                         onEdit={() => setIdentityOpen(true)}
                         menu={[{
+                            key: "export",
+                            label: t('detailsTransfer.exportDetails'),
+                            icon: <MdFileDownload />,
+                            disabled: !shown || isDetailsLoading,
+                            onSelect: handleExport,
+                        }, {
+                            key: "import",
+                            label: t('detailsTransfer.importDetails'),
+                            icon: <MdFileUpload />,
+                            onSelect: () => pickerRef.current?.click(),
+                        }, {
                             key: "delete",
                             label: t('cultivars.deleteAria'),
                             icon: <MdDeleteOutline />,
@@ -180,7 +232,7 @@ export function CultivarPage() {
                 <EditAction
                     label={t('cultivarPage.editDetails')}
                     disabled={isDetailsLoading}
-                    onEdit={() => setEditingDetails(true)}
+                    onEdit={() => { setIncoming(null); setEditingDetails(true); }}
                 />
             </Flex>
 
@@ -239,6 +291,13 @@ export function CultivarPage() {
                 onClose={() => setEditingDetails(false)}
                 details={shown}
                 onSave={handleSaveDetails}
+                incoming={incoming}
+            />
+            <DetailsFilePicker
+                inputRef={pickerRef}
+                label={t('detailsTransfer.importDetails')}
+                onText={handleImportText}
+                onError={(reason) => failImport(t(reason === "tooLarge" ? 'detailsTransfer.errorTooLarge' : 'detailsTransfer.errorUnreadable'))}
             />
             <CultivarDialog
                 open={identityOpen}

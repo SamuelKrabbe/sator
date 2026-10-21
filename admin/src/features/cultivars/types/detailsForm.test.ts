@@ -136,6 +136,14 @@ describe('detailsFieldErrors', () => {
 });
 
 describe('applyPastoCertoRead', () => {
+  it('cites the page with its accents readable, as staff pasted it from the browser', () => {
+    const { form } = applyPastoCertoRead(detailsToForm(null), read({
+      source_url: 'https://www.pastocerto.com/details/58/BRS-Carin%C3%A1s',
+    }), TODAY);
+
+    expect(form.source_url).toBe('https://www.pastocerto.com/details/58/BRS-Carinás');
+  });
+
   it('fills what the page had, marks it and cites the page', () => {
     const { form, filled } = applyPastoCertoRead(detailsToForm(null, '2026-01-01'), read({
       values: { drought_tolerance: 4, dm_yield_t_ha_year: { lower: '8', upper: '20' }, propagation: 'seed' },

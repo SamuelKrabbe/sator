@@ -15,6 +15,7 @@ import {
     RANGE_KEYS,
     SCALE_STEPS,
     SOURCE_TITLE_MAX,
+    applyFileDetails,
     applyPastoCertoRead,
     cleanDetailsDTO,
     detailsFieldErrors,
@@ -33,7 +34,17 @@ interface Props {
     details: CultivarDetailsResponse | null;
     /** Rejects after the page has toasted the failure; the form then stays open. */
     onSave: (dto: CultivarDetailsRequest) => Promise<void>;
+    /** Values read from a file, applied over the record when the form opens; saved only by Salvar. */
+    incoming?: IncomingDetails | null;
 }
+
+export interface IncomingDetails {
+    details: Partial<CultivarDetailsRequest>;
+    /** The entry's own name when it is not this cultivar's. */
+    sourceName: string | null;
+}
+
+type Origin = "file" | "pastoCerto";
 
 function FormGroup({ title, collapsed, onExpand, children }: {
     title: string;
@@ -60,12 +71,13 @@ function FormGroup({ title, collapsed, onExpand, children }: {
     );
 }
 
-export function DetailsDialog({ open, onClose, details, onSave }: Props) {
+export function DetailsDialog({ open, onClose, details, onSave, incoming = null }: Props) {
     const { t } = useLanguage();
     // The fill is a desktop task: a phone has no comfortable way to copy a link across.
     const canFill = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
     const [form, setForm] = useState<DetailsForm>(() => detailsToForm(details));
-    const [filled, setFilled] = useState<ReadonlySet<DetailsField>>(() => new Set());
+    const [marks, setMarks] = useState<ReadonlyMap<DetailsField, Origin>>(() => new Map());
+    const [banner, setBanner] = useState<IncomingDetails | null>(null);
     const [expanded, setExpanded] = useState<ReadonlySet<GroupId>>(() => new Set());
     const [saving, setSaving] = useState(false);
     const [opening, setOpening] = useState(0);
@@ -86,8 +98,11 @@ export function DetailsDialog({ open, onClose, details, onSave }: Props) {
     if (open !== prevOpen) {
         setPrevOpen(open);
         if (open) {
-            setForm(detailsToForm(details));
-            setFilled(new Set());
+            const base = detailsToForm(details);
+            const applied = incoming ? applyFileDetails(base, incoming.details) : null;
+            setForm(applied?.form ?? base);
+            setMarks(new Map([...(applied?.filled ?? [])].map((k) => [k, "file"] as const)));
+            setBanner(incoming);
             setExpanded(new Set());
             setOpening((n) => n + 1);
             reset();
@@ -96,19 +111,29 @@ export function DetailsDialog({ open, onClose, details, onSave }: Props) {
 
     const set = <K extends DetailsField>(key: K, value: DetailsForm[K]) => {
         setForm((f) => ({ ...f, [key]: value }));
-        setFilled((prev) => {
+        setMarks((prev) => {
             if (!prev.has(key)) return prev;
-            const next = new Set(prev);
+            const next = new Map(prev);
             next.delete(key);
             return next;
         });
     };
-    const note = (key: DetailsField) => (filled.has(key) ? t('pastoCerto.fromPage') : null);
+    const note = (key: DetailsField) => {
+        const origin = marks.get(key);
+        if (!origin) return null;
+        return t(origin === "file" ? 'detailsTransfer.fromFile' : 'pastoCerto.fromPage');
+    };
 
     const handleRead = (result: PastoCertoReadResult) => {
         const applied = applyPastoCertoRead(form, result);
+        // A file mark survives only where the page fill left the value alone.
+        const next = new Map<DetailsField, Origin>();
+        for (const [key, origin] of marks) {
+            if (JSON.stringify(form[key]) === JSON.stringify(applied.form[key])) next.set(key, origin);
+        }
+        for (const key of applied.filled) next.set(key, "pastoCerto");
         setForm(applied.form);
-        setFilled(applied.filled);
+        setMarks(next);
     };
 
     const handleSubmit = async () => {
@@ -143,6 +168,11 @@ export function DetailsDialog({ open, onClose, details, onSave }: Props) {
             wide
         >
             <Stack gap={6}>
+                {banner && (
+                    <Text textStyle="body" color="primary" role="status">
+                        {banner.sourceName ? t('detailsTransfer.bannerOther', { name: banner.sourceName }) : t('detailsTransfer.bannerSame')}
+                    </Text>
+                )}
                 {canFill && <PastoCertoFill key={opening} onRead={handleRead} />}
 
                 <FormGroup title={t('cultivarPage.summaryCard')}>
@@ -161,6 +191,7 @@ export function DetailsDialog({ open, onClose, details, onSave }: Props) {
                         ]}
                         value={form.growth_cycle}
                         onChange={(v) => set("growth_cycle", v)}
+                        note={note("growth_cycle")}
                     />
                     <SegmentedChoice<Propagation>
                         label={t('cultivarsDetails.propagation')}

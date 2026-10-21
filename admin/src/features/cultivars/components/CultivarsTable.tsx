@@ -21,6 +21,7 @@ import {
   type CultivarSubmitData,
 } from "@/features/cultivars";
 import { useLanguage } from "@/i18n";
+import { CultivarsTransfer } from "./transfer/CultivarsTransfer";
 import { density } from "@/theme/density";
 
 const PAGE_SIZE = 10;
@@ -195,6 +196,7 @@ export function CultivarsTable() {
                                 options={genusOptions.map((g) => ({ label: g, value: g }))}
                             />
                         </HeaderActionOverlay>
+                        <CultivarsTransfer />
                         <CreateAction label={t('cultivars.addButton')} onClick={handleAdd} />
                     </PageActions>
 

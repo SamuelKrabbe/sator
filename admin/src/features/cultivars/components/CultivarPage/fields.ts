@@ -67,11 +67,30 @@ export const GROUPS: { id: GroupId; title: DictKey; use?: CultivarUse; scales?: 
     { id: "planting", title: 'cultivarPage.plantingCard', ranges: ["seeding_rate_kg_spv_ha", "target_plants_m2", "sowing_depth_cm"] },
 ];
 
+const DETAIL_LABELS: Record<string, DictKey> = {
+    uses: 'cultivarsDetails.uses',
+    growth_cycle: 'cultivarsDetails.growthCycle',
+    propagation: 'cultivarsDetails.propagation',
+    source: 'cultivarsDetails.source',
+    source_title: 'cultivarsDetails.sourceTitle',
+    source_url: 'cultivarsDetails.sourceUrl',
+    source_checked_on: 'cultivarsDetails.sourceCheckedOn',
+};
+
+// What the API answers a refused details save with, as the message staff read.
+export const SAVE_ERRORS: Record<string, DictKey> = {
+    range_inverted: 'cultivarsDetails.rangeInvertedError',
+    range_negative: 'cultivarsDetails.rangeNegativeError',
+    percent_out_of_range: 'cultivarsDetails.percentOutOfRangeError',
+    invalid_source_url: 'cultivarsDetails.invalidSourceUrlError',
+    source_title_too_long: 'cultivarsDetails.sourceTitleTooLongError',
+    invalid_date: 'cultivarsDetails.invalidDateError',
+};
+
 // Names a field the way the form labels it, for the Pasto Certo summary.
 export function fieldLabel(field: string): DictKey | null {
     if (field in SCALE_LABELS) return SCALE_LABELS[field as ScaleKey];
     if (field in RANGES) return RANGES[field as RangeKey].label;
     if (field in USE_LABELS) return USE_LABELS[field as CultivarUse];
-    if (field === "propagation") return 'cultivarsDetails.propagation';
-    return null;
+    return DETAIL_LABELS[field] ?? null;
 }

@@ -18,6 +18,10 @@ interface CardActionsProps {
     /** The action worth a permanent target; everything else lives in the menu. */
     primary?: CardAction;
     actions: CardAction[];
+    /** The trigger's accessible name; "More actions" when the menu is not one of a row's. */
+    triggerLabel?: string;
+    /** No padding of its own, for a toolbar that already spaces its controls. */
+    flush?: boolean;
 }
 
 function ShortcutButton({ action }: { action: CardAction }) {
@@ -42,7 +46,7 @@ function ShortcutButton({ action }: { action: CardAction }) {
 
 // Five unlabelled icons put delete beside the most-pressed action. One primary target
 // plus a menu of named actions is the M3 shape, and it survives a 320px card.
-export function CardActions({ primary, actions }: CardActionsProps) {
+export function CardActions({ primary, actions, triggerLabel, flush = false }: CardActionsProps) {
     const { t } = useLanguage();
     const routine = actions.filter((a) => !a.destructive);
     const destructive = actions.filter((a) => a.destructive);
@@ -60,7 +64,7 @@ export function CardActions({ primary, actions }: CardActionsProps) {
     };
 
     return (
-        <HStack px={{ base: 2, sm: 3 }} py={{ base: 0, sm: 2 }} gap={2}>
+        <HStack px={flush ? 0 : { base: 2, sm: 3 }} py={flush ? 0 : { base: 0, sm: 2 }} gap={2}>
             {primary && <ShortcutButton action={primary} />}
 
             <Menu.Root
@@ -77,7 +81,7 @@ export function CardActions({ primary, actions }: CardActionsProps) {
                         variant="ghost"
                         color="muted"
                         borderRadius="control"
-                        aria-label={t('common.moreActions')}
+                        aria-label={triggerLabel ?? t('common.moreActions')}
                         _hover={{ color: "onPrimaryContainer", bg: "primaryContainer" }}
                     >
                         <MdMoreVert />
