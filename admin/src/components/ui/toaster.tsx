@@ -7,12 +7,30 @@ import {
   Stack,
   Toast,
 } from "@chakra-ui/react"
-import { toaster } from "./toaster-instance"
+import { FAB_SIZE, MOBILE_NAV_TOTAL_HEIGHT } from "@/constants/layout"
+import { TOAST_BOTTOM_VAR, toaster } from "./toaster-instance"
 
 export const Toaster = () => {
   return (
     <Portal>
-      <ChakraToaster toaster={toaster} insetInline={{ mdDown: "4" }}>
+      <ChakraToaster
+        toaster={toaster}
+        insetInline={{ mdDown: "4" }}
+        css={{
+          [TOAST_BOTTOM_VAR]: {
+            base: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + {spacing.4})`,
+            lg: "{spacing.4}",
+          },
+          // M3 stacks a snackbar above the FAB rather than over it.
+          "body:has([data-create-fab]) &": {
+            [TOAST_BOTTOM_VAR]: {
+              base: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + ${FAB_SIZE} + {spacing.8})`,
+              md: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + {spacing.4})`,
+              lg: "{spacing.4}",
+            },
+          },
+        }}
+      >
         {(toast) => (
           <Toast.Root width={{ md: "sm" }}>
             {toast.type === "loading" ? (

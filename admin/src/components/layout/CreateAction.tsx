@@ -38,6 +38,7 @@ export function CreateAction({ label, onClick, disabled }: CreateActionProps) {
     <Button
       aria-label={label}
       title={label}
+      data-create-fab=""
       position="fixed"
       bottom={`calc(${MOBILE_NAV_TOTAL_HEIGHT} + var(--chakra-spacing-4))`}
       right="calc(var(--chakra-spacing-4) + env(safe-area-inset-right))"

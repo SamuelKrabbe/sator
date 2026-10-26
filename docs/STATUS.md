@@ -124,6 +124,16 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
     5.32 build reads no `source*` field from the API, so it shows no source line
     until it updates; it does not break, hence minor, not `/api/v6`.
   - **Owed:** re-enter Aruana's seven reference links once this is deployed.
+- **5.33.1: system bar and admin toasts.** On an installed WebAPK, Chrome
+  paints Android's navigation bar from the manifest's `theme_color` (not page CSS:
+  a WebAPK is not drawn edge to edge, so `env(safe-area-inset-bottom)` never
+  reaches it); `background_color` paints only the splash. `app/`'s `theme_color`
+  and boot `<meta>` are now `#151A16`, as in `admin/`, so the strip under the bar
+  is dark instead of brand green; `background_color` stays `#146430`, so the splash
+  keeps its flat surface. Existing installs pick it up when Chrome next refreshes
+  the WebAPK (checked at launch, about daily). `admin/` toasts moved to the bottom
+  as in `app/`: above the bar up to `lg`, and above the create FAB below `md`
+  (`body:has([data-create-fab])`). Needs a device look.
 - **5.32.0: cultivar details export and import, `admin/` only.** No API change: the
   file is built from and written through the existing cultivar and details routes.
   - **Shape:** one JSON envelope (`sator-cultivar-details`, version 1) for the list
