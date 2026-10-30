@@ -6,6 +6,7 @@ import {
     HStack,
     Flex,
     Text,
+    Icon,
     IconButton,
     Link,
 } from '@chakra-ui/react';
@@ -90,6 +91,20 @@ const DetailRow = memo(({ label, value }: { label: string; value: string | null 
         </Text>
     </Box>
 ));
+
+// Inline icon glued to the last word: as a flex item it shrank and drifted to the edge on a wrapped label.
+const LinkLabel = ({ label }: { label: string }) => {
+    const cut = label.lastIndexOf(' ') + 1;
+    return (
+        <span>
+            {label.slice(0, cut)}
+            <Box as="span" whiteSpace="nowrap">
+                {label.slice(cut)}
+                <Icon as={MdOpenInNew} boxSize="1em" ms={1} verticalAlign="-0.125em" aria-hidden="true" />
+            </Box>
+        </span>
+    );
+};
 
 export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: CultivarDetailsProps) {
     const { t, locale } = useLanguage();
@@ -305,13 +320,11 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                                     rel="noopener noreferrer"
                                     color="primary"
                                     textStyle="label"
-                                    display="inline-flex"
+                                    display="flex"
                                     alignItems="center"
-                                    gap={1}
                                     minH={12}
                                 >
-                                    {link.label}
-                                    <MdOpenInNew aria-hidden="true" />
+                                    <LinkLabel label={link.label} />
                                 </Link>
                             ))}
                         </Stack>
