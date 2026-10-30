@@ -305,6 +305,17 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 - **No database backup exists.** The Hobby plan takes no volume snapshots, so
   production's Postgres is the only copy of every partner, code and standard.
 
+## Fixed: Admin CI red on 5.33.2 `development`, 2026-10-30
+
+`CodesList > badges a test code` failed on CI with `Unable to find an element with
+the text: Teste`, while the same commit passed on `main`. `fake-indexeddb` outlives
+a test, so `PartnersProvider` painted the previous test's cached `4321`, with no
+`is_test`, before the codes sync landed. `findByText('4321')` resolved on that stale
+row. Reproduced locally by delaying `getAllPartnerBrands` 300ms; the file now clears
+the three partner stores in `beforeEach`. The cached `openDB` connection rules out
+a global reset in `setup.ts`, and any other file asserting on synced data after a
+cached paint has the same exposure.
+
 ## Landed: calculator QoL, batch 1 of 4, 2026-10-18 (5.14.0, `development`)
 
 The plan is `docs/superpowers/plans/2026-10-18-app-qol.md`, from the spec next to it.

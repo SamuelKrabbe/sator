@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthUserResponse } from '@/features/users'
 import type { PartnerResponse, Brand, PartnerBrand } from '@/features/partners'
+import { deleteCachedBrands, deleteCachedPartnerBrands, deleteCachedPartners } from '@/features/partners/storage'
 import { ApiError } from '@/lib/api'
 import { screen, userEvent, waitFor, fireEvent, within, loginAs, acceptLegalTerms } from '@/test/utils'
 
@@ -129,9 +130,11 @@ let serverPartners: PartnerResponse[] = []
 let serverBrands: Brand[] = []
 let serverCodes: PartnerBrand[] = []
 
-beforeEach(() => {
+beforeEach(async () => {
     vi.clearAllMocks()
     localStorage.clear()
+    // fake-indexeddb outlives a test: the provider paints the last test's cached rows before the sync lands.
+    await Promise.all([deleteCachedPartners(), deleteCachedBrands(), deleteCachedPartnerBrands()])
     serverPartners = []
     serverBrands = []
     serverCodes = []
