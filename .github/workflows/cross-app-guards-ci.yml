@@ -2,13 +2,13 @@ name: Cross-app guards
 
 on:
   push:
-    branches: [main, v2, development]
+    branches: [main]
     paths:
       - "app/src/**"
       - "admin/src/**"
       - ".github/workflows/cross-app-guards-ci.yml"
   pull_request:
-    branches: [main, v2, development]
+    branches: [main, development]
     paths:
       - "app/src/**"
       - "admin/src/**"

@@ -305,6 +305,17 @@ Check `git status` and `git log` rather than trusting a hash recorded here.
 - **No database backup exists.** The Hobby plan takes no volume snapshots, so
   production's Postgres is the only copy of every partner, code and standard.
 
+## Changed: Actions minutes, 2026-10-30
+
+The account hit its GitHub Actions limit. October had 390 runs, about 1,390
+wall-clock minutes, almost all of it this repo. Dependabot was about 11%: its
+update jobs plus CI on its PRs. The bulk was the same SHA built twice, since
+`main` and `development` are pushed together and every workflow ran on push to
+both. Workflows now run on push to `main` only, plus PRs into either branch; a
+commit pushed to `development` alone gets no CI. `dependabot.yml` is deleted;
+dependency updates are by hand. Repository security alerts are a separate setting
+and are unaffected. The dead `v2` trigger is gone too.
+
 ## Fixed: Admin CI red on 5.33.2 `development`, 2026-10-30
 
 `CodesList > badges a test code` failed on CI with `Unable to find an element with

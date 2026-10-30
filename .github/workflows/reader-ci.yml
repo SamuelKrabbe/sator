@@ -2,10 +2,10 @@ name: Reader CI
 
 on:
   push:
-    branches: [main, v2, development]
+    branches: [main]
     paths: ["reader/**", ".github/workflows/reader-ci.yml"]
   pull_request:
-    branches: [main, v2, development]
+    branches: [main, development]
     paths: ["reader/**", ".github/workflows/reader-ci.yml"]
 
 jobs:

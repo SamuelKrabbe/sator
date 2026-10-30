@@ -2,10 +2,10 @@ name: API CI
 
 on:
   push:
-    branches: [main, v2, development]
+    branches: [main]
     paths: ["api/**", ".github/workflows/api-ci.yml"]
   pull_request:
-    branches: [main, v2, development]
+    branches: [main, development]
     paths: ["api/**", ".github/workflows/api-ci.yml"]
 
 jobs:

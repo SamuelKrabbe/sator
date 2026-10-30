@@ -2,10 +2,10 @@ name: Admin CI/CD
 
 on:
   push:
-    branches: [main, v2, development]
+    branches: [main]
     paths: ["admin/**", ".github/workflows/admin-ci.yml"]
   pull_request:
-    branches: [main, v2, development]
+    branches: [main, development]
     paths: ["admin/**", ".github/workflows/admin-ci.yml"]
 
 jobs:

@@ -46,6 +46,8 @@ one merge commit on 2026-08-28, so a merge refusing with *unrelated histories*
 again means a branch was recreated rather than branched. `development` is not a
 staging branch — it is what `dev-sator-api` deploys, so leaving it behind is what
 put dev on 5.0.0 while `main` was on 5.1.11. Fast-forward it after landing work.
+CI runs on push to `main` only (Actions minutes are capped): `development` gets
+the same SHA, so a second run tested nothing new. There is no Dependabot.
 
 Each `vercel.json`'s `ignoreCommand` diffs **only the head commit** (`HEAD^ HEAD`)
 — push app changes with a docs-only commit on top and the build is skipped
