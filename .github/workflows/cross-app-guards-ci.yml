@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # One step per layer so a failure names the layer that drifted. Each
       # runs even if an earlier one failed, so a single run reports all of it.
@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # The update path is one implementation living in two trees. It took two
       # real-device defects to get right and admin/ once ran a stale copy of it
@@ -67,7 +67,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # One throttle, two trees. The window it enforces is what stops a bulk
       # edit upstream costing one refetch and one full cache rewrite per row on
@@ -80,7 +80,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # The drag-to-dismiss gesture took several real-device rounds on Android;
       # the account sheet is one shape in both apps, so both carry this one copy.
@@ -109,7 +109,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Six families shipped side by side before P2.5 — Lucide's 2px open
       # stroke next to Material's solid fill in one view. Mixed stroke weight
