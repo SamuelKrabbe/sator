@@ -22,6 +22,17 @@ describe('admin radio', () => {
   })
 })
 
+describe('admin toast', () => {
+  // Chakra pins the close button to the corner; app/ moved it inline and admin/ stayed behind.
+  it('keeps the close button inline after the content', () => {
+    const recipe = system.getSlotRecipe('toast')
+    const closeTrigger = (recipe.base as Record<string, Styles>).closeTrigger
+    expect(closeTrigger.position).toBe('static')
+    expect(closeTrigger.flexShrink).toBe(0)
+    expect(closeTrigger.alignSelf).toBe('center')
+  })
+})
+
 describe('admin dialog', () => {
   // Chakra's default `top` placement aligns the positioner to flex-start, and a variant
   // beats the recipe base, so every desktop dialog sat at the top of the window.

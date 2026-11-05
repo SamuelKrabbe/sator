@@ -309,6 +309,10 @@ export const slotRecipes = {
       },
       closeTrigger: {
         color: "muted",
+        // Chakra pins it to the corner, over an action; an M3 snackbar puts it inline after.
+        position: "static",
+        flexShrink: 0,
+        alignSelf: "center",
       },
     },
   },
