@@ -18,8 +18,8 @@ passagem do sistema é o `docs/HANDOFF.md`, não este.
 - **Não existe backup do banco.** O plano Hobby da Railway não tira snapshot de
   volume. O Postgres de produção é a única cópia de parceiros, códigos e padrões.
 - **Serviço `reader`.** Existe na Railway (root `/reader`, branch `development`,
-  rede privada). `dev-sator-api` tem `READER_URL` e `READER_TOKEN`; confirme que
-  `sator-api` tem os dois. Uma leitura real do Pasto Certo pelo proxy na Railway
+  rede privada). `dev-sator-api` e `sator-api` têm `READER_URL` e `READER_TOKEN`.
+  Uma leitura real do Pasto Certo pelo proxy na Railway
   ainda não foi feita.
 - **Variáveis da DeepL.** `DEEPL_*` e `TRANSLATION_TIMEOUT` saem do dev quando um
   preenchimento funcionar lá, e de produção agora que a 5.30 roda na `main`.
@@ -45,10 +45,6 @@ passagem do sistema é o `docs/HANDOFF.md`, não este.
   passam junto com o sistema. Quem assumir precisa republicar a política com o
   novo nome. As nove cópias ficam em `docs/` e em `features/legal/assets/` de
   cada app.
-- **Dados de produção da migração de revendas (2026-10-15)**, sem registro de
-  execução: comparar os padrões das cópias da Sempre com os originais; mover
-  `1010` para Nova Safra e `9999` para Ponto Alto; apagar as duas marcas "Sempre
-  Ag Tech"; criar o código Ponto Alto da Vetmais; desmarcar `is_brs` na Piatã.
 - **Migration `00028`** cria o índice único em `lower(email)` só se não houver
   colisão. Com duplicata só de caixa em produção, ela loga um WARNING e pula.
   Confira o log do deploy.
