@@ -26,8 +26,8 @@ declare const __APP_NAME__: string
 
 const WINNER_FILL: [number, number, number] = [222, 243, 229]
 
-// The same argument the screen makes, in the same order: verdict, indicators,
-// prose, then the inputs behind it.
+// O mesmo argumento da tela, na mesma ordem: veredito, indicadores, texto, e então
+// os dados por trás.
 export async function buildComparisonPdf(
   a: ComparisonEntry,
   b: ComparisonEntry,
@@ -57,8 +57,8 @@ export async function buildComparisonPdf(
   const colors = PDF_COLORS
 
   const labels = comparisonLabelsById([a, b], t, language)
-  // A PDF is read away from the app with no legend to scroll back to, so the
-  // letter never travels alone here — it always carries what it stands for.
+  // Um PDF é lido longe do app, sem legenda para onde voltar, então aqui a letra nunca
+  // vai sozinha: sempre leva o que representa.
   const named = (entry: ComparisonEntry) => {
     const label = labels[entry.id]
     if (!label.chip) return label.full
@@ -66,8 +66,8 @@ export async function buildComparisonPdf(
   }
   const labelA = named(a)
   const labelB = named(b)
-  // The prose is read on its own page; a bare letter there has nothing nearby
-  // to resolve it against.
+  // O texto é lido na própria página; uma letra solta ali não tem nada por perto que a
+  // explique.
   const pdfLabels = Object.fromEntries(
     Object.entries(labels).map(([id, label]) => [id, { ...label, short: named({ id } as ComparisonEntry) }]),
   )
@@ -112,7 +112,7 @@ export async function buildComparisonPdf(
     formatIndicator(indicator.key, indicator.b, language, locale, rowScale(indicator.a, indicator.b)),
   ]
 
-  // The title, the head and the first row must fit; the rest of the table flows on with its head repeated.
+  // O título, o cabeçalho e a primeira linha têm de caber; o resto da tabela continua com o cabeçalho repetido.
   currentY = ensureRoom(
     doc,
     currentY,
@@ -130,13 +130,13 @@ export async function buildComparisonPdf(
   doc.setTextColor(...colors.text)
   doc.text(t('comparison.indicatorsTitle'), marginX, currentY)
 
-  // The advantage rows restate two rows above them, exactly as on screen.
+  // As linhas de vantagem repetem duas linhas acima delas, como na tela.
   const rows = indicatorRows
 
   autoTable(doc, {
     ...tableBase(spec),
     startY: currentY + space.titleToTable,
-    // The section title above already names the table.
+    // O título da seção acima já nomeia a tabela.
     head: [[
       '',
       { content: labelA, styles: { halign: 'right' } },
@@ -147,12 +147,12 @@ export async function buildComparisonPdf(
     bodyStyles: { fontSize: font.body, textColor: colors.text, cellPadding: spec.table.pad.indicator },
     columnStyles: {
       0: { cellWidth: spec.table.labelWidth.indicator, fontStyle: 'bold', textColor: colors.textLight },
-      // Fixed, or a long cultivar name in the head takes the width a figure needs and wraps "R$ 300,00".
+      // Fixo, senão um nome longo de cultivar no cabeçalho toma a largura de um número e quebra "R$ 300,00".
       1: { cellWidth: valueWidth, halign: 'right' },
       2: { cellWidth: valueWidth, halign: 'right' },
     },
-    // Tinting the winning cell is the whole argument; a reader scanning the
-    // table must not have to compare two numbers per row themselves.
+    // Tingir a célula vencedora é o argumento inteiro; quem lê a tabela não pode ter de
+    // comparar dois números por linha.
     didParseCell: (data) => {
       if (data.section !== 'body' || data.column.index === 0) return
       const indicator = rows[data.row.index]
@@ -215,15 +215,15 @@ export async function buildComparisonPdf(
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(font.section)
     const label = labels[entry.id]
-    // A long cultivar name must wrap, not run off the page.
+    // Um nome longo de cultivar tem de quebrar, não sair da página.
     const heading = doc.splitTextToSize(
       label.chip ? `${label.chip} · ${label.full}${label.detail ? ` · ${label.detail}` : ''}` : label.full,
       spec.contentWidth,
     )
     const rows = calculationRows(entry, t, language, locale)
     const tableWidth = spec.pageWidth - 2 * spec.table.margin
-    // Only the heading, the table's first row and its margin need to fit: autoTable carries the
-    // rest over itself, and demanding room for the whole table wastes a page.
+    // Só o título, a primeira linha da tabela e a margem precisam caber: o autoTable leva o
+    // resto, e exigir espaço para a tabela inteira desperdiça uma página.
     currentY = ensureRoom(
       doc,
       currentY,
@@ -269,7 +269,7 @@ export async function buildComparisonPdf(
     now.getFullYear(),
   ].join('-')
 
-  // Sanitizing can empty a name made only of symbols, so filter after it, not before.
+  // Sanitizar pode esvaziar um nome feito só de símbolos, então filtra depois, não antes.
   const customParts = [clientData.clientName, clientData.farmName]
     .map((part) => sanitizeForFilename(part ?? ''))
     .filter(Boolean)
@@ -296,8 +296,8 @@ export async function buildComparisonPdf(
   }
 }
 
-// The derivation behind the figures above, on its own page so the argument stays
-// first. Inputs are not repeated: calculationRows already prints them.
+// A derivação por trás dos números acima, em página própria para o argumento vir antes.
+// Os dados não se repetem: calculationRows já os imprime.
 function drawTraceAppendix(
   doc: import('jspdf').jsPDF,
   autoTable: typeof import('jspdf-autotable').default,
@@ -336,8 +336,8 @@ function drawTraceAppendix(
     doc.text(name, marginX, y)
     y += name.length * leading.subsection + 1
 
-    // One table per step: a row is never split across pages, so the label, its
-    // sentence and its arithmetic are kept together by ensureRoom alone.
+    // Uma tabela por passo: uma linha nunca se divide entre páginas, então rótulo, frase e
+    // conta ficam juntos só com ensureRoom.
     for (const step of trace.steps) {
       y = ensureRoom(doc, y, 34, spec)
       autoTable(doc, {

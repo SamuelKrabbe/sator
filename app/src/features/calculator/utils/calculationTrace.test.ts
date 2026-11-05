@@ -18,7 +18,7 @@ const form: FormState = {
   plantTarget: '',
 }
 
-// "239.757" back to 239757: parseNumber would read that dot as a decimal point.
+// "239.757" de volta a 239757: parseNumber leria esse ponto como separador decimal.
 const ptBR = (value: string) => Number(value.replace(/\./g, '').replace(',', '.'))
 
 const entry = (overrides: Partial<ComparisonEntry> = {}): ComparisonEntry => ({
@@ -58,8 +58,8 @@ describe('buildCalculationTrace', () => {
   })
 
   it('prints a hectare line that reproduces its own total on paper', () => {
-    // Deliberately unround: at one decimal the operand printed as "24" while the
-    // total stayed 239.757.
+    // Propositalmente não redondo: com uma casa o operando saía como "24" enquanto o total
+    // ficava 239.757.
     const messy: FormState = { ...form, purityPoint: '89.7', viability: '83', germination: '61.3', weightPerHectare: '9.4' }
     const trace = buildCalculationTrace(
       entry({ form: messy, result: { ...computeRawResults(messy, 7.3, 'pt'), pms: '7.3' } as unknown as ComparisonEntry['result'] }),
@@ -77,7 +77,7 @@ describe('buildCalculationTrace', () => {
     const trace = buildCalculationTrace(entry(), 'pt-BR', 'pt')
     const cost = trace.steps.find((s) => s.labelKey === 'trace.costPerThousandPlants')
 
-    // 250 ÷ 630.000 × 1.000: the plain-language order, not a ÷ (b ÷ c).
+    // 250 ÷ 630.000 × 1.000: a ordem da linguagem comum, não a ÷ (b ÷ c).
     expect(cost?.expression).toBe('(250,00 ÷ 630.000) × 1.000')
     expect(cost?.value).toBe('0,40')
     expect(trace.steps.find((s) => s.labelKey === 'trace.investmentPerHectare')?.value).toBe('250,00')

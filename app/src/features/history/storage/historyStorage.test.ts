@@ -62,7 +62,7 @@ async function deleteDatabase(name: string) {
     const req = indexedDB.deleteDatabase(name)
     req.onsuccess = () => resolve()
     req.onerror = () => reject(req.error)
-    // The cached connection closes itself on versionchange, so a block means it did not.
+    // A conexão em cache se fecha no versionchange, então um bloqueio significa que não fechou.
     req.onblocked = () => reject(new Error('delete blocked'))
   })
 }
@@ -88,7 +88,7 @@ describe('listHistory', () => {
 
     expect(kept).toHaveLength(HISTORY_MAX)
     expect(kept[0].id).toBe('e0')
-    // Deleted, not only hidden: a second read finds the same thirty.
+    // Apagadas, não só ocultas: uma segunda leitura encontra as mesmas trinta.
     expect(await listHistory('brand-1', NOW)).toHaveLength(HISTORY_MAX)
     await putHistory(entry('e-newest', { at: NOW + 1 }))
     expect(await listHistory('brand-1', NOW + 1)).toHaveLength(HISTORY_MAX)
@@ -99,7 +99,7 @@ describe('listHistory', () => {
     await putHistory(entry('stale', { at: NOW - RETENTION_MS - 1 }))
 
     expect((await listHistory('brand-1', NOW)).map((e) => e.id)).toEqual(['fresh'])
-    // A later read with an earlier clock would resurrect a row that was merely hidden.
+    // Uma leitura posterior com relógio anterior ressuscitaria uma linha apenas oculta.
     expect((await listHistory('brand-1', NOW - 200 * DAY)).map((e) => e.id)).toEqual(['fresh'])
   })
 
@@ -154,7 +154,7 @@ describe('comparison rows', () => {
     await putHistory(entry('ok'))
 
     expect((await listHistory('brand-1', NOW)).map((e) => e.id)).toEqual(['ok'])
-    // Deleted, not only hidden: a pinned unreadable row would otherwise outlive every limit.
+    // Apagada, não só oculta: uma linha fixada ilegível sobreviveria a todo limite.
     expect((await listHistory('brand-1', NOW - 200 * DAY)).map((e) => e.id)).toEqual(['ok'])
   })
 

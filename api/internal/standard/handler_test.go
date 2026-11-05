@@ -13,7 +13,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// Guards the bug where an omitted "source" decoded to "" and failed every create.
+// Protege contra o bug em que "source" omitido decodificava para "" e falhava todo create.
 func TestDefaultSourceMode(t *testing.T) {
 	tests := []struct {
 		name string
@@ -48,8 +48,8 @@ func (f fakeBrsResolver) ResolveSessionBrandID(ctx context.Context, partnerBrand
 	return f.id, f.err
 }
 
-// Nil embed: any unstubbed method panics loudly. Keyed by brand id, so the test can
-// prove which brand's standards the handler fetched.
+// Embed nil: qualquer método sem stub dá panic explícito. Indexado por id da marca, para o
+// teste provar de qual marca o handler buscou os padrões.
 type fakeBrsStandardsQuerier struct {
 	sqlc.Querier
 	byBrand map[uuid.UUID][]sqlc.ListStandardsWithPmsByBrandRow
@@ -84,8 +84,8 @@ func TestListBrsForSession(t *testing.T) {
 			wantStandardID: sessionStandardID,
 		},
 		{
-			// Resolved id differs from the session id, proving the handler lists for the
-			// resolved brand.
+			// O id resolvido difere do id da sessão, provando que o handler lista para a marca
+			// resolvida.
 			name:           "resolver falls back to a different brand",
 			resolver:       fakeBrsResolver{id: otherBrandID},
 			wantStatus:     http.StatusOK,

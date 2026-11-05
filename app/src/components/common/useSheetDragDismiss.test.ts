@@ -20,7 +20,7 @@ describe('shouldDismiss', () => {
         expect(shouldDismiss(10, 2, SHEET_HEIGHT)).toBe(false);
     });
 
-    // A short sheet must not need the same absolute travel as a tall one.
+    // Um sheet curto não pode exigir o mesmo deslocamento absoluto de um alto.
     it('scales the distance threshold with the sheet height', () => {
         expect(shouldDismiss(120, 0, 400)).toBe(true);
         expect(shouldDismiss(120, 0, 1200)).toBe(false);

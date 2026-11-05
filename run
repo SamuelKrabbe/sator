@@ -2,15 +2,11 @@
 
 set -uo pipefail
 
-# Job control: makes each `&`-launched pipeline its own process group, so
-# cleanup_pids can kill the whole group (`go run`'s spawned binary, `npm`'s
-# spawned `vite`, etc.) instead of just the immediate child — without this,
-# `kill` on the recorded PID only kills that one wrapper process and leaves
-# its actual listener (e.g. the compiled API binary) orphaned, squatting the
-# port on the next `up`.
+# Cada pipeline com `&` vira um grupo de processos, para cleanup_pids matar também os
+# netos (binário do `go run`, `vite` do `npm`); senão eles seguram a porta no próximo `up`.
 set -m
 
-# Catppuccin Mocha palette (truecolor ANSI)
+# Paleta Catppuccin Mocha (ANSI truecolor)
 RESET=$'\033[0m'
 BOLD=$'\033[1m'
 ROSEWATER=$'\033[38;2;245;224;220m'
@@ -25,7 +21,7 @@ LAVENDER=$'\033[38;2;180;190;254m'
 SUBTEXT=$'\033[38;2;186;194;222m'
 SURFACE=$'\033[38;2;88;91;112m'
 
-# Global Runtime Variables (populated by detect_runtime)
+# Variáveis globais, preenchidas por detect_runtime
 RUNTIME=""
 COMPOSE_CMD=""
 PID_FILE=".sator.pids"
@@ -37,7 +33,7 @@ warn()    { echo -e "${YELLOW}${BOLD}::${RESET} $*"; }
 error()   { echo -e "${RED}${BOLD}:: ERROR:${RESET} $*"; exit 1; }
 dim()     { echo -e "${SUBTEXT}$*${RESET}"; }
 
-# Detect runtime and compose plugin/standalone
+# Detecta o runtime e se o compose é plugin ou standalone
 detect_runtime() {
   if command -v podman &>/dev/null; then
     RUNTIME="podman"
@@ -103,9 +99,8 @@ cleanup_pids() {
   load_pids
   for pid in "${PIDS[@]}"; do
     if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
-      # Negative PID targets the whole process group (see `set -m` above),
-      # so this reaches grandchildren like the binary `go run` spawns —
-      # falls back to killing just the recorded PID if the group is gone.
+      # PID negativo mira o grupo inteiro (`set -m` acima) e alcança os netos; sem o
+      # grupo, mata só o PID gravado.
       kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
     fi
   done
@@ -165,7 +160,6 @@ up() {
 
   check_migrations || return 1
 
-  # Read VERSION from root
   local version="dev"
   if [[ -f "VERSION" ]]; then
     version=$(cat VERSION)
@@ -203,12 +197,8 @@ up() {
   save_pids
 
   if (( detach )); then
-    # Detached services must outlive this invocation of the script — but the
-    # EXIT trap (set below, for the Ctrl+C/foreground case) fires on ANY
-    # script exit, including this normal return. Left in place, it would
-    # immediately kill the very processes we just backgrounded via
-    # cleanup_pids. Clear it here so only an explicit `./run down` (a fresh
-    # invocation, with its own trap) tears them down.
+    # O trap de EXIT dispara em qualquer saída, inclusive neste retorno normal, e mataria
+    # os serviços em background; só um `./run down` explícito deve derrubá-los.
     trap - EXIT
     success "All services started in background."
     dim "Postgres: localhost:5432 | API: http://localhost:8080 | App: http://localhost:5173 | Admin: http://localhost:5174"

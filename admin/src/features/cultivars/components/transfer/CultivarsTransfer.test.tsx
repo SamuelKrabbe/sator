@@ -118,7 +118,7 @@ describe('CultivarsTransfer', () => {
 
     const dialog = await reviewDialog()
     expect(within(dialog).getByRole('checkbox', { name: /Mombaça/ })).toBeChecked()
-    // Aruanã differs from Aruana by an accent only: flagged, and left unticked.
+    // Aruanã difere de Aruana só por um acento: sinalizada e deixada desmarcada.
     expect(within(dialog).getByRole('checkbox', { name: /Aruanã/ })).not.toBeChecked()
     expect(within(dialog).getByText(text('detailsTransfer.nearMiss').replace('{{name}}', 'Aruana'))).toBeInTheDocument()
     expect(within(dialog).getByText(text('detailsTransfer.changeLine')

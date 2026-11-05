@@ -3,7 +3,7 @@ import { openDB } from './index'
 
 declare const __APP_NAME__: string
 
-// Duplicates the unexported one-line derivation rather than exporting it for a test.
+// Duplica a derivação de uma linha não exportada em vez de exportá-la para um teste.
 const DB_NAME = `${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}_db`
 
 describe('openDB', () => {
@@ -14,11 +14,9 @@ describe('openDB', () => {
         staleConnection = null
     })
 
-    // Guards the blocked open: without an onblocked handler the promise never settles
-    // and every await openDB() hangs.
+    // Cobre o open bloqueado: sem handler onblocked a promise nunca assenta e todo await openDB() trava.
     it('rejects instead of hanging when a stale lower-version connection blocks the upgrade', async () => {
-        // An old unpatched tab: open below the current version, with no versionchange
-        // handler of its own.
+        // Uma aba antiga sem correção: abre abaixo da versão atual, sem handler de versionchange próprio.
         staleConnection = await new Promise<IDBDatabase>((resolve, reject) => {
             const req = indexedDB.open(DB_NAME, 3)
             req.onupgradeneeded = () => {}
@@ -29,13 +27,13 @@ describe('openDB', () => {
         await expect(openDB()).rejects.toThrow(/blocked/i)
     })
 
-    // Regression: onversionchange closed the connection but left dbPromise
-    // memoized to it, so every later openDB() handed back a closed handle.
+    // Regressão: onversionchange fechava a conexão mas deixava dbPromise memoizado nela, então todo
+    // openDB() seguinte devolvia um handle fechado.
     it('reopens after another connection closes ours via versionchange', async () => {
         const db = await openDB()
 
-        // deleteDatabase fires `versionchange` on open connections, same as a
-        // newer build's DB_VERSION bump in another tab would.
+        // deleteDatabase dispara `versionchange` nas conexões abertas, como faria o aumento de
+        // DB_VERSION de um build mais novo em outra aba.
         await new Promise<void>((resolve, reject) => {
             const req = indexedDB.deleteDatabase(DB_NAME)
             req.onsuccess = () => resolve()

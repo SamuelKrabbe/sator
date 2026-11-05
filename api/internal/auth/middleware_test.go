@@ -115,8 +115,8 @@ func TestCorsMiddleware_AllowedOrigin(t *testing.T) {
 	}
 }
 
-// Date is not a CORS-safelisted response header, and the app reads it to tell a cached
-// answer from a fresh one.
+// Date não é cabeçalho de resposta safelisted pelo CORS, e o app o lê para separar
+// resposta em cache de resposta nova.
 func TestCorsMiddleware_ExposesDate(t *testing.T) {
 	h := CorsMiddleware([]string{"https://app.example.com"})(newTestHandler())
 
@@ -223,7 +223,7 @@ const (
 	appOrigin   = "https://www.example.com"
 )
 
-// Serves a request carrying both sessions and reports whose claims it ran under.
+// Atende uma requisição com as duas sessões e informa sob quais claims rodou.
 func subjectFor(t *testing.T, s *AuthService, origin string, cookies map[string]string) (int, string) {
 	t.Helper()
 	var subject string
@@ -249,8 +249,8 @@ func subjectFor(t *testing.T, s *AuthService, origin string, cookies map[string]
 	return rec.Code, subject
 }
 
-// admin. and www. are one site, so one browser holds both sessions against the API
-// host; the customer app used to run as the staff member signed in next door.
+// admin. e www. são um site só, então um navegador tem as duas sessões no host da API;
+// o app do cliente já rodou como o staff logado na aba ao lado.
 func TestRequireAuth_PicksTheSessionIssuedToTheRequestingOrigin(t *testing.T) {
 	s := testAuthService(time.Hour)
 	staff, _ := s.GenerateAccessToken(Subject{ID: "staff-1", Type: "user"}, adminOrigin)
@@ -265,8 +265,8 @@ func TestRequireAuth_PicksTheSessionIssuedToTheRequestingOrigin(t *testing.T) {
 	}
 }
 
-// With only the other app's session left, the request must 401 so this app
-// refreshes its own, not borrow the neighbour's.
+// Restando só a sessão do outro app, a requisição deve dar 401 para este app renovar
+// a própria, não pegar a do vizinho.
 func TestRequireAuth_IgnoresASessionIssuedToAnotherOrigin(t *testing.T) {
 	s := testAuthService(time.Hour)
 	staff, _ := s.GenerateAccessToken(Subject{ID: "staff-1", Type: "user"}, adminOrigin)
@@ -276,8 +276,8 @@ func TestRequireAuth_IgnoresASessionIssuedToAnotherOrigin(t *testing.T) {
 	}
 }
 
-// Tokens minted before the audience existed, and same-origin GETs that send no
-// Origin, keep the first-cookie rule.
+// Tokens emitidos antes de a audiência existir, e GETs same-origin sem Origin,
+// seguem a regra do primeiro cookie.
 func TestRequireAuth_FallsBackToTheFirstCookieWithoutAnAudienceMatch(t *testing.T) {
 	s := testAuthService(time.Hour)
 	legacy, _ := s.GenerateAccessToken(Subject{ID: "staff-1", Type: "user"}, "")
@@ -291,7 +291,7 @@ func TestRequireAuth_FallsBackToTheFirstCookieWithoutAnAudienceMatch(t *testing.
 	}
 }
 
-// An unusable first cookie must not hide a valid second one.
+// Um primeiro cookie inválido não pode esconder um segundo válido.
 func TestRequireAuth_SkipsAnInvalidCookie(t *testing.T) {
 	s := testAuthService(time.Hour)
 	brand, _ := s.GenerateAccessToken(Subject{ID: "brand-1", Type: "partner_brand"}, appOrigin)

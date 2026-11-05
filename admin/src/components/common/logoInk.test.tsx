@@ -10,8 +10,8 @@ interface RecordedContext {
     readFrom?: { width: number; height: number }
 }
 
-// jsdom ships no 2d context, so measureInk would bail before touching any of
-// this. The stub records what it was asked to do.
+// O jsdom não tem contexto 2d, então measureInk desistiria antes de tocar nisto. O stub
+// registra o que lhe pediram.
 function stubCanvas(recorded: RecordedContext) {
     const ctx = {
         set imageSmoothingEnabled(value: boolean) { recorded.smoothing = value },
@@ -29,7 +29,7 @@ function stubCanvas(recorded: RecordedContext) {
         .mockReturnValue(ctx as unknown as CanvasRenderingContext2D)
 }
 
-// A probe whose src setter resolves immediately at the given natural size.
+// Uma sonda cujo setter de src resolve na hora com o tamanho natural dado.
 function stubImage(naturalWidth: number, naturalHeight: number) {
     class ProbeImage {
         crossOrigin = ''
@@ -50,8 +50,8 @@ afterEach(() => {
 })
 
 describe('useLogoFacts', () => {
-    // The dialogs measure the picked file before the API's 1024 box; read at natural
-    // size it froze the tab for seconds and pushed the heap into gigabytes.
+    // Os diálogos medem o arquivo escolhido antes da caixa de 1024 da API; lido no tamanho natural,
+    // travava a aba por segundos e levava o heap a gigabytes.
     it('samples an oversized file within the cap the API stores', async () => {
         const recorded: RecordedContext = {}
         stubCanvas(recorded)
@@ -62,7 +62,7 @@ describe('useLogoFacts', () => {
         await waitFor(() => expect(result.current).not.toBeNull())
         expect(recorded.drawnTo).toEqual({ width: SAMPLE_MAX_DIM, height: SAMPLE_MAX_DIM / 2 })
         expect(recorded.readFrom).toEqual({ width: SAMPLE_MAX_DIM, height: SAMPLE_MAX_DIM / 2 })
-        // The facts still describe the real artwork, not the sample.
+        // Os fatos ainda descrevem a arte real, não a amostra.
         expect(result.current?.width).toBe(5000)
         expect(result.current?.height).toBe(2500)
     })
@@ -78,8 +78,8 @@ describe('useLogoFacts', () => {
         expect(recorded.readFrom).toEqual({ width: 800, height: 300 })
     })
 
-    // Nearest-neighbour drops a wordmark under ~3 rows in a 5000px file, and a lost
-    // population flips the answer to the invisible-wordmark one. Averaging cannot.
+    // O vizinho mais próximo perde um wordmark de menos de ~3 linhas num arquivo de 5000px, e uma
+    // população perdida vira a resposta para a do wordmark invisível. A média não perde.
     it('downscales by averaging, never by point sampling', async () => {
         const recorded: RecordedContext = {}
         stubCanvas(recorded)

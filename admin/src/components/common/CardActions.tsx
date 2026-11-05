@@ -9,18 +9,18 @@ export interface CardAction {
     label: string;
     icon: ReactNode;
     onSelect: () => void;
-    /** Renders in the danger role and sits below a separator. */
+    /** Usa o papel de perigo e fica abaixo de um separador. */
     destructive?: boolean;
     disabled?: boolean;
 }
 
 interface CardActionsProps {
-    /** The action worth a permanent target; everything else lives in the menu. */
+    /** A ação que merece alvo permanente; todo o resto fica no menu. */
     primary?: CardAction;
     actions: CardAction[];
-    /** The trigger's accessible name; "More actions" when the menu is not one of a row's. */
+    /** Nome acessível do trigger; "More actions" quando o menu não é de uma linha. */
     triggerLabel?: string;
-    /** No padding of its own, for a toolbar that already spaces its controls. */
+    /** Sem padding próprio, para uma toolbar que já espaça os controles. */
     flush?: boolean;
 }
 
@@ -44,8 +44,8 @@ function ShortcutButton({ action }: { action: CardAction }) {
     );
 }
 
-// Five unlabelled icons put delete beside the most-pressed action. One primary target
-// plus a menu of named actions is the M3 shape, and it survives a 320px card.
+/** Cinco ícones sem rótulo punham excluir ao lado da ação mais usada. Um alvo primário mais um
+    menu de ações nomeadas é o formato M3 e cabe num card de 320px. */
 export function CardActions({ primary, actions, triggerLabel, flush = false }: CardActionsProps) {
     const { t } = useLanguage();
     const routine = actions.filter((a) => !a.destructive);
@@ -53,8 +53,8 @@ export function CardActions({ primary, actions, triggerLabel, flush = false }: C
     const triggerRef = useRef<HTMLButtonElement>(null);
     const pending = useRef<(() => void) | null>(null);
 
-    // A closing menu drops focus on <body>, so a dialog opened from an item would return focus
-    // nowhere: run the action after the exit, with the trigger focused.
+    // Um menu fechando larga o foco no <body>, e um diálogo aberto por um item devolveria o foco a
+    // lugar nenhum: a ação roda após a saída, com o trigger focado.
     const runPending = () => {
         const run = pending.current;
         pending.current = null;
@@ -69,7 +69,7 @@ export function CardActions({ primary, actions, triggerLabel, flush = false }: C
 
             <Menu.Root
                 positioning={{ placement: "bottom-end" }}
-                // Reopening cancels the exit, so an earlier pick must not run on the next close.
+                // Reabrir cancela a saída, então uma escolha anterior não pode rodar no próximo fechamento.
                 onOpenChange={({ open }) => { if (open) pending.current = null; }}
                 onExitComplete={runPending}
             >

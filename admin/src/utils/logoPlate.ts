@@ -1,20 +1,20 @@
-// Artwork is fixed ink, so the plate is chosen per entity, not per theme. Kept in
-// step with the API's image.LogoPlate values by hand; there are two, and only two.
+/** A arte é tinta fixa, então a placa é escolhida por entidade, não por tema. Mantido em sincronia
+    à mão com os valores de image.LogoPlate da API; são dois, e só dois. */
 export type LogoPlate = 'light' | 'dark'
 
-// Fixed hexes, not theme roles: a swatch has to show the plate the artwork will
-// really sit on, whichever theme the console happens to be in.
+/** Hexes fixos, não roles de tema: a amostra tem de mostrar a placa onde a arte vai de fato
+    ficar, seja qual for o tema do console. */
 export const PLATE_SWATCHES: { plate: LogoPlate; hex: string }[] = [
     { plate: 'light', hex: '#FFFFFF' },
     { plate: 'dark', hex: '#151A16' },
 ]
 
-// image.ProcessLogo's bounding box, so a preview measures the artwork as it will be
-// stored, and a stored logo at its full resolution.
+/** A caixa de image.ProcessLogo, para a prévia medir a arte como ela será gravada, e um logo
+    gravado em resolução cheia. */
 export const SAMPLE_MAX_DIM = 1024
 
-// Fits artwork into a square bounding box without upscaling. The dialogs measure
-// the file the user just picked, which no cap has been applied to yet.
+/** Encaixa a arte numa caixa quadrada sem ampliar. Os diálogos medem o arquivo recém-escolhido,
+    ao qual nenhum limite foi aplicado ainda. */
 export function sampleDimensions(
     width: number,
     height: number,
@@ -24,19 +24,19 @@ export function sampleDimensions(
     if (longest <= maxDim) return { width, height }
 
     const scale = maxDim / longest
-    // A side that rounds to zero would drop its ink population entirely — a
-    // one-row wordmark is exactly the case this panel exists to catch.
+    // Um lado que arredonda a zero descartaria toda a sua população de tinta, e um logotipo de uma
+    // linha é exatamente o caso que este painel existe para pegar.
     return {
         width: Math.max(1, Math.round(width * scale)),
         height: Math.max(1, Math.round(height * scale)),
     }
 }
 
-// Below this, a pixel is the transparent background the logo was drawn on.
+// Abaixo disto, o pixel é o fundo transparente sobre o qual o logo foi desenhado.
 const MIN_ALPHA = 16
-// Splits ink into the population a light plate serves and the one it kills.
+// Separa a tinta na população que a placa clara serve e na que ela mata.
 const DARK_INK_MAX_LUMINANCE = 0.25
-// WCAG 2.2 AA for large text and graphics, which is what a logo is.
+// WCAG 2.2 AA para texto grande e gráficos, que é o que um logo é.
 const AA_LARGE = 3
 
 export function logoPlateBg(plate: string | undefined): string {
@@ -75,20 +75,20 @@ export function contrastRatio(foreground: string, background: string): number {
 
 export interface InkAnalysis {
     inkPixels: number
-    /** Mean colour of each ink population, or null when the artwork has none. */
+    /** Cor média de cada população de tinta, ou null quando a arte não tem nenhuma. */
     darkInk: string | null
     lightInk: string | null
-    /** Worst-population contrast on each plate, so neither half is averaged away. */
+    /** Contraste da pior população em cada placa, para nenhuma metade sumir na média. */
     contrast: Record<LogoPlate, number>
     recommendedPlate: LogoPlate
-    /** Whether the recommended plate clears AA for every population present. */
+    /** Se a placa recomendada passa no AA para toda população presente. */
     passesAA: boolean
-    /** False means the file is a filled rectangle, which the dark plate frames in white. */
+    /** False quer dizer que o arquivo é um retângulo preenchido, que a placa escura emoldura em branco. */
     hasTransparency: boolean
 }
 
-// Running totals, not a list of pixels: one [r,g,b] array per ink pixel cost 122MB
-// and 173ms at 1024x1024, and a raw picked file is larger still.
+// Totais acumulados, não lista de pixels: um array [r,g,b] por pixel de tinta custava 122MB e
+// 173ms a 1024x1024, e um arquivo cru escolhido é maior ainda.
 class InkPopulation {
     count = 0
     private r = 0
@@ -108,7 +108,7 @@ class InkPopulation {
     }
 }
 
-// Takes raw RGBA rather than a canvas so the maths is testable without a DOM.
+/** Recebe RGBA cru em vez de canvas para a conta ser testável sem DOM. */
 export function analyseInk(data: Uint8ClampedArray): InkAnalysis {
     const dark = new InkPopulation()
     const light = new InkPopulation()
@@ -130,8 +130,8 @@ export function analyseInk(data: Uint8ClampedArray): InkAnalysis {
     const lightInk = light.mean()
     const populations = [darkInk, lightInk].filter((ink): ink is string => ink !== null)
 
-    // The worst population decides: a plate that serves one half and kills the
-    // other is what put an invisible wordmark in production.
+    // A pior população decide: uma placa que serve uma metade e mata a outra foi o que pôs um
+    // logotipo invisível em produção.
     const worstOn = (plateHex: string) =>
         populations.length === 0
             ? 0
@@ -140,8 +140,7 @@ export function analyseInk(data: Uint8ClampedArray): InkAnalysis {
     const contrast = Object.fromEntries(
         PLATE_SWATCHES.map(({ plate, hex }) => [plate, worstOn(hex)]),
     ) as Record<LogoPlate, number>
-    // Ties go to light: it is the default, and switching a logo that reads fine
-    // on both is churn.
+    // Empate vai para a clara: é o padrão, e trocar um logo que se lê bem nas duas é ruído.
     const recommendedPlate: LogoPlate = contrast.dark > contrast.light ? 'dark' : 'light'
 
     return {

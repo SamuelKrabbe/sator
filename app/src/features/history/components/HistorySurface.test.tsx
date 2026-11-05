@@ -49,7 +49,7 @@ describe('HistorySurface new-feature mark', () => {
   })
 })
 
-// Back after a close must land on the page before the sheet, never reopen it.
+// Voltar depois de fechar deve cair na página anterior à sheet, nunca reabri-la.
 describe('HistorySurface closing and the history stack', () => {
   function renderHistory(entries: string[]) {
     const router = createMemoryRouter([{ path: '*', element: <HistorySurface /> }], {

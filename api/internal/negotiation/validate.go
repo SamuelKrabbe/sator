@@ -34,8 +34,8 @@ func invalid(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", myerrors.ErrInvalidNegotiation, fmt.Sprintf(format, args...))
 }
 
-// Returns the request cleaned: names trimmed and cut, items in position order, no-area items
-// zeroed and delivered_at clamped, since a rejected record is one the app drops for good.
+// Devolve a requisição limpa: nomes aparados e cortados, itens por posição, itens sem área
+// zerados e delivered_at limitado, pois um registro rejeitado é descartado pelo app de vez.
 func validateCreate(req CreateNegotiationRequest, now time.Time) (CreateNegotiationRequest, error) {
 	if req.ID == uuid.Nil {
 		return req, invalid("id is required")
@@ -117,7 +117,7 @@ func cleanItem(it CreateItemRequest) (CreateItemRequest, error) {
 	if err := checkBounded("value", it.Value, maxValue); err != nil {
 		return it, err
 	}
-	// "Sem área" is defined as zero volume and zero value, whatever the device sent.
+	// "Sem área" é definido como volume e valor zero, seja o que for que o aparelho mandou.
 	if it.AreaHa == nil {
 		it.VolumeKg, it.Value = 0, 0
 	}

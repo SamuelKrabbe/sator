@@ -28,8 +28,8 @@ export function UsersProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // Reruns once login completes: sign-in is a client-side nav, so this app-root
-    // provider never remounts and the pre-login 401 would stick.
+    // Roda de novo quando o login termina: entrar é navegação no cliente, então este provider da
+    // raiz nunca remonta e o 401 anterior ao login ficaria.
     if (!isAuthenticated) return;
 
     let isMounted = true;
@@ -50,7 +50,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     return () => { isMounted = false; };
   }, [runBackgroundSync, isAuthenticated]);
 
-  // Fire-and-forget background sync, same as the sibling providers.
+  // Sincronização em segundo plano sem espera, como nos providers irmãos.
   useEntitySync(SSE_ENTITIES.users, () => {
     void runBackgroundSync();
   });

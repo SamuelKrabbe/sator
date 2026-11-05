@@ -1,5 +1,5 @@
-// documents.ts stays out: eager code imports this barrel, and a re-export puts
-// the six raw .md files back in the entry chunk.
+// documents.ts fica de fora: código eager importa este barrel, e reexportá-lo põe
+// os seis .md crus de volta no chunk de entrada.
 export * from "./components";
 export * from "./version";
 export * from "./hooks";

@@ -1,8 +1,7 @@
-// Primitive scales. Byte-identical across app/ and admin/ and CI-guarded — copy,
-// never hand-edit both. Chakra's spacing, radii and zIndex are already M3's grid.
+// Escalas primitivas. Idêntico byte a byte em app/ e admin/ e guardado no CI: copie,
+// nunca edite os dois à mão. Espaçamento, raios e zIndex do Chakra já são a grade do M3.
 
-// Equal to Chakra's defaults. Declared so later phases can point at a named
-// set instead of an implicit one.
+// Iguais aos padrões do Chakra; declarados para haver um conjunto nomeado, não implícito.
 export const breakpoints = {
   sm: "480px",
   md: "768px",
@@ -13,8 +12,8 @@ export const breakpoints = {
 
 export const tokens = {
   colors: {
-    // OKLCH at hue 150, evenly spaced lightness, chroma peaking at 500 where colour is
-    // decorative rather than carrying text.
+    // OKLCH no matiz 150, luminosidade em passos uniformes, croma no pico em 500, onde a cor
+    // é decorativa e não carrega texto.
     pasture: {
       50: { value: "#EAF8EC" },
       100: { value: "#CAECCF" },
@@ -28,8 +27,8 @@ export const tokens = {
       900: { value: "#0C2D15" },
     },
 
-    // Overrides Chakra's Zinc (hue 286, blue-violet under a green accent). Holds Zinc's
-    // lightness exactly, so measured contrast is preserved to within 0.05.
+    // Substitui o Zinc do Chakra (matiz 286, azul-violeta sob um acento verde). Mantém a
+    // luminosidade do Zinc exata, então o contraste medido se preserva em 0,05.
     gray: {
       50: { value: "#F9FAF9" },
       100: { value: "#F2F5F3" },
@@ -74,8 +73,8 @@ export const tokens = {
     heading: { value: "'Inter Variable', system-ui, -apple-system, sans-serif" },
   },
 
-  // Between the round hundreds Chakra ships. Only renderable on a variable
-  // face, which is why the fontsource package must be the Variable build.
+  // Entre as centenas redondas do Chakra. Só renderizam numa fonte variável, por isso o
+  // pacote fontsource tem de ser o build Variable.
   fontWeights: {
     label: { value: "550" },
     section: { value: "650" },
@@ -83,14 +82,13 @@ export const tokens = {
   },
 
   spacing: {
-    // A fixed or absolutely positioned element is unaffected by ancestor
-    // padding, so anything pinned to a screen edge reserves its own inset.
+    // Elemento fixo ou absoluto ignora o padding dos ancestrais, então o que fica preso a
+    // uma borda da tela reserva o próprio inset.
     safeTop: { value: "env(safe-area-inset-top)" },
     safeBottom: { value: "env(safe-area-inset-bottom)" },
     safeLeft: { value: "env(safe-area-inset-left)" },
     safeRight: { value: "env(safe-area-inset-right)" },
 
-    // 8px-rhythm layout steps for P3-P5 to build against.
     gutter: { value: "1rem" },
     stack: { value: "1.5rem" },
     section: { value: "2rem" },
@@ -104,32 +102,31 @@ export const tokens = {
       lg: { value: "2rem" },
       xl: { value: "2.5rem" },
     },
-    // WCAG 2.2 target-size floor, the value P1 applied by hand to three
-    // controls. Named so P5 stops respelling it.
+    // Piso de tamanho de alvo do WCAG 2.2, nomeado para não ser reescrito à mão.
     touch: { value: "44px" },
   },
 
-  // Named by role so they cannot collide with Chakra's scale, which 32 call sites
-  // still resolve. 14px is deliberately not a framework default.
+  // Nomeados por papel para não colidirem com a escala do Chakra, que 32 call sites ainda
+  // resolvem. 14px não é padrão de framework, de propósito.
   radii: {
     control: { value: "8px" },
     surface: { value: "14px" },
-    // M3's specified indicator shapes (16dp bar/rail, 28dp drawer) — named so
-    // the token guard doesn't read them as raw px radii.
+    // Formas de indicador do M3 (16dp barra/rail, 28dp drawer), nomeadas para a guarda de
+    // tokens não lê-las como raios em px crus.
     indicator: { value: "16px" },
     indicatorLarge: { value: "28px" },
-    // M3's bottom-sheet corner (28dp), separate from the nav indicator so the
-    // two can move apart.
+    // Canto do bottom sheet do M3 (28dp), separado do indicador de navegação para os dois
+    // poderem divergir.
     sheet: { value: "28px" },
-    // M3's FAB corner (16dp), its own token because a FAB is not an indicator.
+    // Canto do FAB do M3 (16dp), token próprio porque um FAB não é indicador.
     fab: { value: "16px" },
-    // The floating banner corner. Deliberately rounder than `surface`: a toast
-    // is a free-floating capsule, not a panel docked to anything.
+    // Canto do banner flutuante. Mais redondo que `surface` de propósito: um toast é uma
+    // cápsula solta, não um painel encaixado.
     toast: { value: "22px" },
   },
 
-  // For hover, focus and colour transitions that should stay CSS. Anything
-  // spatial uses the springs in ./springs.ts instead.
+  // Para transições de hover, foco e cor que devem ficar em CSS. O que é espacial usa as
+  // springs de ./springs.ts.
   durations: {
     quick: { value: "150ms" },
     standard: { value: "250ms" },
@@ -146,8 +143,8 @@ export const tokens = {
   },
 }
 
-// Seven roles, replacing M3's fifteen: those are tuned for Roboto and read thin in
-// Inter. Four on a screen is the ceiling before hierarchy fails.
+// Sete papéis no lugar dos quinze do M3: aqueles são ajustados para Roboto e ficam finos
+// em Inter. Quatro numa tela é o teto antes de a hierarquia falhar.
 export const textStyles = {
   pageTitle: {
     value: { fontSize: "1.875rem", lineHeight: "2.25rem", fontWeight: "700", letterSpacing: "-0.02em" },
@@ -167,8 +164,8 @@ export const textStyles = {
   label: {
     value: { fontSize: "0.75rem", lineHeight: "1rem", fontWeight: "label", letterSpacing: "0.02em" },
   },
-  // The one role doing product work: the calculated number is the product, and
-  // this is the only style allowed to be large inside a result surface.
+  // O único papel que faz trabalho de produto: o número calculado é o produto, e este é o
+  // único estilo que pode ser grande dentro de uma superfície de resultado.
   metric: {
     value: {
       fontSize: "1.375rem",

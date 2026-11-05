@@ -1,7 +1,7 @@
 "use client"
 
-// Split out of color-mode.tsx so that file exports components only — a hook
-// exported beside them breaks Fast Refresh for the whole module.
+// Separado de color-mode.tsx para esse arquivo só exportar componentes: um hook
+// exportado ao lado quebra o Fast Refresh do módulo inteiro.
 import { useTheme } from "next-themes"
 
 export type ColorMode = "light" | "dark"
@@ -32,8 +32,8 @@ export interface UseThemePreferenceReturn {
   setThemePreference: (preference: ThemePreference) => void
 }
 
-// Distinct from useColorMode, which resolves "system" down to light or dark
-// and so cannot round-trip the user's actual choice.
+// Diferente de useColorMode, que reduz "system" a light ou dark e por isso não
+// devolve a escolha real do usuário.
 export function useThemePreference(): UseThemePreferenceReturn {
   const { theme, setTheme } = useTheme()
   return {

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { springs, defaultSprings, type Spring } from './springs'
 
-// M3 publishes a damping ratio, the library wants a coefficient. These literals are
-// c = 2z sqrt(k m) computed independently, so a wrong formula fails here.
+// O M3 publica uma razão de amortecimento e a biblioteca quer um coeficiente. Estes literais
+// são c = 2z sqrt(k m) calculados à parte, para uma fórmula errada falhar aqui.
 const EXPECTED: Record<string, { dampingRatio: number; stiffness: number; damping: number }> = {
   'expressive.spatial.default': { dampingRatio: 0.8, stiffness: 380, damping: 31.189741903388683 },
   'expressive.spatial.fast': { dampingRatio: 0.6, stiffness: 800, damping: 33.94112549695428 },

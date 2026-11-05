@@ -1,14 +1,14 @@
 import type { CultivarGroup, CultivarOptions } from "@/features/cultivars";
 
-// Split out because react-refresh wants component files to export only components.
+// Separado porque o react-refresh quer que arquivos de componente exportem só componentes.
 export function buildCultivarGroups(
   cultivars: { id: string; name: string; species_genus: string | null }[],
   unclassifiedLabel: string,
 ): CultivarGroup[] {
   const byGenus = new Map<string, CultivarOptions[]>();
   for (const c of cultivars) {
-    // Never split the binomial: the API states the trade genus, which no string
-    // operation on the stored value can produce.
+    // Nunca divida o binômio: a API informa o gênero comercial, que nenhuma operação de
+    // string sobre o valor armazenado consegue produzir.
     const key = c.species_genus || unclassifiedLabel;
     const bucket = byGenus.get(key) ?? [];
     bucket.push({ label: c.name, value: c.name });

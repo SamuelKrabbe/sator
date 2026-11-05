@@ -1,22 +1,22 @@
 import { describe, it, expect } from 'vitest'
 import { system } from './index'
 import { slotRecipes } from './recipes'
-// Vite's ?raw loader rather than node:fs: admin/ has no @types/node, and this
-// file is diffed byte-identical against admin/'s copy in CI.
+// O loader ?raw do Vite em vez de node:fs: o admin/ não tem @types/node, e este
+// arquivo é comparado byte a byte com a cópia do admin/ no CI.
 import bootHtml from '../../index.html?raw'
 
-// An unresolved token does not throw — css() passes the name through — so every
-// assertion compares the var() form. A raw name means the token is missing.
+// Um token não resolvido não lança (o css() devolve o nome), então toda asserção
+// compara a forma var(). Um nome cru significa token ausente.
 const colorVar = (role: string) =>
   `var(--chakra-colors-${role.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/\./g, '-').toLowerCase()})`
 
-// A token's `value` carries only the last-declared condition (`_dark` here), so
-// the per-mode references are what pin a light-mode ramp step.
+// O `value` de um token só traz a última condição declarada (`_dark` aqui), então
+// as referências por modo é que fixam um passo da rampa no modo claro.
 const conditionsOf = (token: ReturnType<typeof system.tokens.getByName>) =>
   (token?.extensions as { conditions?: Record<string, string> } | undefined)?.conditions
 
-// WCAG 2.x relative luminance and contrast ratio, computed from the resolved
-// token values so the assertion survives a ramp retune.
+// Luminância relativa e razão de contraste do WCAG 2.x, calculadas dos valores
+// resolvidos para a asserção sobreviver a um reajuste da rampa.
 const luminance = (hex: string) => {
   const m = hex.replace('#', '').match(/.{2}/g)
   if (!m) throw new Error(`not a hex colour: ${hex}`)
@@ -32,8 +32,8 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-// OKLCH because HSL lightness is not perceptual: evenly spaced HSL steps still
-// read as an uneven ramp.
+// OKLCH porque a luminosidade do HSL não é perceptual: passos uniformes em HSL ainda
+// parecem uma rampa irregular.
 const oklch = (hex: string) => {
   const m = hex.replace('#', '').match(/.{2}/g)
   if (!m) throw new Error(`not a hex colour: ${hex}`)
@@ -52,8 +52,8 @@ const oklch = (hex: string) => {
 
 describe('theme system', () => {
   it('resolves the primary role to the pasture step that clears the outdoor floor', () => {
-    // Read in sunlight, so light text targets 7:1, not AA's 4.5. Pin the ramp step:
-    // both branches resolve to the same variable, so css() cannot tell them apart.
+    // Lido sob o sol, então texto claro mira 7:1, não os 4,5 do AA. Fixa o passo da rampa:
+    // os dois ramos resolvem para a mesma variável, e o css() não os distingue.
     const primary = system.tokens.getByName('colors.primary')
     expect(conditionsOf(primary)).toEqual({
       _light: '{colors.pasture.700}',
@@ -63,24 +63,24 @@ describe('theme system', () => {
   })
 
   it('keeps the flat aliases P1 call sites use', () => {
-    // Without these the name passes through as a raw string and the colour
-    // silently falls back to inherited — no build error, just wrong pixels.
+    // Sem estes o nome passa como string crua e a cor cai em silêncio para a herdada:
+    // sem erro de build, só pixels errados.
     expect(system.css({ color: 'muted' })).toEqual({ color: 'var(--chakra-colors-muted)' })
     expect(system.css({ color: 'primaryHover' })).toEqual({ color: 'var(--chakra-colors-primary-hover)' })
     expect(system.css({ color: 'dangerHover' })).toEqual({ color: 'var(--chakra-colors-danger-hover)' })
   })
 
   it('keeps each flat alias on the same variable as its nested token', () => {
-    // Same CSS variable, so differing values would silently drop one declaration.
-    // Comparing css() is vacuous — it returns the identical variable name.
+    // Mesma variável CSS, então valores diferentes descartariam uma declaração em silêncio.
+    // Comparar css() é vazio: devolve o mesmo nome de variável.
     for (const [flat, nested] of [
       ['colors.primaryHover', 'colors.primary.hover'],
       ['colors.dangerHover', 'colors.danger.hover'],
     ]) {
       const alias = system.tokens.getByName(flat)
       const token = system.tokens.getByName(nested)
-      // Guards the other way this can go vacuous: a typo'd name on both sides
-      // would otherwise compare undefined to undefined and pass.
+      // Guarda a outra forma de isto ficar vazio: um nome com erro dos dois lados
+      // compararia undefined com undefined e passaria.
       expect(alias?.value).toBeDefined()
       expect(token?.value).toBeDefined()
       expect(alias?.value).toBe(token?.value)
@@ -105,7 +105,7 @@ describe('theme system', () => {
   })
 
   it('pins the secondary container to the pasture ramp and clears AA both ways', () => {
-    // One brand hue, so secondaryContainer resolves to primaryContainer's steps.
+    // Um só matiz de marca, então secondaryContainer resolve para os passos de primaryContainer.
     const container = system.tokens.getByName('colors.secondaryContainer')
     expect(conditionsOf(container)).toEqual({
       _light: '{colors.pasture.100}',
@@ -132,7 +132,7 @@ describe('theme system', () => {
   })
 
   it('exposes tonal surface container levels', () => {
-    // bg also emits a --bg-currentcolor custom property, so match the one key.
+    // bg também emite uma custom property --bg-currentcolor, então casa a chave única.
     expect(system.css({ bg: 'surfaceContainer' })).toMatchObject({
       background: 'var(--chakra-colors-surface-container)',
     })
@@ -145,8 +145,8 @@ describe('theme system', () => {
   })
 
   it('resolves outline against every surfaceContainer level, not just bg', () => {
-    // outline shipped too light, measured against one background only: every level it
-    // can sit on must exist here or an audit skips the pair.
+    // O outline saiu claro demais, medido contra um fundo só: todo nível em que ele pode
+    // ficar tem de estar aqui, senão uma auditoria pula o par.
     expect(system.css({ color: 'outline' })).toEqual({ color: 'var(--chakra-colors-outline)' })
     for (const level of ['lowest', 'low', 'DEFAULT', 'high', 'highest']) {
       const path = level === 'DEFAULT' ? 'surfaceContainer' : `surfaceContainer.${level}`
@@ -163,15 +163,15 @@ describe('theme system', () => {
     })
     for (const role of ['pageTitle', 'sectionTitle', 'cardTitle', 'body', 'bodySm', 'label', 'metric']) {
       const css = system.css({ textStyle: role }) as Record<string, string>
-      // An unresolved textStyle silently yields {} rather than throwing, so the
-      // presence of a real fontSize is what proves the role exists.
+      // Um textStyle não resolvido devolve {} em silêncio em vez de lançar, então a
+      // presença de um fontSize real é o que prova que o papel existe.
       expect(css.fontSize).toMatch(/rem$/)
       expect(css.lineHeight).toMatch(/rem$/)
     }
   })
 
   it('resolves the off-scale weight roles through the named fontWeight tokens', () => {
-    // Referenced by name, not literal, which is what proves the token has a consumer.
+    // Referenciado pelo nome, não por literal, o que prova que o token tem consumidor.
     expect((system.css({ textStyle: 'sectionTitle' }) as Record<string, string>).fontWeight)
       .toBe('var(--chakra-font-weights-section)')
     expect((system.css({ textStyle: 'label' }) as Record<string, string>).fontWeight)
@@ -181,15 +181,15 @@ describe('theme system', () => {
   })
 
   it('gives the metric role tabular figures', () => {
-    // The result number recalculates in place; proportional digits make it
-    // jitter horizontally as the value changes.
+    // O número do resultado recalcula no lugar; dígitos proporcionais o fazem tremer na
+    // horizontal quando o valor muda.
     const css = system.css({ textStyle: 'metric' }) as Record<string, string>
     expect(css.fontVariantNumeric).toBe('tabular-nums')
   })
 
   it('drops the unused M3 fifteen-style scale', () => {
-    // Kept as an assertion rather than a deletion note: a partial revert that
-    // reintroduces them would otherwise pass silently.
+    // Mantido como asserção, não nota de remoção: um revert parcial que os trouxesse
+    // de volta passaria em silêncio.
     expect(system.css({ textStyle: 'body.large' })).toEqual({})
     expect(system.css({ textStyle: 'display.large' })).toEqual({})
   })
@@ -208,7 +208,7 @@ describe('theme system', () => {
   })
 
   it('keeps light muted legible on every tonal surface it can sit on', () => {
-    // gray.500 measured 3.81:1 on surfaceContainer.high, 3.27:1 on .highest.
+    // gray.500 mediu 3,81:1 em surfaceContainer.high e 3,27:1 em .highest.
     const muted = system.token('colors.gray.600') as string
     expect(muted).toMatch(/^#/)
     for (const step of ['white', 'gray.50', 'gray.100', 'gray.200', 'gray.300']) {
@@ -218,8 +218,8 @@ describe('theme system', () => {
   })
 
   it('keeps dark muted legible on every tonal surface it can sit on', () => {
-    // gray.400 measured 3.01:1 on .highest: fine as outline at a 3:1 floor, and that
-    // is the only way it was ever checked. As text the floor is 4.5.
+    // gray.400 mediu 3,01:1 em .highest: serve como outline com piso de 3:1, e só assim
+    // foi checado. Como texto o piso é 4,5.
     const muted = system.token('colors.gray.300') as string
     for (const step of ['gray.900', 'gray.800', 'gray.700', 'gray.600']) {
       const surface = system.token(`colors.${step}`) as string
@@ -236,8 +236,8 @@ describe('theme system', () => {
   })
 
   it('declares its own neutral ramp rather than inheriting Chakra\'s Zinc', () => {
-    // Chakra's gray is Zinc at hue 286; Sator's is 150 at Zinc's lightness. Asserted
-    // by value: a merge that silently failed still resolves to a colour.
+    // O gray do Chakra é Zinc no matiz 286; o do Sator é 150 na luminosidade do Zinc.
+    // Verificado por valor: um merge que falhou em silêncio ainda resolve para uma cor.
     expect(system.token('colors.gray.600')).toBe('#4E554F')
     expect(system.token('colors.gray.900')).toBe('#151A16')
   })
@@ -251,8 +251,8 @@ describe('theme system', () => {
   })
 
   it('holds one hue across the pasture ramp', () => {
-    // The old ramp drifted 155-160-144 in hue and stepped 5.3 against 13.5. Either can
-    // regress without the other, so both are asserted.
+    // A rampa antiga variava 155-160-144 de matiz e tinha passos de 5,3 contra 13,5. Um pode
+    // regredir sem o outro, então os dois são verificados.
     const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]
     const ramp = steps.map((s) => system.token(`colors.pasture.${s}`) as string)
     const hues = ramp.map((hex) => oklch(hex).h)
@@ -261,33 +261,33 @@ describe('theme system', () => {
     const lightnesses = ramp.map((hex) => oklch(hex).L)
     const deltas = lightnesses.slice(1).map((l, i) => lightnesses[i] - l)
     for (const d of deltas) expect(d).toBeGreaterThan(0)
-    // A ratio, not absolute bounds, so a deliberate retune survives. Old ramp 2.55x,
-    // this one under 1.8x.
+    // Uma razão, não limites absolutos, para um reajuste deliberado passar. Rampa antiga
+    // 2,55x, esta abaixo de 1,8x.
     expect(Math.max(...deltas) / Math.min(...deltas)).toBeLessThan(2)
   })
 
-  // brand is a domain entity here (partners own brands), so brandPlate would name
-  // only half of what the plate carries.
+  // brand é uma entidade do domínio (parceiros têm marcas), então brandPlate nomearia
+  // só metade do que a placa leva.
   it('names the plate for the artwork it carries, partner or brand', () => {
     expect(system.tokens.getByName('colors.logoPlate')).toBeDefined()
     expect(system.tokens.getByName('colors.onLogoPlate')).toBeDefined()
     expect(system.tokens.getByName('colors.brandPlate')).toBeUndefined()
   })
 
-  // The plate an entity opts into is a property of its artwork, not of the
-  // viewer's theme, so this one resolves to the same colour in both modes.
+  // A placa que uma entidade escolhe é propriedade da arte, não do tema de quem vê,
+  // então esta resolve para a mesma cor nos dois modos.
   it('holds the dark plate steady across modes', () => {
     expect(system.tokens.getByName('colors.logoPlateDark')).toBeDefined()
-    // A lone `base` and no _light/_dark pair is what keeps it steady; every
-    // theme-following role, logoPlate included, carries both conditions.
+    // Um `base` sozinho, sem par _light/_dark, é o que a mantém fixa; todo papel que segue
+    // o tema, logoPlate inclusive, tem as duas condições.
     expect(conditionsOf(system.tokens.getByName('colors.logoPlateDark'))).toEqual({
       base: '{colors.gray.900}',
     })
   })
 
   it('retires the card shadow and keeps the floating ones', () => {
-    // Cards read as depth through tonal surface plus a hairline. A shadow role
-    // with no consumer is how the numeric ones survived P2.
+    // Cards mostram profundidade com superfície tonal mais hairline. Um papel de sombra sem
+    // consumidor foi como os numéricos sobreviveram.
     expect(system.tokens.getByName('shadows.card')).toBeUndefined()
     for (const role of ['popover', 'dialog', 'drawer']) {
       expect(system.css({ boxShadow: role })).toEqual({ boxShadow: `var(--chakra-shadows-${role})` })
@@ -295,19 +295,19 @@ describe('theme system', () => {
   })
 
   it('never leaves the backdrop above its own positioner', () => {
-    // zag copies content's z-index onto the backdrop, so a lower positioner ends up
-    // under it and the scrim lands on the panel. Equal is correct; DOM order decides.
+    // O zag copia o z-index do content para o backdrop, então um positioner mais baixo fica
+    // sob ele e o scrim cai sobre o painel. Igual é o certo; a ordem do DOM decide.
     for (const role of ['drawer', 'dialog'] as const) {
       const base = system.getSlotRecipe(role).base as Record<string, Record<string, unknown>>
       expect(base.positioner.zIndex).toBe(base.content.zIndex)
     }
-    // Chakra's own recipe already equalises the drawer slots, so only asserting
-    // against Sator's recipe source can catch a reintroduced positioner zIndex.
+    // A recipe do próprio Chakra já iguala os slots do drawer, então só verificar o fonte
+    // da recipe do Sator pega um zIndex de positioner reintroduzido.
     expect((slotRecipes.drawer.base as Record<string, unknown>).positioner).toBeUndefined()
   })
 
-  // Each was a render surface redrawn every frame of the slide; on a Poco X6 their
-  // first draw after launch is what made the first sheet open stutter.
+  // Cada um era uma superfície redesenhada a todo frame do deslize; num Poco X6, o primeiro
+  // desenho após o launch é o que fazia a primeira abertura do sheet engasgar.
   it('slides sheets without a blurred scrim or a fade', () => {
     for (const role of ['drawer', 'dialog'] as const) {
       const base = system.getSlotRecipe(role).base as Record<string, Record<string, unknown>>
@@ -323,16 +323,16 @@ describe('theme system', () => {
   })
 
   it('collapses motion under prefers-reduced-motion without cancelling it', () => {
-    // globalCss is only reachable via getGlobalCss(). Asserted as object shape: a
-    // substring cannot tell correct nesting from a query that matches nothing.
+    // O globalCss só é acessível via getGlobalCss(). Verificado como forma de objeto: uma
+    // substring não distingue aninhamento certo de uma query que não casa nada.
     type Css = Record<string, unknown>
     const base = (system.getGlobalCss() as Css)['@layer base'] as Css
     const universal = base['&*, &*::before, &*::after'] as Css
     expect(universal).toBeDefined()
     const reduced = universal['@media (prefers-reduced-motion: reduce)'] as Record<string, string>
     expect(reduced).toBeDefined()
-    // 0.01ms rather than 0s or animation:none — a cancelled animation never
-    // fires animationend, and Chakra's dialog waits on it to unmount.
+    // 0.01ms em vez de 0s ou animation:none: uma animação cancelada nunca dispara
+    // animationend, e o diálogo do Chakra espera por ele para desmontar.
     expect(reduced.animationDuration).toBe('0.01ms !important')
     expect(reduced.transitionDuration).toBe('0.01ms !important')
     expect(reduced.animation).toBeUndefined()
@@ -348,15 +348,15 @@ describe('theme system', () => {
   it('resolves Sator\'s own radius scale', () => {
     expect(system.token('radii.control')).toBe('8px')
     expect(system.token('radii.surface')).toBe('14px')
-    // M3's specified indicator shapes: 16dp bar/rail, 28dp drawer.
+    // Formas de indicador especificadas pelo M3: 16dp barra/rail, 28dp drawer.
     expect(system.token('radii.indicator')).toBe('16px')
     expect(system.token('radii.indicatorLarge')).toBe('28px')
     expect(system.token('radii.toast')).toBe('22px')
   })
 
   it('keeps one material under every toast type', () => {
-    // Chakra's own recipe fills success/error/warning solid, which is what the
-    // glass override has to beat — severity belongs to the glyph.
+    // A recipe do Chakra preenche success/error/warning sólidos, e é isso que o vidro tem
+    // de vencer: a severidade é do glifo.
     const root = (slotRecipes.toast.base as Record<string, Record<string, unknown>>).root
     const typed = root['&[data-type=success], &[data-type=error], &[data-type=warning], &[data-type=info]'] as Record<string, unknown>
     expect(typed).toBeDefined()
@@ -365,19 +365,19 @@ describe('theme system', () => {
   })
 
   it('tints the light toast material, which white over white cannot show', () => {
-    // A white material on a white page composites to white, so the blur reveals nothing
-    // and the banner reads as a solid card, as a phone screenshot showed.
+    // Um material branco sobre página branca compõe branco, então o blur não revela nada e
+    // o banner parece um card sólido, como mostrou um print de celular.
     const root = (slotRecipes.toast.base as Record<string, Record<string, unknown>>).root
     const bg = root.bg as Record<string, string>
-    // A literal, not a token: `gray.100/70` does not resolve inside a recipe and
-    // would paint the banner transparent without failing anything here.
+    // Literal, não token: `gray.100/70` não resolve dentro de uma recipe e pintaria o banner
+    // transparente sem falhar nada aqui.
     expect(bg._light).toMatch(/^rgba\(/)
     expect(bg._light).not.toMatch(/255,\s*255,\s*255/)
   })
 
   it('leaves Chakra\'s radii resolvable so the migration can be gradual', () => {
-    // 32 call sites still say borderRadius="md". Overriding that key instead of
-    // adding new names would have reshaped all of them with no reviewable diff.
+    // 32 call sites ainda dizem borderRadius="md". Sobrescrever essa chave em vez de criar
+    // nomes novos teria remodelado todos sem diff revisável.
     expect(system.token('radii.md')).toBeDefined()
     expect(system.token('radii.md')).not.toBe('14px')
   })
@@ -395,23 +395,23 @@ describe('theme system', () => {
   it('resolves the Inter Variable font stack with a system fallback', () => {
     const body = system.token('fonts.body')
     expect(body).toContain('Inter Variable')
-    // The fallback matters more than usual: the font is precached but a cold
-    // first load still paints before it arrives.
+    // O fallback importa mais que o normal: a fonte está no precache, mas uma primeira
+    // carga a frio pinta antes de ela chegar.
     expect(body).toContain('system-ui')
     expect(system.token('fonts.heading')).toBe(body)
   })
 
   it('resolves the off-scale weights the type scale needs', () => {
-    // 550/620/650 sit between the round hundreds every framework ships. They
-    // only render correctly on a variable face.
+    // 550/620/650 ficam entre as centenas redondas de todo framework. Só renderizam certo
+    // numa fonte variável.
     expect(system.token('fontWeights.label')).toBe('550')
     expect(system.token('fontWeights.metric')).toBe('620')
     expect(system.token('fontWeights.section')).toBe('650')
   })
 
   it('rings focus-visible only, never plain focus', () => {
-    // A ring on mouse click is the usual regression, so the absence of a bare :focus
-    // rule is asserted too.
+    // Anel no clique do mouse é a regressão comum, então a ausência de uma regra :focus solta
+    // também é verificada.
     type Css = Record<string, unknown>
     const base = (system.getGlobalCss() as Css)['@layer base'] as Css
     const ring = base['&*:focus-visible'] as Record<string, string>
@@ -424,13 +424,13 @@ describe('theme system', () => {
   })
 
   it("keeps index.html's boot styles inside a cascade layer", () => {
-    // Unlayered CSS outranks every layer: an unwrapped body background froze the page
-    // at its load-time data-boot value.
+    // CSS fora de layer vence todo layer: um background de body sem layer congelava a página
+    // no valor data-boot da carga.
     const style = bootHtml.slice(bootHtml.indexOf('<style>'), bootHtml.indexOf('</style>'))
     expect(style).toContain('@layer boot {')
     const rules = style.slice(style.indexOf('@layer boot {'))
     expect(rules.includes('body {')).toBe(true)
-    // Every rule sits inside the layer: nothing survives after it closes.
+    // Toda regra fica dentro do layer: nada sobra depois que ele fecha.
     expect(rules.trimEnd().endsWith('}')).toBe(true)
   })
 })

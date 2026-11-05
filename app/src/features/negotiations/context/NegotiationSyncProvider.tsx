@@ -5,9 +5,8 @@ import { sendNegotiation } from "../api/negotiations";
 import { getQueuedNegotiations, pruneQueuedNegotiations, removeQueuedNegotiation } from "../storage/negotiationQueue";
 import { subscribeNegotiationFlush } from "./flushSignal";
 
-// 401/403 are about the session and 408/429 about the moment: the item itself may
-// still go through later, so only the rest of the 4xx range means it never will.
-// An empty code is a body the API did not write (a route it lacks yet, a proxy), not a verdict.
+// 401/403 são da sessão e 408/429 do momento: o item ainda pode passar; só o resto dos 4xx
+// é definitivo. Código vazio é corpo que a API não escreveu (rota que falta, proxy), não veredito.
 function isPermanentRejection(err: unknown): boolean {
   return (
     err instanceof ApiError &&
@@ -18,8 +17,8 @@ function isPermanentRejection(err: unknown): boolean {
   );
 }
 
-// Android fires "online" before the network carries traffic, so the drain it starts
-// can fail with nothing left to retry it until the next launch.
+// O Android dispara "online" antes de a rede trafegar, então o drain que isso inicia
+// pode falhar sem nada que o repita até o próximo launch.
 const RETRY_DELAYS_MS = [5_000, 15_000, 30_000, 60_000];
 
 export function NegotiationSyncProvider({ children }: { children: ReactNode }) {
@@ -39,7 +38,7 @@ export function NegotiationSyncProvider({ children }: { children: ReactNode }) {
     let disposed = false;
 
     async function flush() {
-      // A brand change mid-drain must not be skipped: rerun once this pass ends.
+      // Troca de marca no meio do drain não pode se perder: roda de novo ao fim desta passada.
       if (isFlushingRef.current) {
         rerunRef.current = true;
         return;
@@ -48,7 +47,7 @@ export function NegotiationSyncProvider({ children }: { children: ReactNode }) {
       clearTimeout(retryTimer);
       let failed = false;
       try {
-        // Before the brand check: the 30-day limit holds for a device nobody is signed in on.
+        // Antes da checagem de marca: o limite de 30 dias vale até num aparelho sem ninguém logado.
         try {
           await pruneQueuedNegotiations();
         } catch (err) {
@@ -57,20 +56,19 @@ export function NegotiationSyncProvider({ children }: { children: ReactNode }) {
         const flushBrandId = sessionBrandIdRef.current;
         if (!flushBrandId) return;
         const queued = await getQueuedNegotiations();
-        // Oldest first, so a stuck item cannot reorder the history.
+        // Mais antigo primeiro, para um item travado não reordenar o histórico.
         queued.sort((a, b) => a.queuedAt.localeCompare(b.queuedAt));
         for (const item of queued) {
           if (sessionBrandIdRef.current !== flushBrandId) break;
-          // The API credits a negotiation to the session that sends it, so another
-          // brand's record waits for its own session.
+          // A API credita a negociação à sessão que a envia, então o registro de outra marca
+          // espera a sessão dela.
           if (item.sessionBrandId !== flushBrandId) continue;
           try {
             await sendNegotiation(item.payload);
             await removeQueuedNegotiation(item.id);
           } catch (err) {
             if (isPermanentRejection(err)) {
-              // Left in the queue it would be retried first on every flush and
-              // starve everything behind it.
+              // Na fila, seria repetido primeiro a cada flush e travaria tudo atrás dele.
               console.warn("[NegotiationSyncProvider] Dropping a negotiation the server rejected:", err);
               try {
                 await removeQueuedNegotiation(item.id);
@@ -79,7 +77,7 @@ export function NegotiationSyncProvider({ children }: { children: ReactNode }) {
                 console.warn("[NegotiationSyncProvider] Could not remove the rejected negotiation:", removeErr);
               }
             }
-            // Likely still offline or the server is down: stop and retry from here later.
+            // Provavelmente ainda offline ou servidor fora: para e retoma daqui depois.
             failed = true;
             break;
           }
@@ -88,7 +86,7 @@ export function NegotiationSyncProvider({ children }: { children: ReactNode }) {
         console.warn("[NegotiationSyncProvider] Flush failed:", err);
       } finally {
         isFlushingRef.current = false;
-        // A pass still in flight at unmount must not arm a timer nothing will clear.
+        // Uma passada ainda em andamento no unmount não pode armar um timer que ninguém limpa.
         if (failed && !disposed) {
           retryTimer = setTimeout(() => void flush(), RETRY_DELAYS_MS[Math.min(retries, RETRY_DELAYS_MS.length - 1)]);
           retries += 1;

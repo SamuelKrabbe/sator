@@ -21,7 +21,7 @@ describe('formatIndicator', () => {
 
   it('keeps the tenth on the efficiency index, which is a ratio and not a count', () => {
     expect(formatIndicator('efficiencyIndex', 40.44, 'pt', 'pt-BR')).toBe('40,4')
-    // A whole number keeps the tenth rather than sitting decimal-less beside it.
+    // Um número inteiro mantém o décimo em vez de ficar sem casa decimal ao lado dele.
     expect(formatIndicator('efficiencyIndex', 999, 'pt', 'pt-BR')).toBe('999,0')
   })
 

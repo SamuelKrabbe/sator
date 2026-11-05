@@ -11,7 +11,7 @@ const { getFooterEntriesMock, entitySync } = vi.hoisted(() => ({
 }))
 
 vi.mock('../api', () => ({ getFooterEntries: getFooterEntriesMock }))
-// useEntitySync's throttle has its own coverage; here only which entity it listens to.
+// O throttle do useEntitySync tem cobertura própria; aqui só importa qual entidade ele escuta.
 vi.mock('@/features/events', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     useEntitySync: (entities: readonly string[], onSync: () => void) => {

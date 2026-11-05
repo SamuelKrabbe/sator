@@ -16,7 +16,7 @@ interface NumericFieldsProps {
     form: FormState;
     onUpdate: (key: StringKeyOf<FormState>, value: string) => void;
     showErrors: boolean;
-    /** The selected cultivar's cached details, for the published planting target. */
+    /** Detalhes em cache da cultivar selecionada, para a meta de plantio publicada. */
     details?: CultivarDetailsResponse | null;
 }
 
@@ -29,7 +29,7 @@ interface FieldSpec {
     helperText?: string;
 }
 
-// Applied only on a tap: a seller who typed a target must never find it silently replaced.
+// Aplicado só num toque: um vendedor que digitou uma meta nunca pode vê-la trocada em silêncio.
 function TargetSuggestion({ form, details, onApply }: {
     form: FormState;
     details: CultivarDetailsResponse;
@@ -85,7 +85,7 @@ export function NumericFields({ form, onUpdate, showErrors, details }: NumericFi
     const quantityField: FieldSpec = isTarget
         ? {
             id: 'plantTarget',
-            // The same number the result shows as established plants, so it carries the same name.
+            // O mesmo número que o resultado mostra como plantas estabelecidas, com o mesmo nome.
             label: t('calculator.establishedPlantsPerUnit', { unit }),
             unit: '',
             validate: validatePositive,
@@ -121,8 +121,8 @@ export function NumericFields({ form, onUpdate, showErrors, details }: NumericFi
     return (
         <>
             {fields.slice(0, 3).map(renderField)}
-            {/* M3 segmented button: two peers that change which field follows. Full width at every
-                size: hugging its labels, it sat ragged against the fields' edge on desktop. */}
+            {/* Botão segmentado M3: dois pares que mudam qual campo vem depois. Largura total sempre:
+                abraçando os rótulos, ficava torto contra a borda dos campos no desktop. */}
             <SegmentGroup.Root
                 aria-label={t('calculator.quantityModeLabel')}
                 value={form.quantityMode}
@@ -132,13 +132,13 @@ export function NumericFields({ form, onUpdate, showErrors, details }: NumericFi
                 }}
                 size="md"
                 width="full"
-                // The recipe's max-content floor widened the whole page at 200% text.
+                // O piso max-content do recipe alargava a página inteira com texto a 200%.
                 minW={0}
                 boxSizing="border-box"
-                // Narrower sides than the recipe's: a "Novo" pill beside the label would wrap in a 360px half.
+                // Laterais mais estreitas que as do recipe: um selo "Novo" quebraria numa metade de 360px.
                 css={{
-                    // 48px touch floor; the recipe's md item is 40px. Height grows so a label wraps
-                    // at large text sizes instead of running off the screen.
+                    // Piso de toque de 48px; o item md do recipe tem 40px. A altura cresce para o rótulo
+                    // quebrar com texto grande em vez de sair da tela.
                     '& [data-part="item"]': { flex: 1, minWidth: 0, justifyContent: 'center', paddingInline: 'var(--chakra-spacing-1)', minHeight: 'var(--chakra-sizes-12)', height: 'auto' },
                     '& [data-part="item-text"]': { textAlign: 'center' },
                 }}

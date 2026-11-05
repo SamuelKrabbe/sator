@@ -10,11 +10,11 @@ interface CultivarComboboxProps {
     label: string
     value: string
     groups: CultivarGroup[]
-    // Shown as their own group while the query is empty; typing returns them to their species.
+    // Viram grupo próprio enquanto a busca está vazia; ao digitar voltam à sua espécie.
     recentNames?: string[]
     onChange: (name: string) => void
     errorText?: string
-    // The list has not landed yet; an empty picker then is not "no match".
+    // A lista ainda não chegou; um seletor vazio nesse momento não é "nenhum resultado".
     loading?: boolean
     disabled?: boolean
 }
@@ -23,12 +23,12 @@ export function CultivarCombobox({ label, value, groups, recentNames = [], onCha
     const { t } = useLanguage()
     const inputRef = useRef<HTMLInputElement>(null)
     const advanceOnClose = useRef(false)
-    // What the user has typed; null shows the selected cultivar and the whole list.
+    // O que o usuário digitou; null mostra o cultivar selecionado e a lista inteira.
     const [typed, setTyped] = useState<string | null>(null)
     const [touched, setTouched] = useState(false)
     const isInvalid = (touched && !value) || !!errorText
 
-    // Joined because the default [] is a new array every render, which would rebuild the list each time.
+    // Unido porque o [] padrão é um array novo a cada render, o que reconstruiria a lista toda vez.
     const recentKey = recentNames.join('\u0000')
     const recentLabel = t('calculator.recentGroup')
     const visibleGroups = useMemo(
@@ -67,12 +67,12 @@ export function CultivarCombobox({ label, value, groups, recentNames = [], onCha
         openOnClick: true,
         allowCustomValue: false,
         disabled,
-        // zag's default label is English; the chevron is named after the field it opens.
+        // O rótulo padrão do zag é em inglês; a seta leva o nome do campo que abre.
         translations: { triggerLabel: label },
     })
 
-    // zag refills the input from the collection when the value changes, which is empty
-    // for a cultivar set before the list arrived or from another route.
+    // O zag preenche o input a partir da coleção quando o valor muda, e ela está vazia
+    // para um cultivar definido antes de a lista chegar ou vindo de outra rota.
     const syncInput = useEffectEvent(() => {
         if (typed === null && combobox.inputValue !== selectedLabel) combobox.setInputValue(selectedLabel, 'script')
     })
@@ -84,11 +84,11 @@ export function CultivarCombobox({ label, value, groups, recentNames = [], onCha
         <Field.Root invalid={isInvalid} disabled={disabled}>
             <Combobox.RootProvider
                 value={combobox}
-                // Mounted only while open: a closed list would still answer text queries and
-                // duplicate every cultivar name in the DOM.
+                // Montado só quando aberto: uma lista fechada ainda responderia a queries de texto e
+                // duplicaria no DOM o nome de cada cultivar.
                 lazyMount
-                // zag refocuses the input one frame after closing; a select opened before that
-                // frame loses focus to it and closes, so the advance queues behind it.
+                // O zag refoca o input um frame depois de fechar; um select aberto antes desse frame
+                // perde o foco para ele e fecha, então o avanço espera atrás dele.
                 onExitComplete={() => {
                     if (!advanceOnClose.current) return
                     advanceOnClose.current = false

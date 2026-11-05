@@ -17,8 +17,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// What a brand session may observe. Events carry no payload beyond ids, so these
-// are only refetch signals for data the session can already read.
+// O que uma sessão de marca pode observar. Eventos só levam ids, então são apenas sinais
+// para rebuscar dados que a sessão já pode ler.
 var brandVisibleEntities = map[string]bool{
 	"cultivars":        true,
 	"cultivar_details": true,
@@ -27,14 +27,14 @@ var brandVisibleEntities = map[string]bool{
 	"footer_entries":   true,
 }
 
-// One connected stream. The subject id is what lets a revocation reach exactly
-// one brand rather than every brand session on the server.
+// O subject id é o que faz um revoke atingir exatamente uma marca, e não toda sessão de
+// marca do servidor.
 type client struct {
 	events chan sqlc.Event
-	// Carries the reason, which app/ shows on its sign-in screen.
+	// Leva o motivo, que app/ mostra na tela de login.
 	revoked chan string
-	// Capacity 1 for the same reason as revoked: a queued signal already says
-	// everything a second one would.
+	// Capacidade 1 pelo mesmo motivo de revoked: um sinal na fila já diz tudo o que um
+	// segundo diria.
 	refresh     chan struct{}
 	subjectType string
 	subjectID   string
@@ -74,8 +74,8 @@ func (s *EventService) RegisterClient(
 
 	c := &client{
 		events: make(chan sqlc.Event, 50),
-		// Capacity 1: a second revocation for a session already told to go adds
-		// nothing, and must not block the caller.
+		// Capacidade 1: um segundo revoke para uma sessão já mandada embora não acrescenta
+		// nada e não pode bloquear quem chama.
 		revoked:     make(chan string, 1),
 		refresh:     make(chan struct{}, 1),
 		subjectType: subjectType,
@@ -86,8 +86,8 @@ func (s *EventService) RegisterClient(
 	s.clients[c] = struct{}{}
 	s.clientsSemaphore.Unlock()
 
-	// Never closed: Broadcast sends to a snapshot, so a send can still land after the
-	// stream has gone, and a send on a closed channel panics the whole server.
+	// Nunca fechado: Broadcast envia para um snapshot, então um envio pode chegar depois do
+	// fim do stream, e enviar num canal fechado derruba o servidor inteiro com panic.
 	defer func() {
 		s.clientsSemaphore.Lock()
 		delete(s.clients, c)
@@ -117,18 +117,18 @@ func (s *EventService) RegisterClient(
 			fmt.Fprintf(w, ": heartbeat\n\n")
 			flusher.Flush()
 		case reason := <-c.revoked:
-			// Unnumbered and never persisted: this is a control frame for the
-			// live session, not a change anything can catch up on later.
+			// Sem número e nunca persistido: é um frame de controle da sessão ao vivo, não uma
+			// mudança que dê para recuperar depois.
 			writeRevokeFrame(w, reason)
 			flusher.Flush()
 			return
 		case <-c.refresh:
-			// Unnumbered like the revoke frame, but the stream stays open: this only
-			// tells the session to refetch its own brand and the standards under it.
+			// Sem número como o frame de revoke, mas o stream continua aberto: só manda a sessão
+			// rebuscar a própria marca e os padrões dela.
 			fmt.Fprintf(w, "event: session_refresh\ndata: {}\n\n")
 			flusher.Flush()
 		case e := <-c.events:
-			// Skip what the catch-up query above already sent.
+			// Pula o que a consulta de catch-up acima já enviou.
 			if lastSentID > 0 && e.ID <= lastSentID {
 				continue
 			}
@@ -149,8 +149,8 @@ func (s *EventService) RegisterClient(
 	}
 }
 
-// Staff see everything; a brand session is reachable with a guessed 4-digit code,
-// so it never observes user or brand-management activity.
+// Staff vê tudo; uma sessão de marca se obtém adivinhando um código de 4 dígitos, então
+// nunca observa atividade de usuários ou de gestão de marcas.
 func isVisibleTo(subjectType, entity string) bool {
 	if subjectType == partnerauth.SubjectType {
 		return brandVisibleEntities[entity]
@@ -170,7 +170,7 @@ func deliver(clients []*client, e sqlc.Event) {
 		select {
 		case c.events <- e:
 		default:
-			// Drop rather than block: a stalled client must not lock the server.
+			// Descarta em vez de bloquear: um cliente travado não pode travar o servidor.
 		}
 	}
 }
@@ -182,8 +182,8 @@ func writeRevokeFrame(w io.Writer, reason string) {
 	fmt.Fprintf(w, "event: session_revoked\ndata: %s\n\n", data)
 }
 
-// Signs out one subject's live streams with the code its next request would get; an
-// offline session hears nothing and is stopped by that request failing instead.
+// RevokeSessions encerra os streams ao vivo de um subject com o código que a próxima requisição
+// receberia; uma sessão offline não ouve nada e é barrada quando essa requisição falha.
 func (s *EventService) RevokeSessions(subjectType, subjectID, reason string) {
 	for _, c := range s.snapshotClients() {
 		if c.subjectType != subjectType || c.subjectID != subjectID {
@@ -196,8 +196,8 @@ func (s *EventService) RevokeSessions(subjectType, subjectID, reason string) {
 	}
 }
 
-// Tells one subject's live streams to refetch their own session data. Used when a
-// brand's row changes under it — a licence flip, a rename, a new logo.
+// RefreshSessions manda os streams ao vivo de um subject rebuscarem os dados da sessão. Usado
+// quando a linha da marca muda — licença, nome, logo novo.
 func (s *EventService) RefreshSessions(subjectType, subjectID string) {
 	for _, c := range s.snapshotClients() {
 		if c.subjectType != subjectType || c.subjectID != subjectID {
@@ -210,8 +210,8 @@ func (s *EventService) RefreshSessions(subjectType, subjectID string) {
 	}
 }
 
-// The default BRS brand is the fallback for every brand that cannot sell BRS, so
-// moving it invalidates data held by all of them, not just the edited brand.
+// RefreshAllSessions existe porque a marca BRS padrão é o fallback de toda marca que não vende
+// BRS: movê-la invalida dados de todas, não só da marca editada.
 func (s *EventService) RefreshAllSessions(subjectType string) {
 	for _, c := range s.snapshotClients() {
 		if c.subjectType != subjectType {
@@ -242,7 +242,7 @@ func (s *EventService) replayMissedEvents(
 	sinceID int64,
 	subjectType string,
 ) int64 {
-	// Events carry no payload, so the newest per entity says all a backlog would.
+	// Eventos não têm payload, então o mais novo por entidade diz tudo o que um backlog diria.
 	events, err := s.q.ListLatestEventPerEntitySinceID(ctx, sinceID)
 	if err != nil {
 		return sinceID
@@ -268,8 +268,8 @@ func (s *EventService) replayMissedEvents(
 }
 
 func writeEvent(w io.Writer, e sqlc.Event, subjectType string) error {
-	// A brand session is one guessed code away, and which staff member changed
-	// something is no part of the refetch signal.
+	// Uma sessão de marca está a um código adivinhado, e quem do staff mudou algo não faz
+	// parte do sinal de rebusca.
 	if subjectType == partnerauth.SubjectType {
 		e.CreatedBy = uuid.Nil
 	}

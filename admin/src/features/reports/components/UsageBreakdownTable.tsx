@@ -9,15 +9,15 @@ import { DeltaText } from "./DeltaText";
 export interface UsageBreakdownTableProps {
   rows: UsageBreakdownRow[];
   dimension: UsageDimension;
-  /** Called with the row's key when its name is activated. */
+  /** Chamado com a chave da linha quando o nome dela é ativado. */
   onRowClick?: (key: string) => void;
   isRowClickable?: (row: UsageBreakdownRow) => boolean;
 }
 
-// Same shape as BreakdownTable, whose columns are the negotiation metrics.
+/** Mesmo formato de BreakdownTable, cujas colunas são as métricas de negociação. */
 export function UsageBreakdownTable({ rows, dimension, onRowClick, isRowClickable }: UsageBreakdownTableProps) {
   const { t, locale } = useLanguage();
-  // Grouped by code, every row is one active code.
+  // Agrupado por código, cada linha é um código ativo.
   const showActiveCodes = dimension !== "code";
 
   const nameOf = (row: UsageBreakdownRow): string => {
@@ -33,7 +33,7 @@ export function UsageBreakdownTable({ rows, dimension, onRowClick, isRowClickabl
     );
 
   return (
-    // Its own scroller: the table is wider than a phone and must not push the page.
+    // Scroller próprio: a tabela é mais larga que um celular e não pode empurrar a página.
     <Box overflowX="auto" border="1px solid" borderColor="border" borderRadius="surface" bg="surface" tabIndex={0} role="region" aria-label={t("reports.breakdownTitle")}>
       <Table.Root size="sm" minW="560px">
         <Table.Header>

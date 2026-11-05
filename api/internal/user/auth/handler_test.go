@@ -12,8 +12,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// Passes struct-tag validation, so what the test actually varies is the email and
-// the appURL's membership in AllowedInviteOrigins.
+// Passa na validação das struct tags, então o que o teste varia de fato é o email e
+// se o appURL está em AllowedInviteOrigins.
 func forgotPasswordBody(email string) *strings.Reader {
 	b, _ := json.Marshal(ForgotPasswordRequest{
 		Email:  email,
@@ -23,7 +23,7 @@ func forgotPasswordBody(email string) *strings.Reader {
 	return strings.NewReader(string(b))
 }
 
-// bodyError decodes the {"status":..,"error":".."} envelope helpers.WriteError writes.
+// bodyError decodifica o envelope {"status":..,"error":".."} que helpers.WriteError escreve.
 func bodyError(t *testing.T, rec *httptest.ResponseRecorder) string {
 	t.Helper()
 	var resp struct {
@@ -35,8 +35,8 @@ func bodyError(t *testing.T, rec *httptest.ResponseRecorder) string {
 	return resp.Error
 }
 
-// The enumeration contract: the response alone must not reveal whether an email
-// has an account.
+// O contrato contra enumeração: a resposta sozinha não pode revelar se um email tem
+// conta.
 func TestForgotPasswordHandler_UnregisteredAndRegisteredEmailsRespondIdentically(t *testing.T) {
 	q := &fakeUserQuerier{byEmail: map[string]sqlc.GetUserByEmailRow{
 		"owner@example.com": {ID: uuid.New(), Email: "owner@example.com"},

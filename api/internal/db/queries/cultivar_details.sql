@@ -27,8 +27,8 @@ SELECT * FROM cultivar_details
 WHERE cultivar_id = $1;
 
 -- name: UpdateCultivarDetails :one
--- The admin always sends the whole record, so every column is replaced as sent:
--- NULL clears it.
+-- O admin sempre manda o registro inteiro, então toda coluna é substituída como veio:
+-- NULL limpa.
 UPDATE cultivar_details
 SET
     uses = $2,

@@ -5,14 +5,14 @@ interface HistoryEntryBase {
   id: string
   sessionBrandId: string
   at: number
-  // Set when a PDF was delivered: the entry is then a record of what a client received.
+  // Definido quando um PDF foi entregue: a entrada vira registro do que o cliente recebeu.
   frozenAt?: number
   clientName?: string
   farmName?: string
   pinned?: boolean
 }
 
-// Rows written before comparisons were recorded carry no kind.
+/** Linhas gravadas antes de as comparações serem registradas não têm kind. */
 export interface CalculationHistoryEntry extends HistoryEntryBase {
   kind?: 'calculation'
   cultivarName: string
@@ -22,7 +22,7 @@ export interface CalculationHistoryEntry extends HistoryEntryBase {
   areaHa?: string
 }
 
-// Only ever written on delivery, so it is always frozen.
+/** Só é gravada na entrega, então está sempre congelada. */
 export interface ComparisonHistoryEntry extends HistoryEntryBase {
   kind: 'comparison'
   frozenAt: number

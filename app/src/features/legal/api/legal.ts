@@ -1,8 +1,8 @@
 declare const __LEGAL_HASH__: string;
 
 import { API_BASE } from "@/lib/api";
-// By path, not the auth barrel: ProtectedRoute imports the legal barrel, and
-// going through the auth barrel would close that into an import cycle.
+// Por caminho, não pelo barrel de auth: ProtectedRoute importa o barrel de legal, e
+// passar pelo barrel de auth fecharia um ciclo de imports.
 import { fetchWithRefresh } from "@/features/auth/api/auth";
 
 export async function recordLegalAcceptance(documentVersion: string): Promise<void> {

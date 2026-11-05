@@ -4,8 +4,10 @@ import { useNavigate } from "react-router-dom";
 import { useLanguage } from "@/i18n";
 import { DocLink } from "./AcceptTerms";
 
-// Google's "we updated our terms": one agree button, no close. Agreeing is the act that
-// records consent, so the dialog cannot be dismissed into using the app without it.
+/**
+ * O "atualizamos nossos termos" do Google: um botão de aceitar, sem fechar. Aceitar é o que
+ * registra o consentimento, então o diálogo não pode ser dispensado sem ele.
+ */
 export function TermsUpdateDialog({ onAccept }: { onAccept: () => void }) {
   const navigate = useNavigate();
   const { t } = useLanguage();

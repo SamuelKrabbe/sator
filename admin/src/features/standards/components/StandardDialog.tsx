@@ -58,8 +58,8 @@ export function StandardDialog({ open, brandId, onClose, onCreated }: Props) {
         reset();
     }, [open, reset]);
 
-    // Loaded lazily — only once the user actually needs the cross-brand
-    // picker, since a plain empty-source create never touches it.
+    // Carregado sob demanda, só quando o seletor entre marcas é preciso: criar a partir do vazio
+    // nunca o usa.
     useEffect(() => {
         if (!open) return;
         if (source === "empty") return;

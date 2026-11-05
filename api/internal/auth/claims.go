@@ -7,12 +7,12 @@ import (
 	"github.com/google/uuid"
 )
 
-// Lives here because partner_brands/auth already imports this package, and
-// RequireActivePartner needs to compare against it too.
+// PartnerBrandSubjectType fica aqui porque partner_brands/auth já importa este
+// pacote e RequireActivePartner também compara com ele.
 const PartnerBrandSubjectType = "partner_brand"
 
-// Here for the same reason: internal/user deletes staff tokens and cannot import
-// user/auth, which imports it.
+// StaffSubjectType fica aqui pelo mesmo motivo: internal/user apaga tokens de staff
+// e não pode importar user/auth, que importa este pacote.
 const StaffSubjectType = "user"
 
 type Claims struct {

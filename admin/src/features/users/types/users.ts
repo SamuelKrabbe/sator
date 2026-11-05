@@ -9,8 +9,8 @@ export interface UserResponse {
   avatar_image?: ImageSummary;
   created_at: string;
   pending: boolean;
-  // Only present on the create-invite response - whether the invite email
-  // was actually delivered (SMTP failures don't block user creation).
+  /** Só na resposta de criar convite: se o email de convite foi entregue de fato (falha de SMTP
+      não bloqueia a criação do usuário). */
   emailSent?: boolean;
 }
 

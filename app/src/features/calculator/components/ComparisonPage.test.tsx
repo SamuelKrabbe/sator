@@ -18,7 +18,7 @@ const { removeComparison, replaceComparisons, useComparisonsMock, pdfDialog } = 
 const { recordNegotiation } = vi.hoisted(() => ({ recordNegotiation: vi.fn() }))
 vi.mock('@/features/negotiations/hooks/useRecordNegotiation', () => ({ useRecordNegotiation: () => recordNegotiation }))
 
-// The dialog has its own suite; here only what the page hands it matters.
+// O diálogo tem suíte própria; aqui só importa o que a página entrega a ele.
 vi.mock('./ComparisonPdfDialog', () => ({
     ComparisonPdfDialog: (props: NonNullable<typeof pdfDialog.props>) => {
         pdfDialog.props = props
@@ -31,8 +31,8 @@ vi.mock('@/features/history/storage/historyStorage', async (importOriginal) => {
     return { ...original, putHistory: vi.fn(original.putHistory) }
 })
 
-// importOriginal on the barrel deadlocks: the component re-imports the same barrel
-// and recurses into the module being mocked. Import the pieces directly.
+// importOriginal no barrel trava: o componente reimporta o mesmo barrel e entra em
+// recursão no módulo mockado. Importe as partes diretamente.
 vi.mock('@/features/calculator', async () => {
     const { ComparisonCard } = await import('./ComparisonCard')
     const metrics = await import('../utils/comparisonMetrics')
@@ -65,8 +65,7 @@ function comparisonEntry(id: string, cultivarName: string, weightPerHectare: str
             weightPerHectare,
             pricePerKg: '30',
         },
-        // A real snapshot carries the whole Result; the card reads more of it
-        // than the metrics do.
+        // Um snapshot real carrega o Result inteiro; o card lê mais dele que as métricas.
         result: {
             pms: '10',
             pureAndViableSeedsPerM2: String(Number(weightPerHectare) * 10),
@@ -130,8 +129,8 @@ beforeEach(() => {
     })
 })
 
-// Two quotes for the same cultivar under the same standard are the whole reason
-// the chip exists: the name alone attributes nothing.
+// Duas cotações do mesmo cultivar sob o mesmo padrão são a razão de existir do
+// chip: só o nome não atribui nada.
 describe('ComparisonPage with indistinguishable entries', () => {
     const collidingPair = () => [
         comparisonEntry('a', 'Humidicola', '4', '100'),
@@ -158,8 +157,8 @@ describe('ComparisonPage with indistinguishable entries', () => {
         expect(screen.getAllByText('6 kg/ha').length).toBeGreaterThan(0)
     })
 
-    // Pinned rather than in-flow, and hidden until the legend it replaces is
-    // actually gone — jsdom can only prove the wiring, not the paint.
+    // Fixa, não no fluxo, e oculta até a legenda que substitui sair de fato da tela;
+    // o jsdom só prova a ligação, não a pintura.
     it('keeps a pinned legend available once the list scrolls away', () => {
         renderComparisonPage()
 
@@ -181,7 +180,7 @@ describe('ComparisonPage', () => {
         renderComparisonPage()
 
         expect(screen.getByText(/Marandu entrega mais/)).toBeInTheDocument()
-        // The disclosure's content is not rendered until it is opened.
+        // O conteúdo do disclosure não é renderizado até ser aberto.
         expect(screen.queryByText('Padrão: Podium')).toBeNull()
         expect(screen.getByRole('button', { name: /Dados dos cálculos/i })).toBeInTheDocument()
     })

@@ -68,7 +68,7 @@ export interface CsvExport {
   filename: string;
 }
 
-// A Blob, not JSON: fetchWithRefresh would try to parse the CSV as a response envelope.
+/** Um Blob, não JSON: fetchWithRefresh tentaria ler o CSV como envelope de resposta. */
 export async function exportNegotiationsCsv(q: ReportQuery): Promise<CsvExport> {
   const res = await withRefresh(() => fetch(`${ENDPOINT}/export?${reportSearchParams(q)}`, { credentials: "include" }));
   if (!res.ok) {

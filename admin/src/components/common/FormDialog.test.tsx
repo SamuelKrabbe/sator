@@ -6,7 +6,7 @@ import { FormDialog, type FormDialogProps } from './FormDialog'
 import { FormField } from './FormField'
 import { useFieldErrors } from './useFieldErrors'
 
-// jsdom resolves every breakpoint to base; forcing it reaches the from-md branch.
+// O jsdom resolve todo breakpoint para base; forçar alcança o ramo a partir de md.
 let compactOverride: boolean | undefined
 
 vi.mock('@chakra-ui/react', async (importOriginal) => {
@@ -71,7 +71,7 @@ describe('FormDialog', () => {
         await user.click(name)
         expect(name).not.toHaveAttribute('aria-invalid')
 
-        // user-event ignores a `form=`-bound submitter on Enter; Chromium covers that path.
+        // O user-event ignora no Enter um submitter ligado por `form=`; o Chromium cobre esse caminho.
         await user.click(screen.getByLabelText('Site (opcional)'))
         await user.click(screen.getByRole('button', { name: 'Adicionar' }))
         await waitFor(() => expect(name).toHaveFocus())

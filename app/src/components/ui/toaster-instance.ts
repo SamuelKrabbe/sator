@@ -1,11 +1,11 @@
 "use client"
 
-// Split out of toaster.tsx for the same Fast Refresh reason as use-color-mode.
-// Call sites that only publish toasts no longer pull in Portal and Toast.
+// Separado de toaster.tsx pelo mesmo motivo de Fast Refresh de use-color-mode, e
+// para quem só publica toasts não puxar Portal e Toast.
 import { createToaster } from "@chakra-ui/react"
 
-// At the top a toast covered History and Account; the bar exists only below md, so <Toaster />
-// sets the offset per breakpoint.
+// No topo um toast cobria Histórico e Conta; a barra só existe abaixo de md, então
+// <Toaster /> define o offset por breakpoint.
 export const TOAST_BOTTOM_VAR = "--toast-bottom"
 
 export const toaster = createToaster({

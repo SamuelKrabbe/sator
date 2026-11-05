@@ -13,8 +13,8 @@ const config = defineConfig({
       fontFamily: "body",
     },
     "#root": {
-      // Gutters belong to each route's Container; here they double-padded every screen.
-      // The insets stay — they guard the landscape notch.
+      // Os gutters são do Container de cada rota; aqui dobravam o padding de toda tela. Os insets
+      // ficam: protegem o notch em paisagem.
       paddingLeft: "env(safe-area-inset-left)",
       paddingRight: "env(safe-area-inset-right)",
     },
@@ -25,16 +25,16 @@ const config = defineConfig({
     "[data-part='badge']": {
       colorScheme: { _light: "light", _dark: "dark" },
     },
-    // Green appears here despite being reserved elsewhere: a focus ring is
-    // state, not decoration. focus-visible only — a mouse click must not ring.
+    // Verde aqui apesar de reservado em outros lugares: anel de foco é estado, não decoração. Só
+    // focus-visible: clique de mouse não pode mostrar anel.
     "*:focus-visible": {
       outlineWidth: "2px",
       outlineStyle: "solid",
       outlineColor: "primary",
       outlineOffset: "2px",
     },
-    // Collapsed, not cancelled: dialogs wait on animationend to unmount, so
-    // animation: none leaves them open forever.
+    // Encurtadas, não canceladas: os diálogos esperam animationend para desmontar, então
+    // animation: none os deixa abertos para sempre.
     "*, *::before, *::after": {
       "@media (prefers-reduced-motion: reduce)": {
         animationDuration: "0.01ms !important",

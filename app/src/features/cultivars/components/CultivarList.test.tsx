@@ -28,8 +28,8 @@ const {
     useStandardsMock: vi.fn(),
 }))
 
-// Transparent by default, overridden only in the isolated cases below, so the
-// full-flow tests keep exercising the real provider.
+// Transparente por padrão, sobrescrito só nos casos isolados abaixo, para que os
+// testes de fluxo completo continuem exercitando o provider real.
 vi.mock('@/features/cultivars', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/features/cultivars')>()
     useCultivarsMock.mockImplementation(actual.useCultivars)
@@ -42,8 +42,8 @@ vi.mock('@/features/standards', async (importOriginal) => {
     return { ...actual, useStandards: useStandardsMock }
 })
 
-// The only caller of toDisplayFormat, so its call count measures re-renders
-// without timing.
+// O único chamador de toDisplayFormat, então a contagem de chamadas mede
+// re-renders sem depender de tempo.
 vi.mock('@/utils/formatting', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/utils/formatting')>()
     toDisplayFormatSpy.mockImplementation(actual.toDisplayFormat)
@@ -55,18 +55,18 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     login: loginMock,
 }))
 
-// AuthProvider loads the seller with getPartnerByID, so every authenticated render needs it.
+// AuthProvider carrega o vendedor com getPartnerByID, então todo render autenticado precisa dele.
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
 }))
 
-// CultivarsProvider bootstraps on every mount, so its sync needs a mock.
+// CultivarsProvider faz bootstrap a cada mount, então a sincronização precisa de um mock.
 vi.mock('@/features/cultivars/api', () => ({
     getCultivars: getCultivarsMock,
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
 }))
 
-// The landing route mounts on the way through and bootstraps standards too.
+// A rota inicial monta no caminho e também faz bootstrap dos standards.
 vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
 }))
@@ -74,8 +74,8 @@ vi.mock('@/features/standards/api', () => ({
 function brand(): AuthBrandResponse {
     return {
         id: 'brand-1',
-        // Empty partner_id keeps AuthProvider's partner-sync effect a no-op,
-        // so getPartnerByID's resolved value doesn't matter for this test.
+        // partner_id vazio deixa o efeito de sincronização do parceiro no AuthProvider
+        // sem efeito, então o valor resolvido por getPartnerByID não importa aqui.
         partner_id: '',
         logo_image_id: '',
         name: 'Test Brand',
@@ -135,8 +135,8 @@ function cultivars(): CultivarWithDetailsResponse[] {
     ]
 }
 
-// Isolated render for loading, empty and error: inside the real provider those
-// three states are timing-dependent races.
+// Render isolado para loading, vazio e erro: dentro do provider real esses três
+// estados são corridas dependentes de tempo.
 function renderListWith(overrides: Partial<ContextType<typeof CultivarsContext>>) {
     useCultivarsMock.mockReturnValue({
         cultivars: [],
@@ -164,14 +164,14 @@ function renderListWith(overrides: Partial<ContextType<typeof CultivarsContext>>
     )
 }
 
-// A user-provided name that would be a giveaway if it ever got routed
-// through t() — a real i18n key would never resolve to gibberish like this.
+// Um nome fornecido pelo usuário que denunciaria se um dia passasse por t() — uma
+// chave i18n real nunca resolveria para algo sem sentido assim.
 function standards(): StandardWithPms[] {
     const [first, second] = cultivars()
     return [
         { id: 'standard-1', name: 'PMS Alpha ~xyzzy~', pms: { [first.id]: 25.5 } },
-        // second cultivar has no recorded PMS for this standard — expected,
-        // valid state, must fall back cleanly instead of crashing/"undefined".
+        // A segunda cultivar não tem PMS registrado para este padrão — estado esperado e
+        // válido, que deve cair no fallback sem crash nem "undefined".
         { id: 'standard-2', name: 'PMS Beta ~plugh~', pms: { [second.id]: 30 } },
     ]
 }
@@ -180,8 +180,8 @@ beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
     const list = cultivars()
-    // The plain list feeds the cache-miss fallback; the detailed one feeds the
-    // background sync behind the details drawer.
+    // A lista simples alimenta o fallback de cache vazio; a detalhada alimenta a
+    // sincronização em segundo plano por trás do drawer de detalhes.
     getCultivarsMock.mockResolvedValue(
         list.map((c) => ({
             id: c.id,
@@ -219,13 +219,13 @@ describe('CultivarList flow', () => {
         await user.click(screen.getByText(first.name))
 
         await waitFor(() => expect(screen.getByText('Detalhes completos da cultivar')).toBeInTheDocument())
-        // The subtitle is static chrome, but the specs under it wait on the per-cultivar
-        // fetch — asserting them without a wait was a real flake.
+        // O subtítulo é fixo, mas as specs abaixo dele esperam o fetch por cultivar —
+        // verificá-las sem espera foi um flake real.
         await waitFor(() => {
             expect(screen.getByText('Pastejo')).toBeInTheDocument()
             expect(screen.getByText('8 a 12 % da MS')).toBeInTheDocument()
         })
-        // The other cultivar's details must not leak into the open drawer.
+        // Os detalhes da outra cultivar não podem vazar para o drawer aberto.
         expect(screen.queryByText('Feno')).not.toBeInTheDocument()
         expect(screen.queryByText('6 a 9 kg SPV/ha')).not.toBeInTheDocument()
     })
@@ -265,8 +265,8 @@ describe('CultivarList flow', () => {
             expect(screen.getByText(second.name)).toBeInTheDocument()
         })
 
-        // Neither the fallback dash nor any standard name should appear
-        // anywhere — a brand with no standards gets no stat boxes at all.
+        // Nem o traço de fallback nem nome de padrão algum deve aparecer — uma marca
+        // sem standards não ganha caixa de estatística nenhuma.
         expect(screen.queryByText('—')).not.toBeInTheDocument()
     })
 
@@ -294,16 +294,16 @@ describe('CultivarList flow', () => {
         expect(firstCard).toBeTruthy()
         expect(secondCard).toBeTruthy()
 
-        // Standard names are user data rendered verbatim, so this also proves they are not
-        // routed through t().
+        // Nomes de padrão são dados do usuário renderizados literalmente, então isto também
+        // prova que não passam por t().
         expect(within(firstCard).getByText('PMS Alpha ~xyzzy~')).toBeInTheDocument()
         expect(within(firstCard).getByText('PMS Beta ~plugh~')).toBeInTheDocument()
 
-        // First cultivar: PMS Alpha recorded (25.5), PMS Beta unrecorded (fallback).
+        // Primeira cultivar: PMS Alpha registrado (25.5), PMS Beta sem registro (fallback).
         expect(within(firstCard).getByText('25,5')).toBeInTheDocument()
         expect(within(firstCard).getByText('—')).toBeInTheDocument()
 
-        // Second cultivar: PMS Alpha unrecorded (fallback), PMS Beta recorded (30.0).
+        // Segunda cultivar: PMS Alpha sem registro (fallback), PMS Beta registrado (30.0).
         expect(within(secondCard).getByText('—')).toBeInTheDocument()
         expect(within(secondCard).getByText('30,0')).toBeInTheDocument()
     })
@@ -324,8 +324,8 @@ describe('CultivarList flow', () => {
         const [first] = cultivars()
         await waitFor(() => expect(screen.getByText(first.name)).toBeInTheDocument())
 
-        // Let the background sync land first: it replaces the array, which is a legitimate
-        // re-render that would otherwise count against the click.
+        // Deixa a sincronização em segundo plano terminar antes: ela troca o array, um re-render
+        // legítimo que de outro modo contaria contra o clique.
         await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
         toDisplayFormatSpy.mockClear()
 
@@ -352,7 +352,7 @@ describe('CultivarList states', () => {
         renderListWith({ cultivars: [], cultivarsCount: 0, isLoading: false, error: new Error('boom') })
         expect(screen.getByText('Verifique sua conexão e tente novamente.')).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
-        // The raw server/Error text must never reach the user.
+        // O texto bruto do servidor ou do Error nunca pode chegar ao usuário.
         expect(screen.queryByText(/boom/)).not.toBeInTheDocument()
     })
 })
@@ -379,11 +379,11 @@ describe('CultivarList search', () => {
         expect(screen.queryByText('Xaraés')).not.toBeInTheDocument()
     })
 
-    // Records cached before species_label existed carry no such key at all.
+    // Registros em cache de antes de species_label não têm essa chave.
     it('keeps searching when a cached cultivar predates species_label', async () => {
         const list = cultivars()
         list.push({ ...list[1], id: 'cultivar-3', name: 'Marandú', species_label: 'Urochloa brizantha' })
-        // Xaraés fails the name test, so the label check is reached on a record without one.
+        // Xaraés falha no teste do nome, então a checagem do rótulo roda num registro sem ele.
         delete (list[1] as Partial<CultivarWithDetailsResponse>).species_label
         renderListWith({ cultivars: list, cultivarsCount: list.length })
 

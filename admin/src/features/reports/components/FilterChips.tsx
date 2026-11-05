@@ -13,7 +13,7 @@ export interface FilterChipsProps {
   brands: NamedEntity[];
   partners: NamedEntity[];
   onRemove: (key: keyof ReportFilters) => void;
-  /** Present for a superuser only: it lists a client's negotiations by name. */
+  /** Presente só para superuser: lista as negociações de um cliente pelo nome. */
   onAnonymizeClient?: () => void;
 }
 

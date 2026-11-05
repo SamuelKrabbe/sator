@@ -20,7 +20,7 @@ SET client_name = '', farm_name = '', anonymized_at = COALESCE(anonymized_at, NO
 WHERE quote_key = (SELECT x.quote_key FROM negotiations x WHERE x.id = $1)
 `
 
-// Every send of the quote, or the report would resurface the name from a sibling send.
+// Todos os envios da cotação, senão o relatório traria o nome de volta por um envio irmão.
 func (q *Queries) AnonymizeNegotiation(ctx context.Context, id uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, anonymizeNegotiation, id)
 	if err != nil {
@@ -40,8 +40,8 @@ WITH u AS (
 SELECT count(DISTINCT quote_key)::bigint AS quotes FROM u
 `
 
-// An empty name is never a match: blank-name records have nothing to anonymise.
-// Counts quotes, as the confirm dialog does, not the sends behind them.
+// Nome vazio nunca casa: registro sem nome não tem o que anonimizar.
+// Conta cotações, como o diálogo de confirmação, não os envios por trás delas.
 func (q *Queries) AnonymizeNegotiationsByClient(ctx context.Context, client string) (int64, error) {
 	row := q.db.QueryRow(ctx, anonymizeNegotiationsByClient, client)
 	var quotes int64
@@ -77,7 +77,7 @@ type GetNegotiationDeliveryCountsRow struct {
 	Summaries int64 `json:"summaries"`
 }
 
-// Usage counts every send, not quotes: each PDF or summary is a separate act of the seller.
+// Uso conta cada envio, não cotações: cada PDF ou resumo é um ato separado do vendedor.
 func (q *Queries) GetNegotiationDeliveryCounts(ctx context.Context, arg GetNegotiationDeliveryCountsParams) (GetNegotiationDeliveryCountsRow, error) {
 	row := q.db.QueryRow(ctx, getNegotiationDeliveryCounts,
 		arg.FromDate,
@@ -108,7 +108,7 @@ SELECT id, partner_brand_id, partner_id, brand_id, code, partner_name, brand_nam
 WHERE quote_key = (SELECT x.quote_key FROM negotiations x WHERE x.id = $1)
 `
 
-// Any send's id resolves to its whole quote.
+// O id de qualquer envio resolve a cotação inteira.
 func (q *Queries) GetNegotiationQuote(ctx context.Context, id uuid.UUID) (NegotiationQuote, error) {
 	row := q.db.QueryRow(ctx, getNegotiationQuote, id)
 	var i NegotiationQuote
@@ -176,11 +176,10 @@ type GetNegotiationTotalsRow struct {
 	Clients  int64   `json:"clients"`
 }
 
-// A negotiation is a quote (negotiation_quotes): every send of the same content counts once,
-// dated by its first send. Reports count it by its first item (position 0): a comparison's
-// second entry is stored but never added to a total. The range is half-open in
-// America/Sao_Paulo so a late-evening row keeps its day. Every report query leaves test codes
-// out; the detail page and anonymisation still reach them.
+// Negociação é uma cotação (negotiation_quotes): envios do mesmo conteúdo contam uma vez, na data
+// do primeiro. Relatórios contam pelo primeiro item (position 0); a segunda entrada de uma
+// comparação é guardada, mas nunca somada. O intervalo é semiaberto em America/Sao_Paulo para uma
+// linha do fim da noite manter o dia. Relatórios excluem códigos de teste; detalhe e anonimização não.
 func (q *Queries) GetNegotiationTotals(ctx context.Context, arg GetNegotiationTotalsParams) (GetNegotiationTotalsRow, error) {
 	row := q.db.QueryRow(ctx, getNegotiationTotals,
 		arg.FromDate,
@@ -220,8 +219,8 @@ type GetPartnerBrandSnapshotRow struct {
 	BrandName   string    `json:"brand_name"`
 }
 
-// The seller is the code's own partner (partner_brands.partner_id), not brands.partner_id,
-// which is the brand's owner and differs for a reseller.
+// O vendedor é o parceiro do código (partner_brands.partner_id), não brands.partner_id,
+// que é o dono da marca e difere numa revenda.
 func (q *Queries) GetPartnerBrandSnapshot(ctx context.Context, id uuid.UUID) (GetPartnerBrandSnapshotRow, error) {
 	row := q.db.QueryRow(ctx, getPartnerBrandSnapshot, id)
 	var i GetPartnerBrandSnapshotRow
@@ -430,8 +429,8 @@ type ListNegotiationBreakdownRow struct {
 	TotalRows int64     `json:"total_rows"`
 }
 
-// One query for every dimension. The comparison period reuses it with `keys` set to the
-// page's keys, so a row's change is measured against the same grouping.
+// Uma query para toda dimensão. O período de comparação a reusa com `keys` = chaves da página,
+// para a variação de uma linha ser medida contra o mesmo agrupamento.
 func (q *Queries) ListNegotiationBreakdown(ctx context.Context, arg ListNegotiationBreakdownParams) ([]ListNegotiationBreakdownRow, error) {
 	rows, err := q.db.Query(ctx, listNegotiationBreakdown,
 		arg.Keys,

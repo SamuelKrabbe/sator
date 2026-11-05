@@ -6,8 +6,10 @@ import type { ComparisonEntry, FormState } from '@/features/calculator'
 
 type Translate = (key: DictKey, params?: Record<string, string | number>) => string
 
-// One cultivar under two padroes reads identically without the standard. "Marandu
-// Golden" is the product's name, so only the missing-field fallback is bracketed.
+/**
+ * Um cultivar sob dois padrões fica idêntico sem o padrão. "Marandu Golden" é o nome do
+ * produto, então só o fallback de campo ausente vai entre parênteses.
+ */
 export function entryLabel(entry: ComparisonEntry, t: Translate): string {
   const name = entry.cultivarName || '—'
   if (!entry.standardName) return `${name} (${t('calculator.standardOther')})`
@@ -16,20 +18,20 @@ export function entryLabel(entry: ComparisonEntry, t: Translate): string {
 
 export interface EntryLabel {
   id: string
-  // 'A' / 'B', and null whenever the names already tell the entries apart.
+  /** 'A' / 'B', e null sempre que os nomes já distinguem as entradas. */
   chip: string | null
-  // What prose should use: the chip when it exists, the cultivar name otherwise.
+  /** O que o texto corrido usa: o chip quando existe, senão o nome do cultivar. */
   short: string
   full: string
-  // The one input that differs, for the legend. Null when nothing does.
+  /** O único input que difere, para a legenda. Null quando nenhum difere. */
   detail: string | null
   isAmbiguous: boolean
 }
 
 const CHIPS = ['A', 'B']
 
-// Ordered by what a buyer is most likely to have changed between two quotes for
-// the same cultivar. The first field that differs is the one worth naming.
+// Ordenado pelo que o comprador mais provavelmente mudou entre duas cotações do mesmo
+// cultivar. O primeiro campo que difere é o que vale nomear.
 const DISCRIMINATORS: {
   field: keyof FormState
   label: (value: string, t: Translate, language: Language) => string
@@ -78,16 +80,16 @@ function readField(entry: ComparisonEntry, field: keyof FormState): string {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-// Numeric where both sides parse, so "8" and "8,0" are not reported as a change
-// the user never made.
+// Numérico quando os dois lados parseiam, para "8" e "8,0" não virarem uma mudança
+// que o usuário nunca fez.
 function sameValue(a: string, b: string, language: Language): boolean {
   if (a === b) return true
   const [x, y] = [parseNumber(a, language), parseNumber(b, language)]
   return Number.isFinite(x) && Number.isFinite(y) && x === y
 }
 
-// A field only discriminates when both entries actually carry it: an older
-// snapshot missing one would otherwise read as a difference in every pair.
+// Um campo só discrimina quando as duas entradas o têm: um snapshot antigo sem ele
+// pareceria uma diferença em todo par.
 function findDiscriminator(entry: ComparisonEntry, other: ComparisonEntry, t: Translate, language: Language) {
   for (const { field, label } of DISCRIMINATORS) {
     const mine = readField(entry, field)
@@ -98,8 +100,10 @@ function findDiscriminator(entry: ComparisonEntry, other: ComparisonEntry, t: Tr
   return null
 }
 
-// The label is the shortest unambiguous form. Distinct names need nothing; a
-// collision earns a letter, and the legend carries what actually differs.
+/**
+ * O rótulo é a forma mais curta sem ambiguidade. Nomes distintos não precisam de nada;
+ * uma colisão ganha uma letra, e a legenda mostra o que de fato difere.
+ */
 export function comparisonLabels(
   entries: ComparisonEntry[],
   t: Translate,
@@ -117,8 +121,8 @@ export function comparisonLabels(
     return {
       id: entry.id,
       chip,
-      // Shortest form that still tells the entries apart: the bare name, then
-      // the name with its standard, then the letter.
+      // Forma mais curta que ainda distingue as entradas: o nome puro, depois o nome com o
+      // padrão, depois a letra.
       short: chip ?? (nameCollides ? fulls[index] : names[index]),
       full: fulls[index],
       detail: other ? findDiscriminator(entry, other, t, language) : null,
@@ -127,7 +131,7 @@ export function comparisonLabels(
   })
 }
 
-// Keyed lookup for the surfaces that hold both entries but render them apart.
+/** Busca por id para as superfícies que têm as duas entradas mas as renderizam separadas. */
 export function comparisonLabelsById(
   entries: ComparisonEntry[],
   t: Translate,

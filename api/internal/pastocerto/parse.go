@@ -6,8 +6,8 @@ import (
 	"strings"
 )
 
-// Pasto Certo publishes its values as free text, spelled differently from one
-// cultivar to the next ("Média / Alta", "Médio/alto", "Médio a Alta").
+// O Pasto Certo publica os valores como texto livre, grafado diferente de uma
+// cultivar para outra ("Média / Alta", "Médio/alto", "Médio a Alta").
 
 var foldAccents = strings.NewReplacer(
 	"á", "a", "à", "a", "â", "a", "ã", "a",
@@ -19,9 +19,8 @@ func normalize(s string) string {
 	return strings.Join(strings.Fields(foldAccents.Replace(strings.ToLower(s))), " ")
 }
 
-// Pasto Certo's five steps are Baixa, Média/baixa, Média, Média/alta and Alta. Its
-// "Muito" ends sit past them and clamp to the nearest step; "Favorável" is how it
-// words intercropping ease, where other cultivars of the same field say "Alta".
+// Os cinco degraus do Pasto Certo são Baixa, Média/baixa, Média, Média/alta e Alta. Os extremos "Muito"
+// vão para o degrau mais próximo; "Favorável" é como ele chama a facilidade de consórcio, onde outras dizem "Alta".
 var scaleWords = map[string]int16{
 	"baixa": 1, "baixo": 1, "muito baixa": 1, "muito baixo": 1, "desfavoravel": 1,
 	"media": 3, "medio": 3, "intermediaria": 3, "intermediario": 3,
@@ -30,7 +29,7 @@ var scaleWords = map[string]int16{
 
 var scaleSeparator = regexp.MustCompile(`\s*/\s*|\s+a\s+|\s*-\s*`)
 
-// parseScale reads one of Pasto Certo's levels, or a pair of neighbours, as 1–5.
+// parseScale lê um dos níveis do Pasto Certo, ou um par de vizinhos, como 1–5.
 func parseScale(raw string) (int16, bool) {
 	parts := scaleSeparator.Split(normalize(raw), -1)
 	switch len(parts) {
@@ -46,7 +45,7 @@ func parseScale(raw string) (int16, bool) {
 		if a == b {
 			return a, true
 		}
-		// Only neighbouring steps make an in-between one; "Baixa/Alta" says nothing.
+		// Só degraus vizinhos formam um intermediário; "Baixa/Alta" não diz nada.
 		if lo, hi := min(a, b), max(a, b); hi-lo == 2 {
 			return lo + 1, true
 		}
@@ -54,7 +53,7 @@ func parseScale(raw string) (int16, bool) {
 	return 0, false
 }
 
-// Range is one numeric span; a nil end is open.
+// Range é um intervalo numérico; uma ponta nil é aberta.
 type Range struct {
 	Lower *float64
 	Upper *float64
@@ -65,7 +64,7 @@ var (
 	thousandsForm = regexp.MustCompile(`^\d{1,3}(\.\d{3})+(,\d+)?$`)
 )
 
-// parseNumber reads Brazilian notation: dots group thousands, the comma is decimal.
+// parseNumber lê notação brasileira: pontos agrupam milhares, a vírgula é decimal.
 func parseNumber(token string) (float64, bool) {
 	if strings.Contains(token, ".") {
 		if !thousandsForm.MatchString(token) {
@@ -83,8 +82,8 @@ var (
 	rangeJoiners      = map[string]bool{"a": true, "-": true, "–": true, "ate": true}
 )
 
-// signedNumbers reads every number in text, a leading "-" or "−" making it
-// negative. A sign straight after a digit is the dash of "40-60", so it joins.
+// signedNumbers lê todo número do texto, com "-" ou "−" à frente tornando-o negativo.
+// Um sinal logo após um dígito é o traço de "40-60", então junta.
 func signedNumbers(text string) ([]float64, [][]int, bool) {
 	locs := numberToken.FindAllStringIndex(text, -1)
 	nums := make([]float64, 0, len(locs))
@@ -117,8 +116,8 @@ func cutSign(token string) (string, bool) {
 	return strings.CutPrefix(token, "−")
 }
 
-// parseRange reads "4,0 a 6,0", "40-60", "20", "-50 a 100", "Até 2 cm" or "> 800".
-// Anything with a third number, or two numbers not joined as a span, is not a range.
+// parseRange lê "4,0 a 6,0", "40-60", "20", "-50 a 100", "Até 2 cm" ou "> 800".
+// Algo com um terceiro número, ou dois números não unidos como intervalo, não é faixa.
 func parseRange(raw string) (Range, bool) {
 	text := normalize(raw)
 	nums, locs, ok := signedNumbers(text)
@@ -149,8 +148,8 @@ func parseRange(raw string) (Range, bool) {
 	return Range{}, false
 }
 
-// span joins two seasons into one dry-to-wet range: the lowest end to the highest.
-// An end open in either season is open in the join.
+// span une duas estações numa faixa da seca às águas: da menor ponta à maior.
+// Uma ponta aberta em qualquer estação fica aberta na união.
 func span(a, b Range) Range {
 	pick := func(x, y *float64, keep func(float64, float64) float64) *float64 {
 		if x == nil || y == nil {
@@ -165,8 +164,8 @@ func span(a, b Range) Range {
 	}
 }
 
-// parsePropagation maps "Semente", "Sementes e mudas", "Mudas" or "Vegetativa
-// (Colmos)". A cultivar sold as seed at all is seed: the calculator applies.
+// parsePropagation mapeia "Semente", "Sementes e mudas", "Mudas" ou "Vegetativa
+// (Colmos)". Cultivar vendida como semente em algum caso é semente: a calculadora se aplica.
 func parsePropagation(raw string) (string, bool) {
 	text := normalize(raw)
 	switch {
@@ -178,7 +177,7 @@ func parsePropagation(raw string) (string, bool) {
 	return "", false
 }
 
-// parseFlag reads "Sim", "Sim (pré-secado)" or "Não".
+// parseFlag lê "Sim", "Sim (pré-secado)" ou "Não".
 func parseFlag(raw string) (bool, bool) {
 	text := normalize(raw)
 	switch {

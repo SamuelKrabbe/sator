@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-// An <a> without href is inert, so render the bare children when no website is
-// configured instead of a link that silently does nothing.
+// Um <a> sem href é inerte: sem site configurado, renderiza só os filhos em vez de um
+// link que não faz nada.
 export function WebsiteLink({ url, children }: { url?: string; children: ReactNode }) {
     if (!url) return <>{children}</>;
     return (

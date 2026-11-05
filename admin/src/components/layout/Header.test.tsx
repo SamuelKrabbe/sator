@@ -18,8 +18,8 @@ vi.mock('@/features/auth', () => ({ useAuth: () => authState }))
 
 function renderHeader(titleKey?: DictKey, backTo?: string) {
   return render(
-    // The app's own system, not defaultSystem: this file asserts on a type
-    // role, which only resolves against the real textStyles.
+    // O system do app, não o defaultSystem: este arquivo verifica um papel tipográfico, que só
+    // resolve com os textStyles reais.
     <ChakraProvider value={system}>
       <MemoryRouter>
         <PageHeaderProvider>
@@ -37,15 +37,15 @@ function TitleSetter({ titleKey, backTo }: { titleKey?: DictKey; backTo?: string
 }
 
 describe('Header', () => {
-  // The equivalent slip in app/ (the header title a type step below the card
-  // titles under it) was assertable and simply never asserted.
+  // O deslize equivalente no app/ (título do header um degrau abaixo dos títulos dos cards) dava
+  // para verificar e nunca foi verificado.
   it('renders the page title one type step above the card titles beneath it', () => {
     renderHeader('pageTitles.cultivars')
     const title = screen.getByRole('heading', { name: 'Cultivares' })
     expect(title).toHaveStyle({ fontSize: textStyles.sectionTitle.value.fontSize })
   })
 
-  // The sidebar names the page at lg; a painted title only repeated it.
+  // A sidebar nomeia a página em lg; um título pintado só a repetia.
   it('keeps the title visible below `lg` and screen-reader-only at `lg`', () => {
     const { unmount } = renderHeader('pageTitles.cultivars')
     expect(screen.getByRole('heading', { name: 'Cultivares' })).not.toHaveStyle({ position: 'absolute' })
@@ -69,7 +69,7 @@ describe('Header', () => {
     }
   })
 
-  // A record page on a phone has no sidebar and no breadcrumb: the arrow is the only way up.
+  // Uma página de registro no celular não tem sidebar nem breadcrumb: a seta é o único jeito de subir.
   it('shows a back arrow to the parent list below `lg` on a record page', () => {
     renderHeader('pageTitles.partners', '/partners')
     expect(screen.getByRole('link', { name: 'Voltar' })).toHaveAttribute('href', '/partners')
@@ -81,14 +81,13 @@ describe('Header', () => {
   })
 
   it('mounts its own account trigger below `lg`, where the sidebar is hidden', () => {
-    // matchMedia is stubbed to matches:false in the test setup, so `lg` never
-    // matches — the regime Sidebar's own trigger is CSS-hidden in too.
+    // O setup dos testes fixa matchMedia em matches:false, então `lg` nunca casa: o mesmo regime em
+    // que o trigger da própria Sidebar fica oculto por CSS.
     renderHeader()
     expect(screen.getByRole('button', { name: 'Conta' })).toBeInTheDocument()
   })
 
-  // Two mounted surfaces stay subscribed to the same URL state, so one click would
-  // drive both roots.
+  // Duas superfícies montadas assinam o mesmo estado de URL, então um clique controlaria as duas raízes.
   it('does not mount its own account trigger at `lg`, where the sidebar takes over', () => {
     const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
       matches: true,

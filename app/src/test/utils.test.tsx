@@ -14,8 +14,8 @@ function Probe() {
 it('renders children inside a real LanguageProvider, not the context default', async () => {
     render(<Probe />)
     expect(screen.getByText('Tentar novamente')).toBeInTheDocument()
-    // The context default's setLanguage is a no-op; only a real provider
-    // re-renders with the English dictionary.
+    // O setLanguage padrão do contexto não faz nada; só um provider real re-renderiza com o
+    // dicionário inglês.
     await userEvent.click(screen.getByRole('button', { name: 'switch' }))
     expect(screen.getByText('Try again')).toBeInTheDocument()
 })

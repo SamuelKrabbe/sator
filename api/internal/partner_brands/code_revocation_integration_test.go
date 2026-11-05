@@ -15,8 +15,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Revoking sessions happens past s.db.Begin, so a real transaction is the
-// only place this behaviour is observable.
+// Revogar sessões acontece depois de s.db.Begin, então só uma transação real
+// deixa observar esse comportamento.
 
 type revocationFixture struct {
 	svc       *PartnerBrandService
@@ -146,8 +146,8 @@ func TestUpdatePartnerBrand_UnrelatedEditKeepsSessions(t *testing.T) {
 func TestUpdatePartnerBrand_ResendingSameCodeKeepsSessions(t *testing.T) {
 	f := setupRevocation(t)
 
-	// The admin form posts every field, so an unchanged code arrives on each save —
-	// treating that as a rotation would sign the brand out on every edit.
+	// O formulário do admin envia todos os campos, então um código inalterado chega a cada save;
+	// tratá-lo como rotação deslogaria a marca a cada edição.
 	if _, err := f.svc.UpdatePartnerBrand(
 		context.Background(), f.actorID, f.codeID,
 		PartnerBrandUpdateRequest{Code: ptr("1111")},

@@ -38,8 +38,8 @@ func NewEmailService(cfg *config.Config) *EmailService {
 	}
 }
 
-// Missing configuration is a failure here, not a silent no-op like SendInvite: the
-// caller's offline queue depends on knowing delivery did not happen.
+// SendFeedback trata configuração ausente como falha, não no-op silencioso como SendInvite:
+// a fila offline de quem chama depende de saber que a entrega não aconteceu.
 func (e *EmailService) SendFeedback(category Category, message, reporter string) error {
 	if e.apiKey == "" || e.fromAddr == "" || e.supportAddr == "" {
 		return fmt.Errorf("RESEND_API_KEY/EMAIL_FROM/SUPPORT_EMAIL not configured")

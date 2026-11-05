@@ -26,7 +26,7 @@ const renderWithProvider = (ui: React.ReactElement, options?: RenderOptions) =>
 export { screen, fireEvent, waitFor, act, within, userEvent }
 export { renderWithProvider as render }
 
-/** Seeds localStorage so the AcceptTerms gate doesn't block the rest of the app. */
+/** Preenche o localStorage para o gate do AcceptTerms não bloquear o resto do app. */
 export function acceptLegalTerms() {
     localStorage.setItem(
         'legalAcceptance',
@@ -34,8 +34,8 @@ export function acceptLegalTerms() {
     )
 }
 
-// The full provider tree from main.tsx, with MemoryRouter and a static events
-// context — the real one opens an EventSource jsdom does not have.
+// A árvore de providers inteira do main.tsx, com MemoryRouter e um contexto de eventos
+// estático: o real abre um EventSource que o jsdom não tem.
 export function renderApp(
     initialRoute: string | { pathname: string; state?: unknown } = '/',
     events: Partial<{
@@ -46,7 +46,7 @@ export function renderApp(
         refreshAt: number
         bindSession: (sessionKey: string | null) => void
     }> = {},
-    // Rendered beside App inside the router, for a probe that reads router state.
+    // Renderizado ao lado do App dentro do router, para uma sonda que lê o estado do router.
     extra?: React.ReactNode,
 ) {
     return renderWithProvider(
@@ -67,14 +67,14 @@ export function renderApp(
     )
 }
 
-// Drives the real sign-in form rather than hand-writing the cache key, so tests
-// cannot drift from its format. Mock login and getPartnerByID first.
+// Usa o formulário de login real em vez de escrever a chave do cache à mão, para os testes
+// não divergirem do formato. Faça mock de login e getPartnerByID antes.
 export async function loginAs(code: string = 'ABCD') {
     const user = userEvent.setup()
     renderApp('/sign-in')
 
-    // Zag's auto-advance drops characters under jsdom, so each cell is clicked and
-    // typed into individually.
+    // O avanço automático do zag perde caracteres no jsdom, então cada célula é clicada e
+    // preenchida individualmente.
     const cells = screen.getAllByRole('textbox') as HTMLInputElement[]
     for (let i = 0; i < 4; i++) {
         await user.click(cells[i])

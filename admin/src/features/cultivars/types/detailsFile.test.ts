@@ -52,7 +52,7 @@ describe('toDetailsRequest', () => {
     expect(dto.dm_yield_t_ha_year).toEqual({ lower: '8', upper: '20' });
   });
 
-  // detailsToForm starts a blank form with an Embrapa citation for staff to fill; a file keeps what it has.
+  // detailsToForm começa um formulário em branco com uma citação Embrapa para a equipe preencher; um arquivo mantém o que tem.
   it('does not invent a source the record lacks', () => {
     expect(toDetailsRequest({}).sources).toEqual([]);
   });
@@ -349,7 +349,7 @@ describe('planImport', () => {
     expect(onlyBrs.entries[0].patch).toEqual({ is_brs: true });
   });
 
-  // PATCH reads a null species as "leave it"; the empty string is what clears.
+  // O PATCH lê species null como "deixe como está"; a string vazia é que limpa.
   it('clears a species with the empty string', () => {
     const plan = planImport([raw('Marandu', { species: null })], local, SPECIES);
     expect(plan.entries[0].changes).toEqual([{ field: 'species', from: 'Urochloa brizantha', to: null }]);

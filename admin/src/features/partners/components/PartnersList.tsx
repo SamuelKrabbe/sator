@@ -15,8 +15,8 @@ import { siteLabel } from "./format";
 
 const PAGE_SIZE = 12;
 
-// Three states, not two: an unresolved URL held a placeholder that then swapped
-// for the real logo, and that swap was the flicker.
+/** Três estados, não dois: uma URL não resolvida segurava um placeholder que depois trocava pelo
+    logo real, e essa troca era o flicker. */
 export function PartnerLogo({ partner, url, isResolving, size = "sm" }: {
     partner: PartnerResponse;
     url: string | undefined;
@@ -27,7 +27,7 @@ export function PartnerLogo({ partner, url, isResolving, size = "sm" }: {
         ? { w: { base: "72px", md: "136px" }, h: { base: "48px", md: "88px" }, p: { base: 1, md: 3 } }
         : { w: { base: "48px", md: "64px" }, h: { base: "32px", md: "40px" }, p: 1 };
     return (
-        // The partner's own plate: artwork is fixed ink, and a light wordmark vanishes on the light one.
+        // A placa do próprio parceiro: a arte é tinta fixa, e um logotipo claro some na placa clara.
         <Flex
             {...box}
             align="center"
@@ -41,7 +41,7 @@ export function PartnerLogo({ partner, url, isResolving, size = "sm" }: {
             {isResolving ? (
                 <Skeleton w="full" h="full" borderRadius="control" />
             ) : url ? (
-                // Empty alt: every row names the partner beside its logo, so a reader would hear it twice.
+                // alt vazio: cada linha nomeia o parceiro ao lado do logo, e o leitor ouviria duas vezes.
                 <Image src={url} alt="" maxH="full" maxW="full" objectFit="contain" />
             ) : (
                 <Icon color="outlineVariant" boxSize="20px"><MdHideImage /></Icon>
@@ -76,9 +76,9 @@ export function PartnersList() {
     const { partners, allBrands, allCodes, isLoading, error, refetch } = usePartners();
     const { isActive, openAdd, menuActions, dialogs } = usePartnerActions();
     const isTable = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
-    // Beside the sidebar, below xl the site column squeezed names onto five lines.
+    // Ao lado da sidebar, abaixo de xl a coluna de site espremia os nomes em cinco linhas.
     const showSite = useBreakpointValue({ base: false, xl: true }, { ssr: false }) ?? false;
-    // Counted from the live lists: the partner payload's counts only refresh on a `partners` event.
+    // Contado das listas vivas: as contagens do payload de parceiro só atualizam com evento `partners`.
     const { brandCounts, codeCounts } = useMemo(() => {
         const brandCounts = new Map<string, number>();
         const codeCounts = new Map<string, number>();
@@ -89,14 +89,14 @@ export function PartnersList() {
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
 
-    // Inactive last: they are the exception, and staff come here for the ones selling.
+    // Inativos por último: são a exceção, e o staff vem aqui pelos que vendem.
     const filtered = partners
         .filter((p) =>
             p.name?.toLowerCase().includes(search.toLowerCase()) ||
             p.slug?.toLowerCase().includes(search.toLowerCase()))
         .sort((a, b) => Number(b.is_active) - Number(a.is_active) || a.name.localeCompare(b.name));
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    // A delete or a sync can empty the last page under the reader.
+    // Uma exclusão ou sincronização pode esvaziar a última página sob quem lê.
     const currentPage = Math.min(page, totalPages);
     const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
     const { urls: logoUrls, isResolving } = useImageURLs(paginated.map((p) => p.logo_image_id));
@@ -106,13 +106,13 @@ export function PartnersList() {
     const codesText = (p: PartnerResponse) => count(codeCounts.get(p.id) ?? 0, 'partners.codeSingular', 'partners.codePlural');
     const open = (p: PartnerResponse) => navigate(`/partners/${p.id}`);
     const nameLink = (p: PartnerResponse) => (
-        // Inline: Chakra's flex Link would defeat the phone row's two-line clamp.
+        // inline: o Link flex do Chakra anularia o corte em duas linhas da linha no celular.
         <Link asChild display="inline" color="text" fontWeight="medium" _hover={{ color: "primary" }}>
             <RouterLink to={`/partners/${p.id}`} onClick={(e) => e.stopPropagation()}>{p.name}</RouterLink>
         </Link>
     );
     const menu = (p: PartnerResponse) => (
-        // The row opens the partner; the menu must not.
+        // A linha abre o parceiro; o menu não pode.
         <Box onClick={(e) => e.stopPropagation()}>
             <CardActions actions={menuActions(p)} />
         </Box>
@@ -187,7 +187,7 @@ export function PartnersList() {
                                                         </Link>
                                                     ) : <Text color="outline">—</Text>}
                                                 </Table.Cell>}
-                                                {/* Bare numbers: the column header already names them. */}
+                                                {/* Números puros: o cabeçalho da coluna já os nomeia. */}
                                                 <Table.Cell px={4} py={2} textAlign="end" fontVariantNumeric="tabular-nums">
                                                     {brandCounts.get(p.id) ?? 0}
                                                 </Table.Cell>
@@ -207,7 +207,7 @@ export function PartnersList() {
                             {paginated.map((p) => {
                                 const active = isActive(p);
                                 return (
-                                    // Wraps at large text sizes: the chip and the menu squeezed the name to nothing.
+                                    // Quebra em tamanhos de texto grandes: o chip e o menu espremiam o nome até sumir.
                                     <Flex as="li" key={p.id} align="center" gap={3} wrap="wrap" ps={3} pe={1} py={2} cursor="pointer"
                                         _notFirst={{ borderTop: "1px solid", borderColor: "border" }}
                                         onClick={() => open(p)}>

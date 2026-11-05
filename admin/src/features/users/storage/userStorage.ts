@@ -64,8 +64,8 @@ export async function deleteCachedUsers(): Promise<void> {
   });
 }
 
-// Clear and write in one transaction: a clear that commits on its own leaves a
-// window where a concurrent read sees an empty cache.
+/** Limpa e grava numa transação: um clear com commit próprio deixa uma janela em que uma leitura
+    concorrente vê o cache vazio. */
 export async function replaceCachedUsers(users: UserResponse[]): Promise<void> {
   const db = await openDB();
   return new Promise((resolve, reject) => {

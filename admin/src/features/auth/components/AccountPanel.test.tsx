@@ -83,7 +83,7 @@ describe('AccountPanel', () => {
   })
 
   it('selects a language and returns to the root pane', async () => {
-    // setLanguage is real, not a spy, so it is asserted through the persisted language.
+    // setLanguage é real, não spy, então a verificação é pelo idioma persistido.
     const onPaneChange = vi.fn()
     renderPanel({ pane: 'language', onPaneChange })
     await userEvent.click(screen.getByRole('radio', { name: 'English' }))

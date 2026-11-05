@@ -3,7 +3,7 @@ import { useState } from "react";
 import { MdFileDownload, MdOutlineRequestQuote } from "react-icons/md";
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, TablePagination } from "@/components/common";
 import { toaster, AppSelect } from "@/components/ui";
-// Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
+// Caminho direto: o barrel de layout reexporta AccountSurface, que chega às páginas de novo.
 import { usePageHeader, PageActions } from "@/components/layout/PageHeaderContext";
 import { useAuth } from "@/features/auth";
 import { usePartners } from "@/features/partners";
@@ -34,7 +34,7 @@ export function NegotiationsReportPage() {
   const { partners, allBrands } = usePartners();
   const params = useReportParams();
   const { filters, range, query, metric, page, listPage, preset, custom, compareWith } = params;
-  // Grouping by client lists names, which only a superuser may see.
+  // Agrupar por cliente lista nomes, que só superuser pode ver.
   const dimension: Dimension = !userIsSuperuser && params.dimension === "client" ? "partner" : params.dimension;
   const { summary, breakdown, list, refetchAll } = useNegotiationReport(params, userIsSuperuser, dimension);
   const showExportLabel = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
@@ -60,7 +60,7 @@ export function NegotiationsReportPage() {
     try {
       const { count } = await anonymizeNegotiationsOfClient(filters.client);
       toaster.create({ title: t("reports.anonymizedClientToast", { count }), type: "success", duration: 3000, closable: true });
-      // The name is gone, so a filter on it would match nothing.
+      // O nome sumiu, então um filtro nele não casaria com nada.
       params.setFilter("client", "");
       refetchAll();
     } catch {
@@ -102,7 +102,7 @@ export function NegotiationsReportPage() {
             </IconButton>
           )
         ) : (
-          // PageActions pushes its last child to the end; without export that would be the compare control.
+          // PageActions empurra o último filho para o fim; sem exportar, seria o controle de comparação.
           <Box aria-hidden />
         )}
       </PageActions>

@@ -10,8 +10,7 @@ const STEPS: { icon: React.ElementType; labelKey: DictKey }[] = [
   { icon: MdAddBox, labelKey: 'install.iosStepAdd' },
 ]
 
-// Safari has no install API, so the only help the app can give is saying where the
-// button is.
+/** O Safari não tem API de instalação, então a única ajuda possível é dizer onde fica o botão. */
 export function InstallStepsSheet() {
   const { t } = useLanguage()
   const { availability, iosStepsOpen } = useInstall()

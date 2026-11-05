@@ -13,7 +13,7 @@ func TestNormalizeEmail(t *testing.T) {
 		{"ana@example.com", "ana@example.com"},
 		{"  ana@example.com \n", "ana@example.com"},
 		{"Ana Souza <ana@example.com>", "ana@example.com"},
-		// Case is kept: existing rows may be mixed-case and the lookup compares exactly.
+		// A caixa é mantida: linhas existentes podem ter maiúsculas e a busca compara exatamente.
 		{"Ana@Example.com", "Ana@Example.com"},
 	}
 	for _, tc := range cases {

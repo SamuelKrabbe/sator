@@ -19,8 +19,8 @@ import { HEADER_HEIGHT } from "@/constants/layout";
 import { ErrorState } from "@/components/common";
 import { density } from "@/theme/density";
 
-// A cold load (a shared link) has no in-app entry behind it, so Up goes home instead of
-// popping out of the app.
+// Um cold load (link compartilhado) não tem entrada do app atrás, então Up vai para a home
+// em vez de sair do app.
 function useBack() {
     const navigate = useNavigate();
     const location = useLocation();
@@ -37,8 +37,8 @@ function BackButton({ label }: { label?: string }) {
             color="text"
             _hover={{ bg: "surfaceContainer", color: "text" }}
             size="sm"
-            // The arrow is the leftmost mark on screen, so it sits on the title's edge rather
-            // than inset by its own padding.
+            // A seta é a marca mais à esquerda da tela, então fica na borda do título em vez de
+            // recuada pelo próprio padding.
             ps={0}
             onClick={back}
         >
@@ -72,8 +72,8 @@ export function LegalPage() {
 
     return (
         <Box>
-            {/* An M3 top app bar, pinned: a policy runs long, and the way out has to stay in
-                reach. Outside the shell, so it reserves the status bar itself. */}
+            {/* Uma top app bar do M3, fixa: uma política é longa, e a saída precisa ficar ao alcance.
+                Fora do shell, então ela mesma reserva a status bar. */}
             <Flex
                 as="header"
                 position="sticky"

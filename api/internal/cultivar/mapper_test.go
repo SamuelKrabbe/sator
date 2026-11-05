@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// A row holding only ranges or a growth cycle used to map to details:null, so the
-// admin POSTed a create that hit UNIQUE(cultivar_id).
+// Uma linha só com faixas ou ciclo virava details:null, e o admin mandava um POST de
+// criação que batia em UNIQUE(cultivar_id).
 func TestFromWithDetailsRow_PresenceFollowsTheDetailsRowID(t *testing.T) {
 	id := uuid.New()
 	lower := pgtype.Numeric{}
@@ -100,7 +100,7 @@ func TestFromDetailsRequest_SourceCheckedOn(t *testing.T) {
 	}
 }
 
-// The order is the precedence the app cites by, so it must survive storage.
+// A ordem é a precedência pela qual o app cita, então tem de sobreviver ao armazenamento.
 func TestSources_RoundTripThroughStorageInOrder(t *testing.T) {
 	in := []DetailsSource{{Type: "embrapa", Title: strp("CT 06-2022"), CheckedOn: strp("2026-10-19")}, {Type: "other", URL: strp("https://iz.sp.gov.br/")}}
 	raw, err := sourcesForDB(in)
@@ -119,7 +119,7 @@ func TestSources_RoundTripThroughStorageInOrder(t *testing.T) {
 	}
 }
 
-// uses is NOT NULL: an omitted list must reach the insert as empty, not NULL.
+// uses é NOT NULL: lista omitida chega ao insert vazia, não NULL.
 func TestDetailsParams_AbsentUsesIsEmptyNotNull(t *testing.T) {
 	if got, err := ToDetailsCreateParams(CultivarDetailsModel{}); err != nil || got.Uses == nil || len(got.Uses) != 0 {
 		t.Errorf("create Uses = %#v, %v; want an empty non-nil slice", got.Uses, err)
@@ -129,8 +129,8 @@ func TestDetailsParams_AbsentUsesIsEmptyNotNull(t *testing.T) {
 	}
 }
 
-// Frontends read uses and sources without a null check, and a source's absent
-// fields as explicit nulls.
+// Os frontends leem uses e sources sem checar null, e os campos ausentes de uma fonte
+// como nulls explícitos.
 func TestToDetailsResponse_ListsNeverNull(t *testing.T) {
 	for _, m := range []CultivarDetailsModel{{}, {Sources: []DetailsSource{{Type: "embrapa"}}}} {
 		raw, err := json.Marshal(ToDetailsResponse(m))
@@ -160,7 +160,7 @@ func hasKey(m map[string]any, k string) bool { _, ok := m[k]; return ok }
 
 func f64p(v float64) *float64 { return &v }
 
-// pgtype reads "NaN" and "Infinity" as numerics, and NaN passes every bound check.
+// pgtype lê "NaN" e "Infinity" como numéricos, e NaN passa por toda checagem de limite.
 func TestFromDetailsRequest_RejectsNonFiniteRanges(t *testing.T) {
 	for _, raw := range []string{"NaN", "Infinity", "-Infinity"} {
 		t.Run(raw, func(t *testing.T) {

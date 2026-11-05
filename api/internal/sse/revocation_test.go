@@ -33,8 +33,8 @@ func wasSignalled(c *client) bool {
 	}
 }
 
-// The brand code is guessable, so a revocation that leaked across brands would
-// sign out every customer in the system whenever one code rotated.
+// O código da marca é adivinhável, então um revoke vazando entre marcas desconectaria
+// todo cliente do sistema sempre que um código fosse trocado.
 func TestRevokeSessionsReachesOnlyTheNamedBrand(t *testing.T) {
 	s := newTestService()
 	target := s.addTestClient(partnerauth.SubjectType, "brand-1")
@@ -54,7 +54,7 @@ func TestRevokeSessionsReachesOnlyTheNamedBrand(t *testing.T) {
 	}
 }
 
-// Two revocations in a row must not block the caller on a full channel.
+// Dois revokes seguidos não podem bloquear quem chama num canal cheio.
 func TestRevokeSessionsIsIdempotentWhileUndelivered(t *testing.T) {
 	s := newTestService()
 	target := s.addTestClient(partnerauth.SubjectType, "brand-1")
@@ -81,8 +81,8 @@ func TestRevokeSessionsWithNoMatchingClientIsANoop(t *testing.T) {
 	}
 }
 
-// app/ picks its sign-in banner from this; a deactivated partner must not read as
-// a staff-ended session.
+// app/ escolhe o aviso da tela de login por isto; parceiro desativado não pode parecer
+// sessão encerrada pelo staff.
 func TestRevokeSessionsCarriesTheReasonToTheFrame(t *testing.T) {
 	s := newTestService()
 	target := s.addTestClient(partnerauth.SubjectType, "brand-1")

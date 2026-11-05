@@ -14,7 +14,7 @@ import (
 
 type ImageService struct {
 	q       sqlc.Querier
-	storage StorageProvider // Cloud-agnostic storage
+	storage StorageProvider // storage independente de nuvem
 }
 
 func NewImageService(q sqlc.Querier, st StorageProvider) *ImageService {
@@ -25,12 +25,12 @@ func (s *ImageService) UploadAndSave(
 	ctx context.Context,
 	rawReader io.Reader,
 ) (ImageModel, error) {
-	processed, err := ProcessLogo(rawReader, 1024) // 1024x1024 max bounding box
+	processed, err := ProcessLogo(rawReader, 1024) // caixa máxima de 1024x1024
 	if err != nil {
 		return ImageModel{}, err
 	}
 
-	// A known hash reuses the existing row instead of uploading again.
+	// Hash conhecido reaproveita a linha existente em vez de subir de novo.
 	existing, err := s.q.GetImageByHash(ctx, processed.Hash)
 	if err == nil {
 		return FromDB(existing), nil
@@ -50,10 +50,10 @@ func (s *ImageService) UploadAndSave(
 		Hash:       processed.Hash,
 	})
 	if err != nil {
-		// Drop the uploaded object if the row never lands, or it is orphaned.
+		// Apaga o objeto enviado se a linha não for gravada, ou ele fica órfão.
 		_ = s.storage.Delete(ctx, storageKey)
 
-		// A racing insert of the same hash wins; take its row rather than failing.
+		// Um insert concorrente do mesmo hash vence; usa a linha dele em vez de falhar.
 		if helpers.IsUniqueViolation(err) {
 			existing, getErr := s.q.GetImageByHash(ctx, processed.Hash)
 			if getErr == nil {
@@ -89,8 +89,8 @@ func (s *ImageService) PresignDownloadURL(
 	return url, time.Now().Add(expires), nil
 }
 
-// Unresolvable ids are omitted rather than failing the batch: a grid only cares
-// about the logos that do resolve.
+// PresignDownloadURLs omite ids não resolvidos em vez de falhar o lote: a grade só
+// precisa dos logos que resolvem.
 func (s *ImageService) PresignDownloadURLs(
 	ctx context.Context,
 	viewer Viewer,
@@ -127,7 +127,7 @@ func (s *ImageService) DeleteImage(ctx context.Context, id uuid.UUID) error {
 	}
 
 	if err := s.storage.Delete(ctx, img.StorageKey); err != nil {
-		// The row is gone; the file is now orphaned in storage.
+		// A linha sumiu; o arquivo agora está órfão no storage.
 		fmt.Printf("WARNING: failed to delete storage key %s: %v\n", img.StorageKey, err)
 	}
 

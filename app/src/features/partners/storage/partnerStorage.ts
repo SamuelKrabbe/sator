@@ -33,8 +33,10 @@ export async function getPartnerByID(id: string): Promise<PartnerResponse | null
   });
 }
 
-// One transaction, or a read between clear and write sees no partner; it also purges
-// partners cached before a brand session could read only its own.
+/**
+ * Uma transação só, ou uma leitura entre o clear e a escrita não vê parceiro; também apaga
+ * parceiros guardados antes de a sessão de marca só poder ler o seu.
+ */
 export async function replacePartners(partners: PartnerResponse[]): Promise<void> {
   const db = await openDB();
   return new Promise((resolve, reject) => {

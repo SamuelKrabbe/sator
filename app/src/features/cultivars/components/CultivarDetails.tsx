@@ -40,18 +40,18 @@ interface CultivarDetailsProps {
     onOpenChange: (open: boolean) => void;
 }
 
-// Above md the sheet is a dialog whose header already sits on the capped column; a
-// section gutter there would indent the content past the title.
+// Acima de md a sheet é um dialog cujo header já fica na coluna limitada; um gutter
+// de seção ali recuaria o conteúdo além do título.
 const SECTION_PX = { base: 6, md: 0 };
 
-// One hue on purpose: a high requirement is not "good" the way a high tolerance is, so
-// red-to-green would mislead on half the rows.
+// Uma só cor de propósito: uma exigência alta não é "boa" como uma tolerância alta,
+// então vermelho-a-verde enganaria em metade das linhas.
 const ScaleRow = memo(({ label, value }: { label: string; value: number | null | undefined }) => {
     const { t } = useLanguage();
     const step = scaleStep(value) ?? 0;
     return (
         <Box py={3}>
-            {/* Wraps so the step drops under a long label at large text sizes. */}
+            {/* Quebra para o passo descer sob um rótulo longo em tamanhos de texto grandes. */}
             <HStack justify="space-between" align="baseline" gap={3} mb={2} wrap="wrap">
                 <Text textStyle="body" color="text">{label}</Text>
                 <Text textStyle="label" color="muted" flexShrink={0}>{scaleStepLabel(value, t) ?? '—'}</Text>
@@ -63,8 +63,8 @@ const ScaleRow = memo(({ label, value }: { label: string; value: number | null |
                         flex="1"
                         h={2}
                         borderRadius="full"
-                        // Empty segments are hollow rings in `outline` (3:1 on the card): a
-                        // solid `border` track vanished, and with it the "out of five" scale.
+                        // Segmentos vazios são anéis em `outline` (3:1 sobre o card): uma trilha sólida
+                        // em `border` sumia, e com ela a escala "de cinco".
                         bg={i <= step ? 'primary' : 'transparent'}
                         border="2px solid"
                         borderColor={i <= step ? 'primary' : 'outline'}
@@ -92,7 +92,7 @@ const DetailRow = memo(({ label, value }: { label: string; value: string | null 
     </Box>
 ));
 
-// Inline icon glued to the last word: as a flex item it shrank and drifted to the edge on a wrapped label.
+// Ícone inline colado à última palavra: como item flex, encolhia e fugia para a borda num rótulo quebrado.
 const LinkLabel = ({ label }: { label: string }) => {
     const cut = label.lastIndexOf(' ') + 1;
     return (
@@ -133,8 +133,8 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                 : details.propagation === 'seedlings' ? t('cultivars.propagationSeedlings') : null,
         ].filter(Boolean).join(' · ')
         : '';
-    // A row with no value is left out, and a section with none at all: a page of dashes
-    // says nothing a seller can use.
+    // Linha sem valor fica de fora, e seção sem nenhum também: uma página de traços
+    // não diz nada que o vendedor possa usar.
     const sections = details
         ? SECTIONS
             .filter((s) => !s.use || uses.includes(s.use))
@@ -174,7 +174,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                 shareTitle: t('cultivars.exportImageShareTitle', { appName: __APP_NAME__, cultivar: cultivarName }),
                 shareText: t('cultivars.exportImageShareText', { appName: __APP_NAME__, cultivar: cultivarName }),
             });
-            // A dismissed share sheet delivered nothing, so there is nothing to confirm.
+            // Uma sheet de compartilhamento dispensada não entregou nada, então não há o que confirmar.
             if (outcome === 'cancelled') return;
 
             toaster.create({
@@ -241,7 +241,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                     </Button>
                 )
             }
-            // Every section below pads itself; the shell's gutters would double them.
+            // Cada seção abaixo tem padding próprio; os gutters do shell o dobrariam.
             bodyProps={{ p: 0 }}
             contentMaxW="720px"
         >
@@ -309,7 +309,7 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
                             </Box>
                         )}
                     </Stack>
-                    {/* Outside the export: a link is dead in a PNG. */}
+                    {/* Fora da exportação: um link não funciona num PNG. */}
                     {links.length > 0 && (
                         <Stack px={SECTION_PX} pb={4} gap={1} align="flex-start">
                             {links.map((link) => (

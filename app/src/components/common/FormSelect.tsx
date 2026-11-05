@@ -22,18 +22,18 @@ type Group = {
 type Props = {
     label: string;
     value: string;
-    /** Mutually exclusive with `groups` — when `groups` is set, `options` is
-        ignored and the flattened group items back the collection instead. */
+    /** Exclui `groups`: com `groups`, `options` é ignorado e os itens achatados dos
+     * grupos formam a coleção. */
     options?: Option[];
     groups?: Group[];
     onChange: (value: string) => void;
-    /** Advance focus to the next field once a value is picked. Only fires inside a <form>, so it's a no-op wherever the select isn't part of a longer field sequence. */
+    /** Avança o foco para o próximo campo após escolher. Só age dentro de um <form>. */
     advanceOnSelect?: boolean;
     disabled?: boolean;
-    // Still loading: the trigger stays mounted and focusable, as a removed field drops out
-    // of focusNextField's DOM-order chain and the advance skips past it.
+    // Ainda carregando: o gatilho continua montado e focável, porque um campo removido
+    // sai da cadeia em ordem de DOM de focusNextField e o avanço o pula.
     loading?: boolean;
-    /** Shown below the field in place of the required-field message, regardless of touched state — for surfacing an async load failure rather than a validation error. */
+    /** Mostrado sob o campo no lugar da mensagem de obrigatório, com ou sem touched, para uma falha de carga assíncrona, não de validação. */
     errorText?: string;
 };
 
@@ -42,15 +42,15 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
     const triggerRef = useRef<HTMLButtonElement>(null);
     const [touched, setTouched] = useState(false);
     const isInvalid = (touched && !value) || !!errorText;
-    // createListCollection wants the flat item list either way; groups only
-    // change how Select.Content renders them below.
+    // createListCollection quer a lista achatada nos dois casos; os grupos só mudam
+    // como Select.Content as renderiza abaixo.
     const flatOptions = groups ? groups.flatMap((g) => g.options) : (options ?? []);
     const collection = createListCollection({
         items: flatOptions,
     });
 
-    // Refills the trigger for the keyboard flow, but only while focus is still there,
-    // so it can never steal focus from where the user moved on to.
+    // Devolve o foco ao gatilho no fluxo de teclado, mas só se o foco ainda estiver ali,
+    // para nunca roubá-lo de onde o usuário foi.
     const wasLoading = useRef(loading);
     useEffect(() => {
         const justFinished = wasLoading.current && !loading;
@@ -71,7 +71,7 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                 onValueChange={(e) => {
                     onChange(e.value[0]);
                     if (advanceOnSelect && triggerRef.current) {
-                        // Let the listbox's close animation start before stealing focus back.
+                        // Deixa a animação de fechar da listbox começar antes de recuperar o foco.
                         focusNextField(triggerRef.current, 100);
                     }
                 }}
@@ -81,7 +81,7 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
             >
                 <Select.HiddenSelect />
                 <Select.Control>
-                    {/* 48px, the touch floor. A border-only hover stays: this also renders on
+                    {/* 48px, o mínimo de toque. O hover só de borda fica: isto também renderiza no
                         desktop. */}
                     <Select.Trigger
                         ref={triggerRef}
@@ -90,8 +90,8 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                         borderRadius="control"
                         px={2}
                         textStyle="body"
-                        // The chosen value reads as text; the empty prompt takes the inputs' own placeholder
-                        // colour, since the muted role is too close to text in dark.
+                        // O valor escolhido aparece como texto; o prompt vazio usa a cor de placeholder dos
+                        // inputs, porque o papel muted fica perto demais do texto no escuro.
                         color="text"
                         _placeholderShown={{ color: 'fg.muted/80' }}
                         _hover={{ borderColor: isInvalid ? 'danger' : 'outline' }}
@@ -109,8 +109,8 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                         borderColor="border"
                         boxShadow="popover"
                         bg="surface"
-                        // No top padding: the sticky genus band pins to the scrollport, and padding above
-                        // it is a gap options reappear in.
+                        // Sem padding no topo: a faixa fixa do gênero gruda no scrollport, e padding acima
+                        // dela vira uma fresta onde as opções reaparecem.
                         pt={0}
                         pb={1}
                         px={1}
@@ -118,24 +118,24 @@ export function FormSelect({ label, value, options, groups, onChange, advanceOnS
                         {groups
                             ? groups.map((group) => (
                                 <Select.ItemGroup key={group.label} _notFirst={{ mt: 2 }}>
-                                    {/* A muted genus read as one more option, so it is smaller,
-                                        tracked out, on a band that stays put. */}
+                                    {/* Um gênero atenuado parecia mais uma opção, então ele é menor, espaçado, numa
+                                        faixa que fica parada. */}
                                     <Select.ItemGroupLabel
                                         textStyle="label"
                                         color="muted"
-                                        // The lowest tonal step: enough tint to find a genus at a glance. Must stay
-                                        // opaque — options scroll behind it.
+                                        // O passo tonal mais baixo: tinta suficiente para achar um gênero de relance. Tem de
+                                        // ser opaco, porque as opções rolam por trás.
                                         bg="surfaceContainer.low"
                                         borderBottomWidth="1px"
                                         borderColor="border"
                                         textTransform="uppercase"
-                                        // mx cancels the menu's inset so the divider runs edge to edge.
+                                        // O mx anula o recuo do menu para o divisor ir de borda a borda.
                                         mx={-1}
                                         px={3}
                                         py={2}
                                         position="sticky"
                                         top={0}
-                                        // Stacked below so a scrolled option cannot show through the sticky band.
+                                        // Empilhado abaixo para uma opção rolada não aparecer através da faixa fixa.
                                         zIndex={2}
                                     >
                                         {group.label}

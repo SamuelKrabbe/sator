@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-// render() from @/test/utils already wraps Provider (Chakra) and
-// LanguageProvider — wrapping again would mount two dictionaries.
+// O render() de @/test/utils já envolve Provider (Chakra) e LanguageProvider;
+// envolver de novo montaria dois dicionários.
 import { render, screen } from '@/test/utils'
 import { computeComparisonMetrics } from '../utils/comparisonMetrics'
 import { ComparisonDashboard } from './ComparisonDashboard'
@@ -63,8 +63,8 @@ describe('ComparisonDashboard', () => {
             entry({ id: 'Mombaça', weightPerHectare: '4', pricePerKg: '30', germination: '50' }),
         )
 
-        // The chip block scrolls away long before these rows do, so the
-        // attribution has to live in the cell itself.
+        // O bloco de chips sai da tela muito antes destas linhas, então a
+        // atribuição tem de morar na própria célula.
         const row = screen.getByTestId('indicator-plantsPerHectare')
         expect(row.textContent).toContain('Marandu')
         expect(row.textContent).toContain('Mombaça')
@@ -103,7 +103,7 @@ describe('ComparisonDashboard', () => {
             entry({ id: 'Mombaça', weightPerHectare: '4', pricePerKg: '30', germination: '50' }),
         )
 
-        // Mombaça needs R$ 15/kg to match Marandu's cost per 1 000 plants.
+        // Mombaça precisa de R$ 15/kg para igualar o custo por 1 000 plantas do Marandu.
         expect(screen.getByTestId('indicator-costPerThousandPlants').textContent).toContain('R$ 15,00/kg')
     })
 

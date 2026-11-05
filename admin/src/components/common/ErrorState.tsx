@@ -4,8 +4,8 @@ import { useLanguage } from "@/i18n";
 import { density } from "@/theme/density";
 
 export interface ErrorStateProps {
-    /** What to do next. Never a raw server string — callers pick copy from the
-        error's machine-readable `code`, never by matching its message text. */
+    /** O que fazer em seguida. Nunca a string crua do servidor: o texto sai do `code` do erro,
+        nunca da mensagem. */
     message: string;
     title?: string;
     onRetry?: () => void;
@@ -23,8 +23,8 @@ export function ErrorState({ message, title, onRetry }: ErrorStateProps) {
             py={8}
             px={density.gutter}
         >
-            {/* Muted, not red: the title already says it failed, and colour
-                stays reserved for meaning. */}
+            {/* Neutro, não vermelho: o título já diz que falhou, e a cor fica
+                 reservada para significado. */}
             <Icon as={MdErrorOutline} boxSize="32px" color="muted" aria-hidden="true" />
             <Text textStyle="cardTitle" color="text">{title ?? t("common.errorTitle")}</Text>
             <Text textStyle="bodySm" color="muted" maxW="44ch">{message}</Text>

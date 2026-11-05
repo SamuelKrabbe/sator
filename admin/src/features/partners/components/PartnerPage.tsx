@@ -4,7 +4,7 @@ import { Link, Stack, Tabs, Text } from "@chakra-ui/react";
 import { MdSearchOff } from "react-icons/md";
 import { EmptyState, ErrorState, LoadingState, LogoPreviewDialog } from "@/components/common";
 import { toaster } from "@/components/ui";
-// Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
+// Caminho direto: o barrel de layout reexporta AccountSurface, que chega às páginas de novo.
 import { usePageHeader } from "@/components/layout/PageHeaderContext";
 import { usePartners } from "@/features/partners/context";
 import { useImageURLs } from "@/features/images";
@@ -50,7 +50,7 @@ export function PartnerPage() {
     };
 
     if (isLoading) return <LoadingState rows={4} columns={["136px", "1fr"]} />;
-    // Dialogs stay mounted: a failed background sync must not close an edit mid-typing.
+    // Os diálogos ficam montados: uma sincronização em segundo plano que falha não pode fechar uma edição no meio.
     if (error) return <><ErrorState message={t('partners.loadError')} onRetry={refetch} />{dialogs}</>;
 
     if (!partner) {

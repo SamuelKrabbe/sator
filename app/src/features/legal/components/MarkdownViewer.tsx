@@ -37,8 +37,8 @@ function CopyButton({ text }: { text: string }) {
     );
 }
 
-// Four roles for this screen: h3/h4 collapse onto cardTitle and bodySm is dropped,
-// so the viewer never introduces a fifth.
+// Quatro papéis nesta tela: h3/h4 caem em cardTitle e bodySm sai, para o viewer
+// nunca introduzir um quinto.
 const components: Components = {
     h1: ({ children }) => (
         <Heading as="h1" textStyle="pageTitle" mt={{ base: 6, md: 8 }} mb={{ base: 3, md: 4 }}>
@@ -176,8 +176,8 @@ interface MarkdownViewerProps {
     children: string;
 }
 
-// The screen owns the title, in the app's language. The .md keeps its h1 because
-// those files are also read standalone, so it is dropped here instead.
+// A tela é dona do título, no idioma do app. O .md mantém o h1 porque esses arquivos
+// também são lidos avulsos, então ele é descartado aqui.
 const LEADING_TITLE = /^#[^\S\n]+[^\n]*\n+/;
 
 export const MarkdownViewer = memo(function MarkdownViewer({

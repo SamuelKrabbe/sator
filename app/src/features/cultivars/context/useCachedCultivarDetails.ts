@@ -3,9 +3,10 @@ import type { CultivarDetailsResponse } from "@/features/cultivars";
 import { getCachedDetailsByCultivarID } from "@/features/cultivars/storage";
 import { useCultivars } from "./CultivarsContext";
 
-// Read straight from the cache, not through the provider's single `details` slot, which
-// belongs to whichever sheet is open. A sync replaces the list after rewriting the cache,
-// so the list changing is the cue to read again.
+/**
+ * Lê direto do cache, não do slot único `details` do provider, que é da sheet aberta. Uma
+ * sincronização troca a lista depois de reescrever o cache, então a lista mudar é a deixa.
+ */
 export function useCachedCultivarDetails(cultivarId: string | null | undefined): CultivarDetailsResponse | null {
     const { cultivars } = useCultivars();
     const [loaded, setLoaded] = useState<{ id: string; details: CultivarDetailsResponse | null } | null>(null);
@@ -22,6 +23,6 @@ export function useCachedCultivarDetails(cultivarId: string | null | undefined):
         return () => { isMounted = false; };
     }, [cultivarId, cultivars]);
 
-    // Another cultivar's details must not show while this one's are read.
+    // Os detalhes de outra cultivar não podem aparecer enquanto os desta são lidos.
     return cultivarId && loaded?.id === cultivarId ? loaded.details : null;
 }

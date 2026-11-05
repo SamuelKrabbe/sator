@@ -1,6 +1,5 @@
-// Package pastocerto fills cultivar details from one Pasto Certo page, read by
-// the separate reader service: only a browser can render it, and the API
-// container carries no Chromium.
+// Package pastocerto preenche detalhes de cultivar a partir de uma página do Pasto Certo, lida
+// pelo serviço reader separado: só um navegador a renderiza, e o container da API não tem Chromium.
 package pastocerto
 
 import (
@@ -19,13 +18,13 @@ import (
 )
 
 const (
-	// The reader's own budget is 30s; a service woken from sleep needs a few more.
+	// O orçamento do próprio reader é 30s; um serviço acordando do sleep precisa de alguns a mais.
 	readerTimeout    = 45 * time.Second
 	maxResponseBytes = 1 << 20
 )
 
-// AllowedURL accepts only a Pasto Certo details page. The reader checks the
-// same, but a bad paste should answer before a sleeping service is woken.
+// AllowedURL aceita só uma página de detalhes do Pasto Certo. O reader confere o
+// mesmo, mas uma colagem errada deve responder antes de acordar um serviço dormindo.
 func AllowedURL(raw string) (string, bool) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Scheme != "https" || u.User != nil || u.Host != "www.pastocerto.com" {
@@ -44,8 +43,8 @@ type Client struct {
 	httpClient *http.Client
 }
 
-// NewClient with an empty URL or token answers every read ErrReaderUnavailable,
-// so an environment without the reader still starts.
+// NewClient com URL ou token vazio responde ErrReaderUnavailable a toda leitura,
+// para um ambiente sem o reader ainda subir.
 func NewClient(baseURL, token string) *Client {
 	return &Client{
 		baseURL:    strings.TrimRight(baseURL, "/"),

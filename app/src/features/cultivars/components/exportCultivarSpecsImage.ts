@@ -1,5 +1,5 @@
-// The hexes here MUST stay byte-identical to theme/tokens.ts: this paints before
-// Chakra's tokens exist, so it cannot read them.
+// Os hexes daqui DEVEM ficar idênticos byte a byte a theme/tokens.ts: isto pinta antes
+// de os tokens do Chakra existirem, então não pode lê-los.
 
 export interface CultivarSpecsImageParams {
   specsElement: HTMLElement
@@ -16,16 +16,16 @@ export async function buildCultivarSpecsImageBlob({
 }: CultivarSpecsImageParams): Promise<Blob> {
   const { domToCanvas } = await import('modern-screenshot')
   const scale = 3
-  // Mirrors src/theme/semantic.ts (surface/text/muted) so the export matches
-  // whichever mode the app is currently in.
+  // Espelha src/theme/semantic.ts (surface/text/muted) para a exportação seguir o
+  // modo em que o app estiver.
   const bgColor = isDark ? '#232924' : '#ffffff'
   const titleColor = isDark ? '#F2F5F3' : '#232924'
   const subtitleColor = isDark ? '#D1D6D2' : '#4E554F'
 
   const specsCanvas = await domToCanvas(specsElement, { backgroundColor: bgColor, scale })
 
-  // The title lives in Drawer.Header, a separate DOM subtree from the specs
-  // (Drawer.Body), so it's drawn directly instead of captured.
+  // O título fica em Drawer.Header, uma subárvore DOM separada das specs (Drawer.Body),
+  // então é desenhado direto em vez de capturado.
   const padding = 24 * scale
   const titleFontSize = 22 * scale
   const subtitleFontSize = 13 * scale

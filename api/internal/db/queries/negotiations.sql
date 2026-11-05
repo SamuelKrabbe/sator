@@ -29,8 +29,8 @@ INSERT INTO negotiation_items (
     sqlc.arg(calculation)
 );
 
--- The seller is the code's own partner (partner_brands.partner_id), not brands.partner_id,
--- which is the brand's owner and differs for a reseller.
+-- O vendedor é o parceiro do código (partner_brands.partner_id), não brands.partner_id,
+-- que é o dono da marca e difere numa revenda.
 -- name: GetPartnerBrandSnapshot :one
 SELECT
     pb.id, pb.code, pb.partner_id, p.name AS partner_name, pb.brand_id, b.name AS brand_name
@@ -39,11 +39,10 @@ JOIN partners p ON p.id = pb.partner_id
 JOIN brands b ON b.id = pb.brand_id
 WHERE pb.id = $1;
 
--- A negotiation is a quote (negotiation_quotes): every send of the same content counts once,
--- dated by its first send. Reports count it by its first item (position 0): a comparison's
--- second entry is stored but never added to a total. The range is half-open in
--- America/Sao_Paulo so a late-evening row keeps its day. Every report query leaves test codes
--- out; the detail page and anonymisation still reach them.
+-- Negociação é uma cotação (negotiation_quotes): envios do mesmo conteúdo contam uma vez, na data
+-- do primeiro. Relatórios contam pelo primeiro item (position 0); a segunda entrada de uma
+-- comparação é guardada, mas nunca somada. O intervalo é semiaberto em America/Sao_Paulo para uma
+-- linha do fim da noite manter o dia. Relatórios excluem códigos de teste; detalhe e anonimização não.
 -- name: GetNegotiationTotals :one
 SELECT
     COUNT(*)::bigint AS count,
@@ -62,7 +61,7 @@ WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'Am
   AND (sqlc.narg(client)::text IS NULL OR lower(btrim(n.client_name)) = lower(btrim(sqlc.narg(client)::text)))
   AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = n.partner_brand_id AND t.is_test);
 
--- Usage counts every send, not quotes: each PDF or summary is a separate act of the seller.
+-- Uso conta cada envio, não cotações: cada PDF ou resumo é um ato separado do vendedor.
 -- name: GetNegotiationDeliveryCounts :one
 SELECT
     (COUNT(*) FILTER (WHERE n.format = 'pdf'))::bigint AS pdfs,
@@ -99,8 +98,8 @@ WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'Am
 GROUP BY 1
 ORDER BY 1;
 
--- One query for every dimension. The comparison period reuses it with `keys` set to the
--- page's keys, so a row's change is measured against the same grouping.
+-- Uma query para toda dimensão. O período de comparação a reusa com `keys` = chaves da página,
+-- para a variação de uma linha ser medida contra o mesmo agrupamento.
 -- name: ListNegotiationBreakdown :many
 WITH g AS (
     SELECT
@@ -200,7 +199,7 @@ WHERE n.delivered_at >= ((sqlc.arg(from_date)::date)::timestamp AT TIME ZONE 'Am
   AND NOT EXISTS (SELECT 1 FROM partner_brands t WHERE t.id = n.partner_brand_id AND t.is_test)
 ORDER BY n.delivered_at DESC, n.id, i.position;
 
--- Any send's id resolves to its whole quote.
+-- O id de qualquer envio resolve a cotação inteira.
 -- name: GetNegotiationQuote :one
 SELECT * FROM negotiation_quotes
 WHERE quote_key = (SELECT x.quote_key FROM negotiations x WHERE x.id = $1);
@@ -220,14 +219,14 @@ FROM negotiation_items
 WHERE negotiation_id = $1
 ORDER BY position;
 
--- Every send of the quote, or the report would resurface the name from a sibling send.
+-- Todos os envios da cotação, senão o relatório traria o nome de volta por um envio irmão.
 -- name: AnonymizeNegotiation :execrows
 UPDATE negotiations
 SET client_name = '', farm_name = '', anonymized_at = COALESCE(anonymized_at, NOW())
 WHERE quote_key = (SELECT x.quote_key FROM negotiations x WHERE x.id = $1);
 
--- An empty name is never a match: blank-name records have nothing to anonymise.
--- Counts quotes, as the confirm dialog does, not the sends behind them.
+-- Nome vazio nunca casa: registro sem nome não tem o que anonimizar.
+-- Conta cotações, como o diálogo de confirmação, não os envios por trás delas.
 -- name: AnonymizeNegotiationsByClient :one
 WITH u AS (
     UPDATE negotiations

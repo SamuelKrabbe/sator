@@ -26,8 +26,8 @@ func show(r *reportquery.DateRange) string {
 	return r.From.Format(reportquery.DateLayout) + ".." + r.To.Format(reportquery.DateLayout)
 }
 
-// Today 2026-10-19 puts the cutoff at 2026-04-19: April starts before it, May is the first
-// month that starts after it, so May 1 is where the raw rows are trusted.
+// Hoje 2026-10-19 põe o corte em 2026-04-19: abril começa antes dele, maio é o primeiro mês
+// que começa depois, então 1º de maio é onde as linhas brutas valem.
 func TestSplitBySource(t *testing.T) {
 	cutoff := day("2026-04-19")
 	cases := map[string]struct {

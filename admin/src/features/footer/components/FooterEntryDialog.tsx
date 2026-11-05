@@ -17,9 +17,9 @@ type Kind = "partner" | "own";
 interface Props {
     open: boolean;
     onClose: () => void;
-    /** Present to edit an own entry; absent to add one. */
+    /** Presente para editar uma entrada própria; ausente para adicionar. */
     entry?: FooterEntry | null;
-    /** Partners not in the footer yet — the only ones the API would accept. */
+    /** Parceiros que ainda não estão no rodapé, os únicos que a API aceitaria. */
     partners: PartnerResponse[];
     onSubmit: (data: CreateFooterEntryRequest | UpdateFooterEntryRequest) => Promise<void>;
 }
@@ -58,7 +58,7 @@ export function FooterEntryDialog({ open, onClose, entry, partners, onSubmit }: 
         };
     }, []);
 
-    // Seeded on open only: an SSE refetch while the form is open must not wipe what is typed.
+    // Preenchido só ao abrir: um refetch por SSE com o formulário aberto não pode apagar o que foi digitado.
     useEffect(() => {
         if (!open) return;
         setKind(!entry && partners.length > 0 ? "partner" : "own");
@@ -91,7 +91,7 @@ export function FooterEntryDialog({ open, onClose, entry, partners, onSubmit }: 
         if (kind === "partner") {
             data = { partner_id: partnerId };
         } else if (isEdit) {
-            // An empty site is sent as a clear, so removing it in the form removes it.
+            // Site vazio vai como limpeza, então removê-lo no formulário o remove.
             data = { name: name.trim(), website_url: trimmedWebsite, logo_plate: logoPlate, logo: logoFile ?? undefined };
         } else {
             data = {
@@ -107,7 +107,7 @@ export function FooterEntryDialog({ open, onClose, entry, partners, onSubmit }: 
             await onSubmit(data);
             onClose();
         } catch {
-            // The page has toasted; the dialog stays open so the input survives.
+            // A página já mostrou o toast; o diálogo fica aberto para o que foi digitado sobreviver.
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }

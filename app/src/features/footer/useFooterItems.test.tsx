@@ -32,7 +32,7 @@ describe('useFooterItems', () => {
         expect(mount([]).result.current).toBe(BUNDLED_FOOTER_ITEMS)
     })
 
-    // Not the bundled pair first: that would flash Basso and MHM on every launch.
+    // Não o par embutido primeiro: isso piscaria Basso e MHM a cada abertura.
     it('waits for the configured logos, then shows them', async () => {
         const { result } = mount([acme])
         expect(result.current).toBeNull()

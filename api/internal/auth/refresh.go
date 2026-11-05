@@ -43,8 +43,8 @@ func (s *AuthService) RefreshAccessToken(
 	hash := sha256.Sum256([]byte(rawToken))
 	hashStr := hex.EncodeToString(hash[:])
 
-	// Only a miss means the session is over: clients sign out on it, so a database
-	// failure must surface as itself.
+	// Só a ausência encerra a sessão: os clientes saem da conta com ela, então uma falha
+	// de banco tem de aparecer como tal.
 	rt, err := s.store.GetRefreshTokenByHash(ctx, hashStr)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", myerrors.ErrInvalidRefreshToken
@@ -74,9 +74,8 @@ func (s *AuthService) RefreshAccessToken(
 		return "", "", err
 	}
 
-	// Delete only once the new token exists: a failure before here leaves the client's token
-	// working, so a blip is retried rather than signing the client out. Two concurrent
-	// refreshes can both pass the lookup; refusing one would sign out a racing tab.
+	// Apaga só após criar o novo: falhar antes mantém o token do cliente, e o blip vira retry,
+	// não logout. Duas renovações simultâneas passam a busca; recusar uma deslogaria uma aba.
 	if err := s.store.DeleteRefreshTokenByHash(ctx, hashStr); err != nil {
 		return "", "", err
 	}
@@ -84,14 +83,14 @@ func (s *AuthService) RefreshAccessToken(
 	return newAccessToken, newRefreshToken, nil
 }
 
-// RevokeRefreshToken logs a user out of a single session/device
+// RevokeRefreshToken encerra uma única sessão/dispositivo.
 func (s *AuthService) RevokeRefreshToken(ctx context.Context, rawToken string) error {
 	hash := sha256.Sum256([]byte(rawToken))
 	hashStr := hex.EncodeToString(hash[:])
 	return s.store.DeleteRefreshTokenByHash(ctx, hashStr)
 }
 
-// RevokeAllRefreshTokensBySubject logs a user out of ALL sessions/devices
+// RevokeAllRefreshTokensBySubject encerra TODAS as sessões/dispositivos do sujeito.
 func (s *AuthService) RevokeAllRefreshTokensBySubject(ctx context.Context, subjectID, subjectType string) error {
 	return s.store.DeleteRefreshTokensBySubject(ctx, subjectID, subjectType)
 }

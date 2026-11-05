@@ -33,8 +33,8 @@ func validateCreateSource(mode SourceMode, from *uuid.UUID) error {
 	}
 }
 
-// pms_set_values.pms is NUMERIC(10,3). Refusing rather than rounding keeps the stored
-// value as typed, and keeps an overflow from surfacing as a 500.
+// pms_set_values.pms é NUMERIC(10,3). Recusar em vez de arredondar mantém o valor como
+// digitado e evita que um overflow apareça como 500.
 func validatePms(v float64) error {
 	if math.IsNaN(v) || v <= 0 {
 		return myerrors.ErrPmsNotPositive
@@ -42,15 +42,15 @@ func validatePms(v float64) error {
 	if v >= 1e7 {
 		return myerrors.ErrPmsOutOfRange
 	}
-	// The shortest round-trip form is what the client sent, free of binary noise.
+	// A forma round-trip mais curta é o que o cliente enviou, sem ruído binário.
 	if _, frac, ok := strings.Cut(strconv.FormatFloat(v, 'f', -1, 64), "."); ok && len(frac) > 3 {
 		return myerrors.ErrPmsTooPrecise
 	}
 	return nil
 }
 
-// ToNumeric goes through the decimal string form rather than a float scan so
-// the stored value matches what the admin typed at NUMERIC(10,3).
+// ToNumeric passa pela forma decimal em string, não por um scan de float, para o valor
+// gravado bater com o que o admin digitou em NUMERIC(10,3).
 func ToNumeric(v float64) (pgtype.Numeric, error) {
 	var n pgtype.Numeric
 	if err := n.Scan(fmt.Sprintf("%.3f", v)); err != nil {

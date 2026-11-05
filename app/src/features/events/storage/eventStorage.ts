@@ -1,8 +1,8 @@
 import { openDB } from "@/lib/db";
 
 const STORE_NAME = "events";
-// The store's keyPath is `id`, so a fixed id is what keeps this to one record. The
-// event's own id lives in `eventId`; spreading the event in kept a row per event.
+// O keyPath do store é `id`, então um id fixo mantém um registro só. O id do evento fica
+// em `eventId`; espalhar o evento ali mantinha uma linha por evento.
 const LAST_EVENT_KEY = "lastEvent";
 
 export async function saveLastEvent(event: { id: number }): Promise<void> {
@@ -21,7 +21,7 @@ export async function getLastEventID(): Promise<number | null> {
     const tx = db.transaction(STORE_NAME, "readwrite");
     const store = tx.objectStore(STORE_NAME);
     const read = store.get(LAST_EVENT_KEY);
-    // Earlier builds left one row per event id; they are dead weight, not a cursor.
+    // Builds anteriores deixaram uma linha por id de evento; são peso morto, não um cursor.
     const keys = store.getAllKeys();
     keys.onsuccess = () => {
       for (const key of keys.result) {

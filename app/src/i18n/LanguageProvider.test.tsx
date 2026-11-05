@@ -17,7 +17,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// LanguageProvider sits above every error boundary, so a throw is a white screen.
+// O LanguageProvider fica acima de todo error boundary, então um throw é tela branca.
 describe('LanguageProvider with blocked storage', () => {
   it('falls back to the detected language when the stored choice cannot be read', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})

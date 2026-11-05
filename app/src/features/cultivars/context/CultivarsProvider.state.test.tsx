@@ -22,7 +22,7 @@ vi.mock('@/features/cultivars/api', () => ({
     getCultivarDetailsByCultivarID: getDetailsMock,
 }))
 
-// Ids differ per test: the details cache is IndexedDB, which outlives a test.
+// Ids diferentes por teste: o cache de detalhes é IndexedDB, que sobrevive ao teste.
 function Probe({ ids = ['a', 'b'] }: { ids?: [string, string] }) {
     const ctx = useContext(CultivarsContext)!
     return (
@@ -120,8 +120,8 @@ describe('CultivarsProvider state', () => {
         await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'))
     })
 
-    // Offline, the worker answers from its cache with a normal 200, so "now" would stamp
-    // old data as fresh; the Date the response carries is when it was really served.
+    // Offline, o worker responde do cache com um 200 normal, então "agora" marcaria dado
+    // velho como novo; o Date da resposta é quando ela foi servida de fato.
     it('stamps the sync with the Date the response was served', async () => {
         localStorage.removeItem('sator-sync-stamps')
         const at = Math.floor((Date.now() - 12 * 3_600_000) / 1000) * 1000

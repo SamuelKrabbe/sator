@@ -35,8 +35,8 @@ type StandardWithSharingModel struct {
 	SharedWith []SharingBrandModel
 }
 
-// Pms is nil when no value is recorded for that cultivar, which the client
-// renders as an empty, editable field rather than a zero.
+// PmsValueModel tem Pms nil quando não há valor para a cultivar, e o cliente o mostra
+// como campo vazio editável, não como zero.
 type PmsValueModel struct {
 	CultivarID   uuid.UUID
 	CultivarName string
@@ -49,7 +49,7 @@ type StandardWithPmsModel struct {
 	Pms  map[uuid.UUID]float64
 }
 
-// Cross-brand shape for the admin source picker: each standard with its owner.
+// StandardWithBrandModel é o formato entre marcas do seletor de origem do admin: cada padrão com seu dono.
 type StandardWithBrandModel struct {
 	ID        uuid.UUID
 	BrandID   uuid.UUID

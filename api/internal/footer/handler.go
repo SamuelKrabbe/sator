@@ -41,7 +41,7 @@ func (h *FooterEntryHandler) CreateFooterEntry(w http.ResponseWriter, r *http.Re
 	}
 	defer r.MultipartForm.RemoveAll()
 
-	// Optional: a partner entry carries no logo of its own.
+	// Opcional: entrada de parceiro não tem logo próprio.
 	var file io.Reader
 	if f, _, err := r.FormFile("logo"); err == nil {
 		defer f.Close()

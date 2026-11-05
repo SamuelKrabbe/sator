@@ -59,14 +59,14 @@ describe('detailsToForm', () => {
     expect(form.uses).toEqual(['pastejo']);
   });
 
-  // Cached records predate the remodel and carry none of the new fields.
+  // Registros em cache são de antes da remodelagem e não trazem nenhum dos campos novos.
   it('reads a record without the new fields as blank', () => {
     const form = detailsToForm(details(), TODAY);
     expect(form.growth_cycle).toBeNull();
     expect(form.sowing_depth_cm).toEqual({ lower: null, upper: null });
   });
 
-  // A stored record with no sources stays that way: the default is for a blank form only.
+  // Um registro gravado sem fontes continua assim: o padrão é só para formulário em branco.
   it('does not invent a source for a record that has none', () => {
     expect(detailsToForm(details(), TODAY).sources).toEqual([]);
     expect(detailsToForm(details({ sources: [] }), TODAY).sources).toEqual([]);
@@ -117,7 +117,7 @@ describe('detailsFieldErrors', () => {
     expect(detailsFieldErrors({ ...blank, daily_gain_g: { lower: '-50', upper: '600' } })).toEqual({});
   });
 
-  // The API parses these as plain decimals: a form value it cannot read is an uncoded 400.
+  // A API lê estes como decimais simples: um valor que ela não lê vira um 400 sem código.
   it.each(['1a', '-', '1e3', '1.5-2', '0x10', 'Infinity'])('flags %s as not a number the API reads', (value) => {
     expect(detailsFieldErrors({ ...blank, sowing_depth_cm: { lower: value, upper: null } }))
       .toEqual({ sowing_depth_cm: 'invalidNumberError' });
@@ -130,7 +130,7 @@ describe('detailsFieldErrors', () => {
       .toEqual({ daily_gain_g: 'invalidNumberError' });
   });
 
-  // The input turns 1,5 into 1.5 before it reaches the form.
+  // O input transforma 1,5 em 1.5 antes de chegar ao formulário.
   it.each(['1.5', '12', '-50', '.5', '5.', ' 3 '])('accepts %s', (value) => {
     expect(detailsFieldErrors({ ...blank, daily_gain_g: { lower: value, upper: null } })).toEqual({});
   });

@@ -8,11 +8,11 @@ export interface LogoFacts {
     ink: InkAnalysis | null;
 }
 
-// A second Image, not the one on screen: the sample needs crossOrigin, and a bucket
-// without CORS would then cost the reader the logo instead of just the numbers.
+/** Um segundo Image, não o da tela: a amostra precisa de crossOrigin, e um bucket sem CORS
+    custaria ao leitor o logo em vez de só os números. */
 export function useLogoFacts(url: string | null): LogoFacts | null {
-    // The measured URL is stored with its result so a switch to another logo
-    // reads as "not measured yet" without a synchronous reset in the effect.
+    // A URL medida fica junto do resultado para a troca de logo ler como "ainda não medido" sem
+    // um reset síncrono no effect.
     const [measured, setMeasured] = useState<{ url: string; facts: LogoFacts } | null>(null);
 
     useEffect(() => {
@@ -30,7 +30,7 @@ export function useLogoFacts(url: string | null): LogoFacts | null {
             });
         };
         probe.onerror = () => {
-            // A blocked origin costs the numbers, never the preview above them.
+            // Uma origem bloqueada custa os números, nunca a prévia acima deles.
             console.warn("[logoArtwork] Could not load the logo for measurement");
         };
         probe.src = url;
@@ -43,23 +43,23 @@ export function useLogoFacts(url: string | null): LogoFacts | null {
 
 function measureInk(img: HTMLImageElement): InkAnalysis | null {
     try {
-        // Bounded before reading pixels: the dialogs measure the raw picked file, and
-        // getImageData over 5000x5000 returns 100MB and blocks the main thread for seconds.
+        // Limitado antes de ler pixels: os diálogos medem o arquivo cru, e getImageData em 5000x5000
+        // devolve 100MB e bloqueia a thread principal por segundos.
         const { width, height } = sampleDimensions(img.naturalWidth, img.naturalHeight, SAMPLE_MAX_DIM);
         const canvas = document.createElement("canvas");
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext("2d");
         if (!ctx) return null;
-        // Averaged: point sampling drops a thin wordmark and flips the plate advice. It is
-        // premultiplied, so ink over transparency keeps its own colour rather than a blend.
+        // Média: amostragem pontual perde um wordmark fino e inverte a placa recomendada. É
+        // pré-multiplicada, então tinta sobre transparência mantém a própria cor, sem mistura.
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(img, 0, 0, width, height);
         return analyseInk(ctx.getImageData(0, 0, width, height).data);
     } catch (err) {
-        // A canvas tainted by a logo the bucket served without CORS headers throws
-        // on read; jsdom has no 2d context at all.
+        // Um canvas contaminado por logo servido sem headers de CORS lança na leitura; o jsdom não
+        // tem contexto 2d.
         console.warn("[logoArtwork] Could not measure the logo's ink", err);
         return null;
     }

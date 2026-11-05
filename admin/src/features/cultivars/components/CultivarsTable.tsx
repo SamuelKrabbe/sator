@@ -40,8 +40,8 @@ export function CultivarsTable() {
     const [deletingCultivar, setDeletingCultivar] = useState<CultivarResponse | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
-    // The API states the display genus; never split the binomial, which cannot produce
-    // "Brachiaria" from Urochloa brizantha.
+    // A API informa o gênero de exibição; nunca divida o binômio, que não produz "Brachiaria" a
+    // partir de Urochloa brizantha.
     const genusOptions = useMemo(() => {
         const set = new Set(species.map((s) => s.genus));
         return Array.from(set).sort((a, b) => a.localeCompare(b));
@@ -54,7 +54,7 @@ export function CultivarsTable() {
     });
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    // A delete or a sync can empty the last page under the reader.
+    // Uma exclusão ou sincronização pode esvaziar a última página sob o leitor.
     const currentPage = Math.min(page, totalPages);
     const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
@@ -124,7 +124,7 @@ export function CultivarsTable() {
 
     const open = (c: CultivarResponse) => navigate(`/cultivars/${c.id}`);
     const nameLink = (c: CultivarResponse) => (
-        // Inline: Chakra's flex Link would defeat the phone row's two-line clamp.
+        // Inline: o Link flex do Chakra anularia o clamp de duas linhas da linha no celular.
         <Link asChild display="inline" color="text" fontWeight="medium" translate="no" _hover={{ color: "primary" }}>
             <RouterLink to={`/cultivars/${c.id}`} onClick={(e) => e.stopPropagation()}>{c.name}</RouterLink>
         </Link>
@@ -144,7 +144,7 @@ export function CultivarsTable() {
         { key: 'delete', label: t('cultivars.deleteAria'), icon: <MdDeleteOutline />, destructive: true, onSelect: () => setDeletingCultivar(c) },
     ];
     const menu = (c: CultivarResponse) => (
-        // The row opens the cultivar; the menu must not.
+        // A linha abre a cultivar; o menu não pode abrir.
         <Box onClick={(e) => e.stopPropagation()}>
             <CardActions actions={menuActions(c)} />
         </Box>
@@ -186,7 +186,7 @@ export function CultivarsTable() {
                         <HeaderActionOverlay icon={<MdFilterList />} label={t('cultivars.genusFilterLabel')} closeLabel={t('common.close')}>
                             <AppSelect
                                 w={{ base: "full", md: "auto" }}
-                                // 180px wrapped "Todos os gêneros" onto a hidden second line.
+                                // Com 180px "Todos os gêneros" quebrava para uma segunda linha oculta.
                                 minW={{ md: "200px" }}
                                 label={t('cultivars.genusFilterLabel')}
                                 placeholder={t('cultivars.genusFilterAll')}

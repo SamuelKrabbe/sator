@@ -28,7 +28,7 @@ func (h *PartnerHandler) CreatePartner(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Cap form parsing at 10MB to protect server memory
+	// Limita o parse do formulário a 10MB para proteger a memória do servidor.
 	if err := helpers.ParseMultipartForm(w, r); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, errors.New("file upload too large or invalid multipart form"))
 		return
@@ -85,14 +85,13 @@ func (h *PartnerHandler) UpdatePartner(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Cap form parsing at 10MB
 	if err := helpers.ParseMultipartForm(w, r); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, errors.New("file upload too large or invalid multipart form"))
 		return
 	}
 	defer r.MultipartForm.RemoveAll()
 
-	// Optional on update
+	// Opcional na atualização.
 	var file io.Reader
 	if f, _, err := r.FormFile("logo"); err == nil {
 		defer f.Close()
@@ -179,7 +178,7 @@ func (h *PartnerHandler) GetPartnerByID(w http.ResponseWriter, r *http.Request) 
 			helpers.WriteError(w, http.StatusInternalServerError, err)
 			return
 		}
-		// 404, not 403: a store must not learn which ids are other stores.
+		// 404, não 403: uma loja não pode descobrir quais ids são de outras lojas.
 		if !visible {
 			helpers.WriteError(w, http.StatusNotFound, myerrors.ErrPartnerNotFound)
 			return

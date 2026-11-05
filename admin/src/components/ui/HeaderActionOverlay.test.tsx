@@ -7,8 +7,8 @@ import { HeaderActionOverlay } from './HeaderActionOverlay'
 import { AppSelect } from './AppSelect'
 import { PageHeaderProvider, useHeaderOverlay } from '@/components/layout/PageHeaderContext'
 
-// matchMedia is stubbed to no-match, so useBreakpointValue resolves to base unless
-// a test overrides it.
+// matchMedia está fixado sem match, então useBreakpointValue resolve para base, a menos que o
+// teste o sobrescreva.
 function mockWide() {
   return vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
     matches: true,
@@ -34,7 +34,7 @@ function renderOverlay() {
   )
 }
 
-// Two overlays in one provider — the shape the grids actually render.
+// Dois overlays num provider: o formato que os grids renderizam de fato.
 function renderTwoOverlays() {
   return render(
     <ChakraProvider value={defaultSystem}>
@@ -50,8 +50,8 @@ function renderTwoOverlays() {
   )
 }
 
-// Stands in for Header's inert/aria-hidden consumer, so the unmount test can assert
-// on it without the whole Header.
+// Faz as vezes do consumidor inert/aria-hidden do Header, para o teste de unmount verificar
+// sem o Header inteiro.
 function OpenStateProbe() {
   const { openOverlayId } = useHeaderOverlay()
   const isOpen = openOverlayId !== null
@@ -62,8 +62,8 @@ function OpenStateProbe() {
   )
 }
 
-// Real overlays unmount on navigation, not only through their own close button —
-// a sibling removes this one to reproduce that.
+// Overlays reais desmontam na navegação, não só pelo próprio botão de fechar; um irmão remove
+// este para reproduzir isso.
 function UnmountHarness() {
   const [mounted, setMounted] = useState(true)
   return (
@@ -164,8 +164,8 @@ describe('HeaderActionOverlay', () => {
     expect(filterTrigger).toHaveAttribute('aria-expanded', 'true')
   })
 
-  // jsdom does not implement inert's focus blocking, so this asserts the attributes
-  // a real browser acts on rather than the behaviour.
+  // O jsdom não implementa o bloqueio de foco do inert, então verifica os atributos em que um
+  // navegador real age, não o comportamento.
   it('marks the sibling trigger inert and aria-hidden while a panel is open', () => {
     renderTwoOverlays()
     const searchTrigger = screen.getByRole('button', { name: 'Search users' })
@@ -175,8 +175,8 @@ describe('HeaderActionOverlay', () => {
 
     expect(filterTrigger).toHaveAttribute('inert')
     expect(filterTrigger).toHaveAttribute('aria-hidden', 'true')
-    // The open overlay's own trigger is not the thing covering it — it
-    // must stay reachable/uninert.
+    // O trigger do próprio overlay aberto não é o que o cobre:
+    // ele precisa continuar alcançável, sem inert.
     expect(searchTrigger).not.toHaveAttribute('inert')
   })
 
@@ -190,8 +190,8 @@ describe('HeaderActionOverlay', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Search users' }))
     expect(screen.getByTestId('probe')).toHaveAttribute('aria-hidden', 'true')
 
-    // Simulates navigating away while the panel is still open — the overlay
-    // unmounts without ever calling its own close().
+    // Simula sair da página com o painel ainda aberto:
+    // o overlay desmonta sem chamar o próprio close().
     fireEvent.click(screen.getByRole('button', { name: 'Navigate away' }))
 
     expect(screen.getByTestId('probe')).not.toHaveAttribute('aria-hidden')

@@ -4,8 +4,10 @@ import { openDB } from "@/lib/db";
 const CULTIVARS = "cultivars";
 const DETAILS = "cultivar_details";
 
-// One transaction for the whole domain: clearing each store alone left a window where
-// a concurrent read, the details effect or a report, saw no cultivars at all.
+/**
+ * Uma transação para o domínio inteiro: limpar cada store sozinho deixava uma janela em que
+ * uma leitura concorrente, o efeito de detalhes ou um relatório, não via cultivar nenhuma.
+ */
 export async function replaceCultivarCache(
   cultivars: CultivarResponse[],
   details: CultivarDetailsResponse[]

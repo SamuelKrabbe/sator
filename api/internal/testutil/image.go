@@ -7,8 +7,8 @@ import (
 	"image/png"
 )
 
-// PNGBytes generates a tiny solid-color PNG, so tests exercising an
-// upload/logo/avatar flow don't need a checked-in fixture file.
+// PNGBytes gera um PNG minúsculo de cor sólida, para testes de upload/logo/avatar não
+// precisarem de fixture versionada.
 func PNGBytes(width, height int) []byte {
 	img := stdimage.NewRGBA(stdimage.Rect(0, 0, width, height))
 	for y := 0; y < height; y++ {

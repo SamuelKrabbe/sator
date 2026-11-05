@@ -22,9 +22,8 @@ const (
 
 var errNotPublic = errors.New("not a public address")
 
-// egressProxy is the browser's only way out: Chromium sends every http, https,
-// ws and wss request here, WebSocket handshakes included, which CDP never pauses.
-// It resolves names itself and dials only the address it vetted.
+// egressProxy é a única saída do navegador, inclusive para handshakes de WebSocket,
+// que o CDP nunca pausa. Resolve os nomes sozinho e só conecta no endereço aprovado.
 type egressProxy struct {
 	lookup func(ctx context.Context, host string) ([]netip.Addr, error)
 	dial   func(ctx context.Context, network, address string) (net.Conn, error)
@@ -45,8 +44,8 @@ func newEgressProxy() *egressProxy {
 	}
 }
 
-// start listens on a random loopback port; everything it opened ends with ctx
-// or close.
+// start escuta numa porta aleatória do loopback; tudo o que abriu termina com ctx
+// ou close.
 func (p *egressProxy) start(ctx context.Context) (string, error) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -83,8 +82,8 @@ func (p *egressProxy) start(ctx context.Context) (string, error) {
 	return ln.Addr().String(), nil
 }
 
-// close also cancels the base context, which ends the hijacked tunnels and
-// upgrades http.Server.Close leaves open.
+// close também cancela o contexto base, que encerra os túneis e upgrades sequestrados
+// que http.Server.Close deixa abertos.
 func (p *egressProxy) close() {
 	p.cancel()
 	if err := p.srv.Close(); err != nil {
@@ -148,8 +147,8 @@ func refuse(w http.ResponseWriter, target string, err error) {
 	http.Error(w, "upstream unreachable", http.StatusBadGateway)
 }
 
-// dialVetted resolves once and dials the vetted IP, never the name, so a DNS
-// answer cannot change between the check and the connection.
+// dialVetted resolve uma vez e conecta no IP aprovado, nunca no nome, para a resposta
+// do DNS não mudar entre a checagem e a conexão.
 func (p *egressProxy) dialVetted(ctx context.Context, hostport string) (net.Conn, error) {
 	host, rawPort, err := net.SplitHostPort(hostport)
 	if err != nil {

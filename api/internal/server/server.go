@@ -31,11 +31,11 @@ type Server struct {
 	sseCtx    context.Context
 	sseCancel context.CancelFunc
 
-	// geo owns the GeoLite2 reader and its weekly refresh goroutine, both
-	// created in MapHandlers and released on shutdown.
+	// geo é o leitor GeoLite2 e sua goroutine de atualização semanal, criados em
+	// MapHandlers e liberados no shutdown.
 	geo *geoip.Updater
 
-	// Nil in production; tests set it before MapHandlers to avoid real object storage.
+	// Nil em produção; os testes o preenchem antes de MapHandlers para não usar object storage real.
 	storage image.StorageProvider
 }
 
@@ -86,7 +86,7 @@ func (s *Server) Run(ctx context.Context) error {
 		return err
 	case <-shutdown:
 		s.logger.Warn("received shutdown signal")
-		s.sseCancel() // close all SSE connections first
+		s.sseCancel() // fecha as conexões SSE antes do resto
 	case <-ctx.Done():
 		s.logger.Warn("context canceled")
 		s.sseCancel()

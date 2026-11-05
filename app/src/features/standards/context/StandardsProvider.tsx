@@ -8,13 +8,15 @@ import { getAllStandards, replaceAllStandards } from "../storage";
 import type { StandardWithPms } from "../types";
 import { StandardsContext } from "./StandardsContext";
 
-// One bootstrap and one SSE listener for the whole app, and the BRS list is warm
-// before a cultivar is ever selected.
+/**
+ * Um bootstrap e um listener SSE para o app inteiro, e a lista BRS fica quente
+ * antes de qualquer cultivar ser selecionada.
+ */
 export function StandardsProvider({ children }: { children: ReactNode }) {
   const { brand } = useAuth();
   const sessionBrandId = brand?.id ?? "";
-  // A licensed brand resolves to itself server-side, so its own standards are the
-  // BRS standards — fetching them again is a round trip for identical rows.
+  // Marca licenciada resolve para si mesma no servidor, então os padrões dela são os BRS:
+  // buscá-los de novo é uma ida e volta por linhas idênticas.
   const canSellBrs = brand?.can_sell_brs === true;
   const { refreshAt } = useEvents();
 
@@ -26,8 +28,8 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
   const [brsStandardsLoading, setBrsStandardsLoading] = useState(false);
   const [brsStandardsError, setBrsStandardsError] = useState<Error | string | null>(null);
 
-  // Reset while rendering, not in an effect: an effect would commit one frame of the
-  // previous brand's standards under the new session.
+  // Reset durante o render, não num effect: um effect commitaria um frame com os padrões
+  // da marca anterior sob a nova sessão.
   const [loadedBrandId, setLoadedBrandId] = useState(sessionBrandId);
   if (loadedBrandId !== sessionBrandId) {
     setLoadedBrandId(sessionBrandId);
@@ -38,17 +40,17 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
     setBrsStandardsError(null);
   }
 
-  // A fetch can outlive its session and overwrite the next brand's rows, so every job
-  // captures its brand and asks this after each await.
+  // Um fetch pode sobreviver à sua sessão e sobrescrever as linhas da próxima marca, então
+  // cada job captura sua marca e consulta isto após cada await.
   const currentBrandRef = useRef(sessionBrandId);
-  // Layout, not passive: a fetch resolving between commit and a passive effect would
-  // still read the old brand.
+  // Layout, não passivo: um fetch que resolve entre o commit e um effect passivo ainda
+  // leria a marca antiga.
   useLayoutEffect(() => {
     currentBrandRef.current = sessionBrandId;
   }, [sessionBrandId]);
 
-  // Stamps every row with the session brand, and surfaces a failed sync through
-  // error so a caller cannot read it as a successful empty one.
+  // Carimba cada linha com a marca da sessão e expõe um sync que falhou via error, para
+  // quem chama não lê-lo como um sync vazio bem-sucedido.
   const syncStandardsToIndexedDB = useCallback(async () => {
     try {
       let fetchedAt = Date.now();
@@ -65,8 +67,8 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
     }
   }, [sessionBrandId]);
 
-  // Reports a cache hit so the caller can skip a background sync that would hit the
-  // same endpoint twice.
+  // Informa o cache hit para quem chama pular um sync em background que bateria no
+  // mesmo endpoint duas vezes.
   const loadStandardsFromCache = useCallback(async (): Promise<boolean> => {
     try {
       const cached = await getAllStandards(sessionBrandId);
@@ -83,15 +85,15 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
       if (result.length > 0) {
         await replaceAllStandards(result, sessionBrandId);
       }
-      // Stamped even when the brand has no standards to cache.
+      // Carimbado mesmo quando a marca não tem padrões para guardar.
       stampSync("standards", sessionBrandId, fetchedAt);
       return false;
     } catch (err) {
       if (currentBrandRef.current === sessionBrandId) {
         setError(err instanceof Error ? err : new Error(String(err)));
       }
-      // Treat a failed load as a cache hit so the caller still syncs: that is
-      // the path most likely to recover.
+      // Load que falha conta como cache hit para quem chama ainda sincronizar: é o caminho
+      // com mais chance de recuperar.
       return true;
     } finally {
       if (currentBrandRef.current === sessionBrandId) setIsLoading(false);
@@ -99,8 +101,8 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
   }, [sessionBrandId]);
 
   useEffect(() => {
-    // Mirrors CultivarsProvider: no brand means no session, so every call in
-    // bootstrap would 401. The effect re-runs when the brand lands.
+    // Como no CultivarsProvider: sem marca não há sessão, e toda chamada do bootstrap
+    // daria 401. O effect roda de novo quando a marca chega.
     if (!sessionBrandId) return;
 
     let isMounted = true;
@@ -145,8 +147,8 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
       setBrsStandards(data);
       setBrsStandardsError(null);
     } catch (err) {
-      // Keep whatever the cache gave us: an offline sync must not collapse into an
-      // empty list, which reads as a brand with no standards at all.
+      // Fica com o que o cache deu: um sync offline não pode virar lista vazia, que parece
+      // uma marca sem padrões.
       console.error("[StandardsProvider] BRS standards sync failed:", err);
       if (!isCurrent()) return;
       setBrsStandardsError(err instanceof Error ? err : new Error(String(err)));

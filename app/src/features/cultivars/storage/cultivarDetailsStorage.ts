@@ -23,8 +23,7 @@ export async function getAllCultivarDetails(): Promise<CultivarDetailsResponse[]
   });
 }
 
-// Keyed by `id` (the details record id), but you'll often want to look up by cultivar_id.
-// This gets the details record whose `id` matches directly.
+/** Busca pelo `id` do registro de detalhes, não pelo cultivar_id. */
 export async function getCultivarDetailsByID(id: string): Promise<CultivarDetailsResponse | null> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
@@ -35,7 +34,7 @@ export async function getCultivarDetailsByID(id: string): Promise<CultivarDetail
   });
 }
 
-// Scan all records to find by cultivar_id (no index needed this way)
+/** Varre todos os registros, o que dispensa um índice por cultivar_id. */
 export async function getCultivarDetailsByCultivarID(
   cultivarId: string
 ): Promise<CultivarDetailsResponse | null> {

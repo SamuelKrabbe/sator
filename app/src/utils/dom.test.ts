@@ -20,8 +20,8 @@ describe('focusAndScrollIntoView', () => {
     expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' })
   })
 
-  // The timer outlives the test that armed it. Without the setup shim it throws
-  // from a bare Timeout on CI's slower runner and kills the worker.
+  // O timer sobrevive ao teste que o armou. Sem o shim do setup ele lança de um Timeout
+  // solto no runner mais lento do CI e mata o worker.
   it('leaves a scroll that fires after its field unmounted harmless', () => {
     vi.useFakeTimers()
     const field = document.body.appendChild(document.createElement('input'))

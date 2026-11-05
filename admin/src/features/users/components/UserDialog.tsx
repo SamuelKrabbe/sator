@@ -40,7 +40,7 @@ export function UserDialog({ open, onClose, onSubmit, user }: Props) {
             await onSubmit({ email: trimmed });
             onClose();
         } catch {
-            // The table has already toasted; the dialog stays open so the input survives.
+            // A tabela já mostrou o toast; o diálogo fica aberto para o que foi digitado sobreviver.
         } finally {
             setIsLoading(false);
         }

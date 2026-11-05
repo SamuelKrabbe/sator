@@ -12,8 +12,8 @@ import (
 
 func strp(v string) *string { return &v }
 
-// Tested directly: both writers route through it before touching the db, and there
-// is no fake pgx.Tx harness in this codebase.
+// Testada direto: os dois escritores passam por ela antes do banco, e não há harness
+// de pgx.Tx falso neste código.
 func TestValidateSpecies(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -43,7 +43,7 @@ func TestValidateSpecies(t *testing.T) {
 	}
 }
 
-// UpdateCultivar's NULLIF needs the "" to reach it; flattening here made a clear a no-op.
+// O NULLIF de UpdateCultivar precisa receber o ""; achatá-lo aqui tornava a limpeza um no-op.
 func TestValidateSpecies_KeepsEmptyStringSoUpdateCanClear(t *testing.T) {
 	got, err := validateSpecies(strp(""))
 	if err != nil {
@@ -54,7 +54,7 @@ func TestValidateSpecies_KeepsEmptyStringSoUpdateCanClear(t *testing.T) {
 	}
 }
 
-// An insert stores a non-nil pointer literally, so create must flatten "".
+// Um insert grava um ponteiro não nil literalmente, então o create tem de achatar "".
 func TestSpeciesForInsert_FlattensEmptyStringToNil(t *testing.T) {
 	if got := speciesForInsert(strp("")); got != nil {
 		t.Fatalf("expected nil, got %q", *got)

@@ -19,8 +19,8 @@ func NewLegalService(q sqlc.Querier) *LegalService {
 	return &LegalService{q: q}
 }
 
-// No event and no broadcast: nothing on either frontend reacts to somebody
-// else accepting the documents.
+// Accept não grava evento nem faz broadcast: nada nos frontends reage a outra pessoa
+// aceitar os documentos.
 func (s *LegalService) Accept(ctx context.Context, subjectID uuid.UUID, subjectType, version, hash string) error {
 	err := s.q.RecordLegalAcceptance(ctx, sqlc.RecordLegalAcceptanceParams{
 		SubjectID:       subjectID,

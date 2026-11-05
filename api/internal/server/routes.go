@@ -94,9 +94,9 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	negotiationHandler := negotiation.NewHandler(negotiationService, s.cfg.TrustProxyHeaders)
 	usageHandler := usage.NewHandler(usageService, s.cfg.TrustProxyHeaders)
 
-	// Both cookies: the access token's audience picks the one the calling app was issued.
+	// Os dois cookies: a audience do access token escolhe o que foi emitido ao app chamador.
 	requireAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName, partnerauth.AuthCookieName)
-	// One cookie each, so a route meant for one session never parses the other's.
+	// Um cookie cada, para uma rota de uma sessão nunca ler o cookie da outra.
 	requireStaffAuth := auth.RequireAuth(userGenericAuth, userauth.AuthCookieName)
 	requireBrandAuth := auth.RequireAuth(partnerGenericAuth, partnerauth.AuthCookieName)
 	requireStaff := auth.RequireSubjectType(userauth.SubjectType)
@@ -106,18 +106,18 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	requireActivePartner := auth.RequireActivePartner(s.queries)
 
-	// Both auth systems sign with one JWT secret, so subject_type is what keeps a
-	// brand session off admin routes — README, "Two auth systems, one secret".
+	// Os dois sistemas de auth assinam com o mesmo segredo JWT; só subject_type tira
+	// a sessão de marca das rotas de admin. README, "Dois sistemas de auth, um segredo".
 	protected := func(h http.HandlerFunc) http.Handler {
 		return csrfProtect(requireAuth(requireActivePartner(h)))
 	}
 	staffOnly := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireStaffAuth(requireStaff(h))) }
-	// A brand session must get 403 here, not 401: an installed app rotates its refresh token on every 401.
+	// Uma sessão de marca recebe 403 aqui, não 401: um app instalado rotaciona o refresh token a cada 401.
 	staffOrForbidBrand := func(h http.HandlerFunc) http.Handler { return csrfProtect(requireAuth(requireStaff(h))) }
 	brandOnly := func(h http.HandlerFunc) http.Handler {
 		return csrfProtect(requireBrandAuth(requireBrand(requireActivePartner(h))))
 	}
-	// Sign-out stays reachable for a deactivated brand, or its refresh token lives on.
+	// O sign-out fica acessível para uma marca desativada, senão o refresh token dela sobrevive.
 	brandOnlyNoActiveCheck := func(h http.HandlerFunc) http.Handler {
 		return csrfProtect(requireBrandAuth(requireBrand(h)))
 	}
@@ -131,7 +131,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	s.router.HandleFunc("POST "+api+"/auth/forgot-password", userAuthHandler.ForgotPassword)
 	s.router.HandleFunc("POST "+api+"/auth/reset-password", userAuthHandler.ResetPassword)
 
-	// One endpoint per auth system; each reads only its own refresh cookie.
+	// Um endpoint por sistema de auth; cada um lê só o próprio cookie de refresh.
 	s.router.HandleFunc("POST "+api+"/auth/refresh", s.handleSessionRefresh(userGenericAuth, userauth.RefreshCookieName, userauth.AuthCookieName, nil))
 	s.router.HandleFunc("POST "+api+"/auth/brand/refresh", s.handleSessionRefresh(partnerGenericAuth, partnerauth.RefreshCookieName, partnerauth.AuthCookieName, func(ctx context.Context, subjectID string) error {
 		brandID, err := uuid.Parse(subjectID)
@@ -149,15 +149,15 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 
 	handle("GET  "+api+"/events", protected(eventHandler.ServeEvents))
 
-	// No SSE broadcast: only the submitter cares.
+	// Sem broadcast SSE: só quem enviou se importa.
 	handle("POST "+api+"/feedback", protected(feedbackHandler.CreateFeedback))
 
-	// Both subject types accept the same documents, so this is `protected`.
+	// Os dois tipos de subject aceitam os mesmos documentos, então isto é `protected`.
 	handle("POST   "+api+"/legal/acceptance", protected(legalHandler.RecordAcceptance))
 	handle("GET    "+api+"/legal/acceptance/{version}", protected(legalHandler.GetAcceptance))
 
-	// The session decides the seller. The reports are staff-only, and a brand session gets
-	// 403 (staffOrForbidBrand), never 401; client data is further gated to superusers in the service.
+	// A sessão decide o vendedor. Os relatórios são só de staff, e uma sessão de marca recebe 403
+	// (staffOrForbidBrand), nunca 401; dados de cliente ainda são restritos a superusers no serviço.
 	handle("POST   "+api+"/negotiations", brandOnly(negotiationHandler.Create))
 	handle("GET    "+api+"/reports/negotiations/summary", staffOrForbidBrand(negotiationHandler.Summary))
 	handle("GET    "+api+"/reports/negotiations/breakdown", staffOrForbidBrand(negotiationHandler.Breakdown))
@@ -167,7 +167,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("GET    "+api+"/reports/negotiations/{id}", staffOrForbidBrand(negotiationHandler.Detail))
 	handle("POST   "+api+"/reports/negotiations/{id}/anonymize", staffOrForbidBrand(negotiationHandler.Anonymize))
 
-	// A ping is not an entity change: no event, no broadcast. Usage reports are open to all staff.
+	// Um ping não é mudança de entidade: sem evento, sem broadcast. Relatórios de uso abertos a todo staff.
 	handle("POST   "+api+"/usage/ping", brandOnly(usageHandler.Ping))
 	handle("GET    "+api+"/reports/usage/summary", staffOrForbidBrand(usageHandler.Summary))
 	handle("GET    "+api+"/reports/usage/breakdown", staffOrForbidBrand(usageHandler.Breakdown))
@@ -194,18 +194,18 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("PATCH  "+api+"/partners/{id}", staffOnly(partnerHandler.UpdatePartner))
 	handle("DELETE "+api+"/partners/{id}", staffOnly(partnerHandler.DeletePartner))
 
-	// Both session types read the list (the footer shows it to every user); only staff write.
-	// The literal /footer-entries/order outranks {id} in ServeMux.
+	// Os dois tipos de sessão leem a lista (o rodapé aparece para todo usuário); só staff escreve.
+	// O literal /footer-entries/order tem precedência sobre {id} no ServeMux.
 	handle("GET    "+api+"/footer-entries", protected(footerEntryHandler.ListFooterEntries))
 	handle("POST   "+api+"/footer-entries", staffOnly(footerEntryHandler.CreateFooterEntry))
 	handle("PUT    "+api+"/footer-entries/order", staffOnly(footerEntryHandler.ReorderFooterEntries))
 	handle("PATCH  "+api+"/footer-entries/{id}", staffOnly(footerEntryHandler.UpdateFooterEntry))
 	handle("DELETE "+api+"/footer-entries/{id}", staffOnly(footerEntryHandler.DeleteFooterEntry))
 
-	// Staff-only: a brand session must never list or edit products, or anyone's codes.
+	// Só staff: uma sessão de marca nunca pode listar ou editar produtos, nem os códigos de ninguém.
 	handle("GET    "+api+"/brands", staffOnly(brandHandler.ListBrands))
 	handle("GET    "+api+"/brands/default-brs-brand", staffOnly(brandHandler.GetDefaultBrsBrandInfo))
-	// A literal segment outranks {id} in ServeMux, so these never reach GetBrandByID.
+	// Um segmento literal tem precedência sobre {id} no ServeMux, então estas nunca chegam a GetBrandByID.
 	handle("GET    "+api+"/brands/standards", staffOnly(standardHandler.ListAll))
 	handle("GET    "+api+"/brands/{id}", staffOnly(brandHandler.GetBrandByID))
 	handle("PATCH  "+api+"/brands/{id}", staffOnly(brandHandler.UpdateBrand))
@@ -224,7 +224,7 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("GET    "+api+"/partner-brands/{id}/login-analytics", staffOnly(partnerBrandsHandler.GetLoginAnalyticsBreakdown))
 	handle("POST   "+api+"/partner-brands/{id}/unlock-login", staffOnly(partnerBrandsHandler.UnlockTestCodeLogin))
 
-	// The session decides the brand, so a code only ever resolves its own watermark.
+	// A sessão decide a marca, então um código só resolve a própria marca d'água.
 	handle("GET    "+api+"/brs-brand", brandOnly(brandHandler.GetBrsBrand))
 
 	handle("PATCH  "+api+"/standards/{id}", staffOnly(standardHandler.Update))
@@ -233,11 +233,11 @@ func (s *Server) MapHandlers(ctx context.Context) error {
 	handle("PUT    "+api+"/standards/{id}/pms/{cultivarId}", staffOnly(standardHandler.SetPms))
 	handle("DELETE "+api+"/standards/{id}/pms/{cultivarId}", staffOnly(standardHandler.ClearPms))
 
-	// Brand comes from the session, so a brand only ever sees its own standards.
+	// A marca vem da sessão, então uma marca só vê os próprios padrões.
 	handle("GET    "+api+"/standards", brandOnly(standardHandler.ListForSession))
 	handle("GET    "+api+"/standards/brs", brandOnly(standardHandler.ListBrsForSession))
 
-	// Staff-only: ListUsers doubles as an email lookup on staff accounts.
+	// Só staff: ListUsers também serve de busca de e-mail em contas de staff.
 	handle("GET    "+api+"/users", staffOnly(userHandler.ListUsers))
 	handle("POST   "+api+"/users", staffOnly(userHandler.CreateUser))
 	handle("POST   "+api+"/users/{id}/invite", staffOnly(userHandler.ResendInvite))
@@ -262,7 +262,7 @@ func (s *Server) handleHealthCheck(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// Only a missing code or a deactivated seller ends a session; any other error is a failed lookup.
+// Só um código ausente ou um vendedor desativado encerra a sessão; outro erro é busca que falhou.
 func sellerActiveCheck(active bool, err error) error {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return myerrors.ErrPartnerInactive
@@ -305,8 +305,8 @@ func (s *Server) handleSessionRefresh(
 				return
 			}
 			if err := checkSubject(r.Context(), claims.SubjectID); err != nil {
-				// A failed check is not a verdict: a revoke here would sign out every device on a blip.
-				// The old token is already gone, so the new one goes back for the retry.
+				// Checagem que falhou não é veredito: revogar aqui deslogaria todo aparelho num soluço.
+				// O token antigo já foi, então o novo volta para o retry.
 				if !errors.Is(err, myerrors.ErrPartnerInactive) {
 					http.SetCookie(w, genericAuth.NewCookie(
 						refreshCookieName,
@@ -317,8 +317,8 @@ func (s *Server) handleSessionRefresh(
 					helpers.WriteError(w, http.StatusInternalServerError, err)
 					return
 				}
-				// Revoke all, not cookie.Value: rotation already replaced its row,
-				// and deactivation must end access on every device.
+				// Revoga tudo, não cookie.Value: a rotação já substituiu a linha,
+				// e a desativação deve cortar o acesso em todo aparelho.
 				_ = genericAuth.RevokeAllRefreshTokensBySubject(r.Context(), claims.SubjectID, claims.SubjectType)
 				helpers.WriteErrorCode(w, http.StatusForbidden, myerrors.ErrPartnerInactive, auth.CodePartnerInactive)
 				return

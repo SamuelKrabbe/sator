@@ -8,8 +8,7 @@ function isLanguage(value: string | null): value is Language {
   return value === "pt" || value === "en" || value === "es";
 }
 
-// Read from localStorage, not context: these are plain fetch functions called
-// outside any component.
+// Lê do localStorage, não do contexto: são funções fetch simples chamadas fora de componentes.
 function currentLang(): Language {
   if (typeof window === "undefined") return "pt";
   const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
@@ -33,8 +32,7 @@ export async function logout(): Promise<void> {
     const res = await withRefresh(() => jsonFetch(`${ENDPOINT}/logout`, "POST"));
     await parseResponse<void>(res, "Failed to logout");
   } catch (e) {
-    // A dead session is the end state logout wants, so only unexpected failures
-    // propagate.
+    // Sessão morta é o estado final que o logout quer, então só falhas inesperadas propagam.
     if (e instanceof SessionExpiredError) return;
     throw e;
   }
@@ -74,7 +72,7 @@ export async function resetPassword(token: string, password: string): Promise<vo
   await parseResponse<void>(res, "Failed to reset password");
 }
 
-// Deduplicates concurrent refresh calls into a single in-flight request
+// Junta chamadas de refresh concorrentes numa única requisição em andamento.
 let refreshPromise: Promise<boolean> | null = null;
 async function refresh(): Promise<boolean> {
   if (!refreshPromise) {
@@ -85,8 +83,8 @@ async function refresh(): Promise<boolean> {
   return refreshPromise;
 }
 
-// For callers that cannot carry a 401 of their own — EventSource, which sends
-// no header and cannot retry a handshake.
+/** Para quem não consegue tratar um 401 próprio: o EventSource, que não envia header nem repete
+    o handshake. */
 export function refreshSession(): Promise<boolean> {
   return refresh();
 }

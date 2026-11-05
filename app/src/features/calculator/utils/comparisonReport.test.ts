@@ -48,17 +48,17 @@ describe('buildComparisonReport', () => {
 
     expect(paragraphs[0]).toContain('Marandu')
     expect(paragraphs.join(' ')).toContain('Mombaça')
-    // 400 000 − 200 000 established plants per hectare.
+    // 400 000 − 200 000 plantas estabelecidas por hectare.
     expect(paragraphs.join(' ')).toContain('200000.00')
-    // The advantage is a percentage: it must not borrow the plant-count format.
+    // A vantagem é uma porcentagem: não pode usar o formato de contagem de plantas.
     expect(paragraphs.join(' ')).toContain('100.0%')
     expect(paragraphs.at(-1)).toBe(dictionaries.pt.comparison.reportConclusion)
     expect(paragraphs.join(' ')).not.toContain('{{')
   })
 
   it('adds the premium clause only when the agronomic winner also costs more per hectare', () => {
-    // a wins on stand and on cost per 1 000 plants while costing more per
-    // hectare — the only shape the clause fits.
+    // a vence no estande e no custo por 1 000 plantas e custa mais por hectare: a única
+    // forma em que a cláusula cabe.
     const dearWinner = entry('Marandu', '4', '40')
     const cheapLoser = entry('Mombaça', '4', '30', '50')
     const withPremium = buildComparisonReport(

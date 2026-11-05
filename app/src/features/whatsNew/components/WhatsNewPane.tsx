@@ -9,7 +9,7 @@ function monthAndYear(date: string, locale: string): string {
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1)
 }
 
-// The body of the account sheet's third pane; the sheet draws the header and the back button.
+/** Corpo do terceiro painel da folha de conta; a folha desenha o cabeçalho e o botão voltar. */
 export function WhatsNewPane() {
   const { t, locale } = useLanguage()
   const { entries, markSeen } = useWhatsNew()

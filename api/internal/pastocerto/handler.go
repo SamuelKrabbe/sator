@@ -26,7 +26,7 @@ type readRequest struct {
 	URL string `json:"url"`
 }
 
-// Read answers what one page says; it saves nothing, and staff confirm in the form.
+// Read responde o que uma página diz; não salva nada, e o staff confirma no formulário.
 func (h *Handler) Read(w http.ResponseWriter, r *http.Request) {
 	var req readRequest
 	if err := helpers.ParseJSON(r, &req); err != nil {
@@ -39,7 +39,7 @@ func (h *Handler) Read(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The server's write timeout suits every other route; this one waits on a browser.
+	// O write timeout do servidor serve para as outras rotas; esta espera um navegador.
 	if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(readerTimeout + 5*time.Second)); err != nil {
 		log.Printf("pasto certo read: extending the write deadline: %v", err)
 	}

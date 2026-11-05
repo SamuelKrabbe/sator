@@ -21,14 +21,14 @@ describe('findStaleSelection', () => {
         expect(findStaleSelection({ cultivarName: '', cultivarStandard: '' }, cultivars, standards, false)).toBeNull()
     })
 
-    // Staff renamed or deleted the cultivar mid-session. The name is the only handle
-    // the form keeps, so it stops resolving and the BRS basis silently flips with it.
+    // A equipe renomeou ou apagou a cultivar no meio da sessão. O nome é a única referência
+    // que o form guarda, então ele deixa de resolver e a base BRS muda em silêncio junto.
     it('reports the cultivar when its name no longer resolves', () => {
         expect(findStaleSelection({ ...held, cultivarName: 'Marandu 2' }, cultivars, standards, false)).toBe('cultivar')
     })
 
-    // Staff edited or deleted the standard. The form holds an id, so the select goes
-    // blank and any result on screen was computed against a row that is gone.
+    // A equipe editou ou apagou o padrão. O form guarda um id, então o select fica vazio
+    // e qualquer resultado na tela foi calculado sobre uma linha que não existe mais.
     it('reports the standard when its id is no longer in the list', () => {
         expect(findStaleSelection({ ...held, cultivarStandard: 's9' }, cultivars, standards, false)).toBe('standard')
     })
@@ -37,13 +37,13 @@ describe('findStaleSelection', () => {
         expect(findStaleSelection({ cultivarName: 'Gone', cultivarStandard: 's9' }, cultivars, standards, false)).toBe('cultivar')
     })
 
-    // "Other" is a synthetic option the user typed a PMS into; it is in no list.
+    // "Outro" é uma opção sintética em que o usuário digitou um PMS; não está em lista nenhuma.
     it('never reports the custom standard option', () => {
         expect(findStaleSelection({ ...held, cultivarStandard: 'other' }, cultivars, standards, false)).toBeNull()
     })
 
-    // Every guard below stops a list that has not arrived yet from reading as a
-    // deletion — that would wipe a session restored from sessionStorage on reload.
+    // Cada guarda abaixo impede que uma lista ainda não chegada pareça uma exclusão —
+    // isso apagaria uma sessão restaurada do sessionStorage no reload.
     it('stays silent while the cultivar list is still empty', () => {
         expect(findStaleSelection(held, [], standards, false)).toBeNull()
     })
@@ -56,8 +56,8 @@ describe('findStaleSelection', () => {
         expect(findStaleSelection(held, cultivars, [], false)).toBeNull()
     })
 
-    // The BRS swap is legitimate and the caller clears the standard itself; until the
-    // cultivar resolves there is no way to know which list should apply.
+    // A troca para BRS é legítima e quem chama limpa o padrão por conta própria; até a
+    // cultivar resolver, não há como saber qual lista vale.
     it('stays silent about the standard while the cultivar itself is unresolved', () => {
         expect(findStaleSelection({ cultivarName: 'Gone', cultivarStandard: 's9' }, [], standards, false)).toBeNull()
     })

@@ -19,8 +19,8 @@ export function FormField({ label, children, helpText, errorText, required, id }
                 {required && <Field.RequiredIndicator />}
             </Field.Label>
             {children}
-            {/* One description at a time: an error and a hint both wired into
-                aria-describedby makes the screen reader read the stale one first. */}
+            {/* Uma descrição por vez: erro e dica ligados ao aria-describedby fazem o leitor
+                de tela ler primeiro a velha. */}
             {invalid ? (
                 <Field.ErrorText textStyle="bodySm">{errorText}</Field.ErrorText>
             ) : (

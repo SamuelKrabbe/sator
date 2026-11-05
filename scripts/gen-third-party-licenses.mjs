@@ -1,9 +1,6 @@
 #!/usr/bin/env node
-// Regenerates docs/THIRD_PARTY_LICENSES.md from what actually ships:
-// the two frontends' production npm trees and the packages the API binary
-// compiles in. Dev tooling is excluded — it is never distributed.
-//
-// Usage: node scripts/gen-third-party-licenses.mjs
+// Gera docs/THIRD_PARTY_LICENSES.md do que é distribuído: produção dos dois frontends
+// e módulos da API; tooling de dev nunca sai. Uso: node scripts/gen-third-party-licenses.mjs
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
@@ -24,8 +21,8 @@ function readPkg(dir) {
     }
 }
 
-// Some packages declare no `license` field at all but do ship a licence file;
-// naming it from the text is more accurate than reporting UNKNOWN.
+// Alguns pacotes não declaram `license` mas trazem o arquivo de licença; nomeá-la
+// pelo texto é mais exato que reportar UNKNOWN.
 const LICENSE_SIGNATURES = [
     [/MIT License|Permission is hereby granted, free of charge/i, "MIT"],
     [/Apache License\s*\n?\s*Version 2\.0/i, "Apache-2.0"],
@@ -59,13 +56,13 @@ function licenseText(dir) {
         try {
             return readFileSync(join(dir, name), "utf8");
         } catch {
-            /* unreadable — try the next candidate */
+            /* ilegível: tenta o próximo candidato */
         }
     }
     return null;
 }
 
-// The copyright line is the part MIT and BSD actually require us to carry.
+// A linha de copyright é o que MIT e BSD de fato exigem que carreguemos.
 function copyrightOf(dir) {
     let entries;
     try {
@@ -79,15 +76,15 @@ function copyrightOf(dir) {
             const match = readFileSync(join(dir, name), "utf8").match(COPYRIGHT_LINE);
             if (match) return match[0].trim();
         } catch {
-            /* unreadable licence file — fall through to the next candidate */
+            /* arquivo de licença ilegível: segue para o próximo candidato */
         }
     }
     return null;
 }
 
 function npmProduction(appDir) {
-    // --long carries each node's real install path; nested (unhoisted) packages
-    // are not under the top-level node_modules and would otherwise be missed.
+    // --long traz o caminho real de cada nó; pacotes aninhados (não içados) ficam fora
+    // do node_modules raiz e, sem isso, escapariam.
     const raw = execFileSync(
         "npm",
         ["ls", "--omit=dev", "--all", "--json", "--long"],
@@ -113,7 +110,7 @@ function npmProduction(appDir) {
     return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// Only modules the API binary links, not the whole module graph.
+// Só os módulos que o binário da API linka, não o grafo inteiro.
 function goModules() {
     const out = execFileSync(
         "go",
@@ -132,8 +129,8 @@ function goModules() {
 
 function table(rows, withCopyright) {
     const head = withCopyright
-        ? "| Package | Version | Licence | Copyright |\n| --- | --- | --- | --- |"
-        : "| Module | Version |\n| --- | --- |";
+        ? "| Pacote | Versão | Licença | Copyright |\n| --- | --- | --- | --- |"
+        : "| Módulo | Versão |\n| --- | --- |";
     const body = rows
         .map((r) =>
             withCopyright
@@ -157,39 +154,39 @@ const app = npmProduction("app");
 const admin = npmProduction("admin");
 const api = goModules();
 
-const doc = `# Third-party software
+const doc = `# Software de terceiros
 
-Sator incorporates the open-source components listed below. Each remains under
-its own licence and its own copyright; nothing here is covered by the Sator
-licence in \`/LICENSE\`.
+O Sator incorpora os componentes de código aberto listados abaixo. Cada um segue
+sob a própria licença e o próprio copyright; nada aqui é coberto pela licença do
+Sator em \`/LICENSE\`.
 
-**This file is generated — do not edit it by hand.** Regenerate after any
-dependency change:
+**Este arquivo é gerado; não o edite à mão.** Gere de novo após qualquer mudança
+de dependência:
 
 \`\`\`sh
 node scripts/gen-third-party-licenses.mjs
 \`\`\`
 
-Only production dependencies are listed. Build and test tooling is not
-distributed and carries no attribution obligation. A dash in the copyright
-column means the package ships no licence file with a parseable copyright line;
-the licence named still governs it.
+Só dependências de produção são listadas. Ferramentas de build e teste não são
+distribuídas e não exigem atribuição. Um traço na coluna de copyright significa
+que o pacote não traz arquivo de licença com linha de copyright legível; a
+licença indicada continua valendo.
 
-Generated ${new Date().toISOString().slice(0, 10)}.
+Gerado em ${new Date().toISOString().slice(0, 10)}.
 
 ---
 
-## Customer application (\`app/\`)
+## Aplicação do cliente (\`app/\`)
 
-${summarise(app)} — ${app.length} packages.
+${summarise(app)} — ${app.length} pacotes.
 
 ${table(app, true)}
 
 ---
 
-## Staff console (\`admin/\`)
+## Console da equipe (\`admin/\`)
 
-${summarise(admin)} — ${admin.length} packages.
+${summarise(admin)} — ${admin.length} pacotes.
 
 ${table(admin, true)}
 
@@ -197,10 +194,10 @@ ${table(admin, true)}
 
 ## API (\`api/\`)
 
-Go modules linked into the server binary. Each is distributed under the licence
-in its own repository; the great majority are BSD-3-Clause, MIT or Apache-2.0.
+Módulos Go linkados no binário do servidor. Cada um é distribuído sob a licença
+do próprio repositório; a grande maioria é BSD-3-Clause, MIT ou Apache-2.0.
 
-${api.length} modules.
+${api.length} módulos.
 
 ${table(api, false)}
 `;

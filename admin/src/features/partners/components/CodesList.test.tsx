@@ -133,7 +133,7 @@ let serverCodes: PartnerBrand[] = []
 beforeEach(async () => {
     vi.clearAllMocks()
     localStorage.clear()
-    // fake-indexeddb outlives a test: the provider paints the last test's cached rows before the sync lands.
+    // O fake-indexeddb sobrevive ao teste: o provider pinta as linhas em cache do teste anterior antes da sincronização.
     await Promise.all([deleteCachedPartners(), deleteCachedBrands(), deleteCachedPartnerBrands()])
     serverPartners = []
     serverBrands = []
@@ -146,8 +146,8 @@ beforeEach(async () => {
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
 
-    // Stub matchMedia wide: the compact header layout is HeaderActionOverlay's own
-    // test, and these flows need the controls inline.
+    // matchMedia largo: o layout compacto do cabeçalho é teste do próprio HeaderActionOverlay, e
+    // estes fluxos precisam dos controles em linha.
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
         matches: true,
         media: query,
@@ -160,8 +160,7 @@ beforeEach(async () => {
     }))
 })
 
-// Navigates by href; the lookup retries because MobileNav is not mounted the
-// instant loginAs resolves.
+// Navega por href; a busca repete porque o MobileNav não está montado no instante em que loginAs resolve.
 async function loginAndGoToCodes() {
     loginMock.mockResolvedValue(authUser())
     getMeMock.mockResolvedValueOnce(null)
@@ -177,8 +176,8 @@ async function loginAndGoToCodes() {
     })
     fireEvent.click(codesLink)
 
-    // The page title lives in the app bar as text, so scope to the banner — the same
-    // word is also a nav link label.
+    // O título da página fica na app bar como texto, então restringe ao banner: a mesma palavra
+    // também é rótulo de link da navegação.
     await waitFor(() =>
         expect(within(screen.getByRole('banner')).getByText('Códigos')).toBeInTheDocument(),
     )
@@ -187,7 +186,7 @@ async function loginAndGoToCodes() {
 }
 
 
-// Card actions live behind a ⋮ menu now: open it, then pick the named item.
+// As ações do card ficam atrás de um menu ⋮: abre-o e escolhe o item pelo nome.
 async function pickCardAction(
     testUser: ReturnType<typeof userEvent.setup>,
     name: string | RegExp,
@@ -219,7 +218,7 @@ describe('CodesList', () => {
         acceptLegalTerms()
         seed()
         await loginAndGoToCodes()
-        // Scoped to the row: the filter selects carry the same names as options.
+        // Restrito à linha: os selects de filtro têm os mesmos nomes como opções.
         const row = (await screen.findByText('4321')).closest('[data-testid="code-row"]') as HTMLElement
         expect(within(row).getByText('Vetmais')).toBeInTheDocument()
         expect(within(row).getByText('Ponto Alto')).toBeInTheDocument()
@@ -236,7 +235,7 @@ describe('CodesList', () => {
         expect(codes).toEqual(['2222', '1111', '4321'])
     })
 
-    // A code has no page of its own; its access history is what a row opens.
+    // Um código não tem página própria; o histórico de acesso é o que a linha abre.
     it("opens the code's access history from its row", async () => {
         acceptLegalTerms()
         seed()
@@ -244,11 +243,11 @@ describe('CodesList', () => {
         const { testUser } = await loginAndGoToCodes()
         await testUser.click(await screen.findByText('4321'))
         const dialog = await screen.findByRole('dialog')
-        // Two codes of one seller and brand would otherwise share a title.
+        // Senão dois códigos do mesmo vendedor e marca teriam o mesmo título.
         expect(within(dialog).getByRole('heading', { name: 'Vetmais · Ponto Alto · 4321' })).toBeInTheDocument()
         await waitFor(() => expect(getPartnerBrandLoginAnalyticsMock).toHaveBeenCalledWith('c2'))
 
-        // The focus trap restores focus on a timer; leaving the dialog open lets it fire after teardown.
+        // O focus trap devolve o foco num timer; deixar o diálogo aberto o faz disparar após a desmontagem.
         await testUser.keyboard('{Escape}')
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     })
@@ -317,7 +316,7 @@ describe('CodesList', () => {
         await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     })
 
-    // A test code signs in only once staff open it, and its logins are not kept to show.
+    // Um código de teste só entra quando o staff o libera, e seus logins não são guardados para mostrar.
     it('offers a test code one sign-in instead of its access history', async () => {
         acceptLegalTerms()
         seed()

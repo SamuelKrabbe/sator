@@ -8,14 +8,16 @@ async function releaseSentinel(sentinel: WakeLockSentinel): Promise<void> {
   }
 }
 
-// Keeps the screen on while a result is being shown to a client across a table, but
-// lets go after idleMs without input so a phone left open does not burn its battery.
+/**
+ * Mantém a tela ligada enquanto um resultado é mostrado ao cliente do outro lado da mesa,
+ * mas solta após idleMs sem input para um celular esquecido aberto não gastar a bateria.
+ */
 export function useWakeLock(active: boolean, idleMs = 600_000): void {
   useEffect(() => {
     if (!active || !('wakeLock' in navigator)) return
 
-    // `cancelled` guards the request that resolves after cleanup: its sentinel would
-    // otherwise be held forever with nothing left to release it.
+    // `cancelled` protege o pedido que resolve depois do cleanup: o sentinel dele ficaria
+    // preso para sempre sem nada que o solte.
     let cancelled = false
     let requesting = false
     let sentinel: WakeLockSentinel | null = null
@@ -31,7 +33,7 @@ export function useWakeLock(active: boolean, idleMs = 600_000): void {
           return
         }
         sentinel = next
-        // The browser also ends the lock itself, e.g. when the page is hidden.
+        // O navegador também encerra o lock sozinho, por exemplo quando a página fica oculta.
         next.addEventListener('release', () => {
           if (sentinel === next) sentinel = null
         })

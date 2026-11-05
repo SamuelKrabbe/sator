@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// The app branches on this flag to decide whether to fetch BRS standards at all,
-// so losing it in a mapper would silently restore the extra round trip.
+// O app decide por esta flag se busca os padrões BRS, então perdê-la num mapper
+// traria de volta, em silêncio, a ida e volta extra.
 func TestCanSellBrsSurvivesTheLoginMapper(t *testing.T) {
 	row := sqlc.GetBrandSessionByCodeRow{ID: uuid.New(), PartnerID: uuid.New(), LogoImageID: uuid.New(), CanSellBrs: true}
 
@@ -29,8 +29,8 @@ func TestCanSellBrsSurvivesTheSessionMapper(t *testing.T) {
 	}
 }
 
-// app/ paints the session brand's logo on this plate; without it every brand
-// falls back to light and a pale wordmark stays invisible where it started.
+// app/ pinta o logo da marca da sessão nesta placa; sem ela toda marca cai
+// em light e um wordmark claro continua invisível.
 func TestAuthBrandCarriesTheLogoPlate(t *testing.T) {
 	byCode := FromBrandSessionByCodeRow(
 		sqlc.GetBrandSessionByCodeRow{ID: uuid.New(), LogoPlate: "dark"},
@@ -51,8 +51,8 @@ func TestAuthBrandCarriesTheLogoPlate(t *testing.T) {
 	}
 }
 
-// The reseller's session reads the brand through the code, so the product id has to
-// survive both rows or app/ cannot tell which brand it sells.
+// A sessão do revendedor lê a marca pelo código, então o id do produto precisa sobreviver
+// às duas linhas, ou app/ não sabe que marca vende.
 func TestBrandIDSurvivesBothMappers(t *testing.T) {
 	brandID := uuid.New()
 	if got := FromBrandSessionByCodeRow(sqlc.GetBrandSessionByCodeRow{BrandID: brandID}).BrandID; got != brandID {

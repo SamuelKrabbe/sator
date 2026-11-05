@@ -23,7 +23,7 @@ func IsForeignKeyViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23503"
 }
 
-// Which constraint failed, so one write can tell a taken code from a duplicate pair.
+// ConstraintName diz qual constraint falhou, para uma escrita separar código ocupado de par duplicado.
 func ConstraintName(err error) string {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
@@ -32,7 +32,7 @@ func ConstraintName(err error) string {
 	return ""
 }
 
-// pgxTransactor defines the capability to start a pgx transaction
+// PGXTransactor é a capacidade de abrir uma transação pgx.
 type PGXTransactor interface {
 	Begin(ctx context.Context) (pgx.Tx, error)
 }

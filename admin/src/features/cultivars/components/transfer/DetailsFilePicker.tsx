@@ -8,7 +8,7 @@ interface Props {
   onError: (reason: "tooLarge" | "unreadable") => void;
 }
 
-// A menu item cannot hold a file input, so the menu clicks this hidden one.
+/** Um item de menu não comporta input de arquivo, então o menu clica neste, oculto. */
 export function DetailsFilePicker({ inputRef, label, onText, onError }: Props) {
   return (
     <input
@@ -20,7 +20,7 @@ export function DetailsFilePicker({ inputRef, label, onText, onError }: Props) {
       onChange={async (e) => {
         const input = e.currentTarget;
         const file = input.files?.[0];
-        // Cleared so picking the same file again still fires a change.
+        // Limpo para escolher o mesmo arquivo de novo ainda disparar change.
         input.value = "";
         if (!file) return;
         if (file.size > DETAILS_FILE_MAX_BYTES) return onError("tooLarge");

@@ -3,15 +3,17 @@ import { MdBadge, MdInfoOutline } from 'react-icons/md';
 import { ToggleTip } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 
-// Shared by both report dialogs: they ask for the same two fields under the
-// same promise, and the comparison one had already drifted out of this shape.
+/**
+ * Compartilhado pelos dois diálogos de relatório: pedem os mesmos dois campos com a
+ * mesma promessa, e o de comparação já tinha se desviado deste formato.
+ */
 export function ClientDataHeader() {
     const { t } = useLanguage();
 
     return (
         <Dialog.Header display="flex" alignItems="center" gap={2}>
-            {/* One box size for both icons and one textStyle for the title: each of
-                the three used to size itself off a different font-size. */}
+            {/* Um tamanho de caixa para os dois ícones e um textStyle para o título: cada
+                um dos três se dimensionava por um font-size diferente. */}
             <Icon as={MdBadge} boxSize={5} color="muted" flexShrink={0} />
             <Text textStyle="cardTitle" color="text">
                 {t('calculator.clientDataTitle')}

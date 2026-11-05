@@ -3,8 +3,8 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useSheetDragDismiss } from './useSheetDragDismiss';
 
-// The sheet is portalled, so its element exists a commit after the hook runs —
-// these cover what that timing broke.
+// O sheet é portalizado, então o elemento existe um commit depois de o hook rodar;
+// estes testes cobrem o que esse timing quebrou.
 
 function setup() {
     const scrollRef = createRef<HTMLElement>() as { current: HTMLElement | null };
@@ -30,7 +30,7 @@ describe('useSheetDragDismiss', () => {
     it('claims a downward touch on a sheet element attached after the first render', () => {
         const { view } = setup();
 
-        // Exactly what Ark does: the node shows up on a later commit.
+        // Exatamente o que o Ark faz: o nó aparece num commit posterior.
         const sheet = document.createElement('div');
         document.body.appendChild(sheet);
         act(() => view.result.current.sheetRef(sheet));
@@ -38,7 +38,7 @@ describe('useSheetDragDismiss', () => {
         touch(sheet, 'touchstart', 500);
         const moved = touch(sheet, 'touchmove', 540);
 
-        // Unclaimed, the browser scrolls or pulls to refresh instead.
+        // Sem reivindicar, o navegador rola ou faz pull to refresh.
         expect(moved.defaultPrevented).toBe(true);
     });
 
@@ -76,8 +76,8 @@ describe('useSheetDragDismiss', () => {
         });
 
         expect(onDismiss).toHaveBeenCalled();
-        // Zeroing here snapped the sheet back to full height for a frame
-        // before the close animation played.
+        // Zerar aqui fazia o sheet voltar à altura total por um frame antes da animação de
+        // fechar.
         expect(view.result.current.dragY).toBe(300);
         expect(view.result.current.isDragging).toBe(false);
     });
@@ -113,8 +113,8 @@ describe('useSheetDragDismiss', () => {
         });
         expect(view.result.current.dragY).toBe(100);
 
-        // Ark composes a new ref every render, so reacting to the detach reset the offset
-        // on every pointermove and the sheet never moved.
+        // O Ark compõe um ref novo a cada render; reagir ao detach zerava o offset a cada
+        // pointermove e o sheet nunca se movia.
         act(() => {
             view.result.current.sheetRef(null);
             view.result.current.sheetRef(sheet);
@@ -123,7 +123,7 @@ describe('useSheetDragDismiss', () => {
     });
 });
 
-// jsdom has no PointerEvent, and the hook only reads these fields.
+// O jsdom não tem PointerEvent, e o hook só lê estes campos.
 function pointer(target: HTMLElement, clientY: number) {
     Object.defineProperty(target, 'getBoundingClientRect', {
         configurable: true,

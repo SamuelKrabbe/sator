@@ -15,8 +15,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useLanguage()
   const destination = NAV_ITEMS.find((item) => item.path === pathname)
 
-  // Child effects run first, so a toast a page raises while consuming a navigation already
-  // carries the new path and survives.
+  // Effects dos filhos rodam antes, então um toast que uma página dispara ao consumir uma
+  // navegação já leva o path novo e sobrevive.
   useEffect(() => dismissUndoToastOutside(pathname), [pathname])
 
   return (
@@ -29,17 +29,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Flex
           direction="column"
           flex="1"
-          // Without minW a wide table or a long unbroken string pushes this
-          // flex item past the viewport instead of scrolling inside it.
+          // Sem minW, uma tabela larga ou uma string longa sem quebra empurra este item flex
+          // para fora da viewport em vez de rolar dentro dele.
           minW={0}
-          // The bar variant's clearance lives on Footer so its background reaches the bar;
-          // rail and drawer keep their spacing here.
+          // O espaço da variante barra fica no Footer para o fundo dele alcançar a barra;
+          // rail e drawer mantêm o espaçamento aqui.
           pb={variant === 'bar' ? undefined : 7}
         >
-          {/* Page content otherwise ends flush against the footer's top
-              border, which then reads as a hairline under the last card. */}
+          {/* Senão o conteúdo termina colado na borda de cima do rodapé, que vira um
+            hairline sob o último card. */}
           <Box as="main" flex="1" pb={{ base: 6, md: 8 }}>
-            {/* The header shows the brand and the nav shows the place; the outline still needs a top. */}
+            {/* O cabeçalho mostra a marca e a navegação mostra o lugar; o outline ainda precisa de um topo. */}
             {destination && <Heading as="h1" srOnly>{t(destination.labelKey)}</Heading>}
             {children}
           </Box>

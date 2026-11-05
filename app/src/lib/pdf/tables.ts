@@ -6,17 +6,17 @@ import { formatValue } from '@/utils/formatting';
 import type { DictKey, Language } from '@/i18n';
 import type { FormState } from '@/features/calculator';
 
-// What every table of a report shares. Margins reserve the footer, so a table that
-// breaks onto another page cannot run into it.
+// O que toda tabela de relatório divide. As margens reservam o rodapé, para uma tabela
+// que quebra de página não invadi-lo.
 export function tableBase(layout: PdfLayoutSpec): Pick<UserOptions, 'theme' | 'rowPageBreak' | 'showHead' | 'margin' | 'alternateRowStyles' | 'styles'> {
   return {
     theme: 'plain',
-    // A row split across pages leaves its label on one page and its value on the other.
+    // Uma linha dividida entre páginas deixa o rótulo numa e o valor na outra.
     rowPageBreak: 'avoid',
     showHead: 'everyPage',
     margin: { left: layout.table.margin, right: layout.table.margin, top: layout.pageTopY, bottom: layout.bottomReserve },
     ...(layout.table.zebra ? { alternateRowStyles: { fillColor: PDF_COLORS.neutral } } : {}),
-    // A hairline under each row rather than a fill: quieter on a small screen.
+    // Um hairline sob cada linha em vez de preenchimento: mais quieto numa tela pequena.
     ...(layout.table.dividers ? { styles: { lineWidth: { bottom: 0.2 }, lineColor: PDF_COLORS.neutralMedium } } : {}),
   }
 }
@@ -43,9 +43,8 @@ function rowHeight(doc: jsPDF, row: RowShape, widths: number[]): number {
   return lines * row.fontSize * doc.getLineHeightFactor() * MM_PER_PT + pad.top + pad.bottom;
 }
 
-// How much page a table must have below its title before it may start there: the head
-// and the first row. autoTable carries the rest over, so asking for the whole table
-// only leaves the page blank. Widths are the final column widths, padding included.
+// Quanto de página a tabela precisa abaixo do título para começar ali: cabeçalho e primeira
+// linha. O autoTable leva o resto; larguras são as finais das colunas, com padding.
 export function tableStartNeed(
   doc: jsPDF,
   widths: number[],
@@ -60,7 +59,7 @@ export function tableStartNeed(
   return need;
 }
 
-// A reverse calculation's input: kg/ha below it is derived, so the report states what it was derived from.
+// A entrada de um cálculo reverso: o kg/ha abaixo é derivado, então o relatório diz de onde.
 export function targetRow(
   form: Pick<FormState, 'plantTarget' | 'plantationMethod'>,
   t: (key: DictKey, params?: Record<string, string | number>) => string,

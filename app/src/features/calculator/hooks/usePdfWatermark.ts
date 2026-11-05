@@ -14,8 +14,10 @@ export interface ResolvedWatermark {
     footerItems: FooterItem[];
 }
 
-// One message per failure mode: the generic copy names only one of the three ways
-// BRS resolution can fail.
+/**
+ * Uma mensagem por modo de falha: o texto genérico cita só uma das três formas de a
+ * resolução BRS falhar.
+ */
 export function brsErrorMessageKey(
     error: BrsError
 ): 'calculator.brsUnavailable' | 'calculator.brsLogoUnavailable' | 'common.sessionExpiredToast' {
@@ -24,8 +26,10 @@ export function brsErrorMessageKey(
     return 'calculator.brsUnavailable';
 }
 
-// Resolves a report's watermark logos. Shared by every report surface — these are
-// compliance rules, not per-screen choices.
+/**
+ * Resolve os logos da marca d'água de um relatório. Compartilhado por toda superfície
+ * de relatório: são regras de compliance, não escolhas de cada tela.
+ */
 export function usePdfWatermark(isBrs: boolean) {
     const { brand, partner } = useAuth();
 
@@ -34,8 +38,8 @@ export function usePdfWatermark(isBrs: boolean) {
     const [brsError, setBrsError] = useState<BrsError>(null);
     const [isBrsLoading, setIsBrsLoading] = useState(isBrs);
 
-    // Resolved before Generate is clicked, so the disabled state and warning are right
-    // from the moment a BRS cultivar is selected.
+    // Resolvido antes do clique em Generate, para o estado desabilitado e o aviso estarem
+    // certos desde que um cultivar BRS é selecionado.
     useEffect(() => {
         if (!isBrs) {
             setBrsBrand(null);
@@ -53,8 +57,8 @@ export function usePdfWatermark(isBrs: boolean) {
 
         (async () => {
             try {
-                // resolveBrsBrand returns the session brand itself when it holds the
-                // licence, so a licensed brand can answer this without the server.
+                // resolveBrsBrand devolve a própria marca da sessão quando ela tem a licença, então
+                // uma marca licenciada responde sem o servidor.
                 const resolvedBrand = brand?.can_sell_brs
                     ? {
                         id: brand.id,
@@ -85,8 +89,8 @@ export function usePdfWatermark(isBrs: boolean) {
                     return;
                 }
 
-                // partnerLogoUrl is filled in at generate time from the
-                // session's own partner; only the brand logo is resolved here.
+                // partnerLogoUrl é preenchido na geração a partir do parceiro da sessão; aqui só se
+                // resolve o logo da marca.
                 setBrsWatermarkData({
                     partnerLogoUrl: '',
                     partnerBrandLogoUrl,
@@ -113,19 +117,19 @@ export function usePdfWatermark(isBrs: boolean) {
 
     const brsUnavailable = isBrs && !isBrsLoading && !brsWatermarkData;
 
-    // resolveWatermark returns null only when callers should already have refused,
-    // which is what makes the assertion below safe.
+    // resolveWatermark só devolve null quando quem chama já deveria ter recusado, e é
+    // isso que torna segura a asserção abaixo.
     const resolveForGeneration = async (): Promise<ResolvedWatermark> => {
         const { resolveWatermark, BUNDLED_WATERMARK_FALLBACKS, BUNDLED_FALLBACK_LOGO } = await import("@/lib/pdf");
 
-        // The issuing partner is the logged-in user's own on every
-        // report, BRS or not — only the brand mark differs.
+        // O parceiro emissor é o do próprio usuário logado em todo relatório, BRS ou não;
+        // só a marca muda.
         let partnerLogoUrl = '';
         let partnerWebsiteUrl: string | undefined;
         if (brand?.partner_id) {
             try {
-                // The session's partner is cached for offline use; a request here
-                // would fail offline and send the report to the bundled logo.
+                // O parceiro da sessão fica em cache para uso offline; uma requisição aqui falharia
+                // offline e mandaria o relatório para o logo embutido.
                 const partnerData = partner?.id === brand.partner_id
                     ? partner
                     : await getPartnerByID(brand.partner_id);
@@ -159,8 +163,8 @@ export function usePdfWatermark(isBrs: boolean) {
             footerItems,
             watermarkData: resolveWatermark(isBrs, sessionWatermark, brsWatermarkData)!,
             watermarkFallbacks: isBrs
-                // No fallback for the licensed logo: an approximate brand mark on a BRS report is
-                // the compliance failure this exists to prevent, so generation aborts.
+                // Sem fallback para o logo licenciado: uma marca aproximada num relatório BRS é a
+                // falha de compliance que isto evita, então a geração aborta.
                 ? { partnerLogo: BUNDLED_FALLBACK_LOGO, partnerBrandLogo: null }
                 : BUNDLED_WATERMARK_FALLBACKS,
         };

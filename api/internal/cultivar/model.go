@@ -26,7 +26,7 @@ type CultivarDetailsModel struct {
 	ID         uuid.UUID
 	CultivarID uuid.UUID
 	Uses       []string
-	// growth_cycle and sowing_depth_cm are the only fields kept from the old model.
+	// growth_cycle e sowing_depth_cm são os únicos campos mantidos do modelo antigo.
 	GrowthCycle           *string
 	Propagation           *string
 	FertilityRequirement  *int16
@@ -52,7 +52,8 @@ type CultivarDetailsModel struct {
 	UpdatedAt             time.Time
 }
 
-// Stored as one jsonb array in precedence order; CheckedOn is a validated YYYY-MM-DD.
+// DetailsSource é gravada num único array jsonb em ordem de precedência; CheckedOn é um
+// YYYY-MM-DD validado.
 type DetailsSource struct {
 	Type      string  `json:"type"`
 	Title     *string `json:"title,omitempty"`

@@ -1,8 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
--- The footer's credits. A partner credit stores only partner_id and reads the rest live
--- from the partner; an own credit stores its own name, logo and plate. Nothing is seeded:
--- a migration cannot upload a logo, and an empty table means the bundled defaults.
+-- Os créditos do rodapé. Crédito de parceiro guarda só partner_id e lê o resto do parceiro ao vivo;
+-- crédito próprio guarda nome, logo e placa. Sem seed: migration não sobe logo, e tabela vazia usa os padrões embutidos.
 CREATE TABLE credits (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     position INTEGER NOT NULL,
@@ -17,7 +16,7 @@ CREATE TABLE credits (
     CONSTRAINT credits_logo_image_id_fkey FOREIGN KEY (logo_image_id) REFERENCES images(id),
     CONSTRAINT credits_logo_plate_check CHECK (logo_plate IN ('light', 'dark')),
     CONSTRAINT credits_partner_id_key UNIQUE (partner_id),
-    -- Deferred so a reorder can rewrite every position inside one transaction.
+    -- Deferido para um reorder reescrever todas as posições numa só transação.
     CONSTRAINT credits_position_key UNIQUE (position) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT credits_shape_check CHECK (
         (partner_id IS NOT NULL

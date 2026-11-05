@@ -6,30 +6,30 @@ import { computeRawResults } from './spvCalculations'
 
 export interface TraceStep {
   labelKey: DictKey
-  /** One plain sentence: what this step means in the field, not what it multiplies. */
+  /** Uma frase simples: o que este passo significa no campo, não o que ele multiplica. */
   helpKey: DictKey
-  /** The formula with this entry's own numbers already substituted. */
+  /** A fórmula com os números desta entrada já substituídos. */
   expression: string
   value: string
 }
 
 export interface EntryTrace {
   entryId: string
-  /** What the user typed, restated so the derivation can be checked against it. */
+  /** O que o usuário digitou, repetido para conferir a derivação contra isso. */
   inputs: { labelKey: DictKey; value: string }[]
   steps: TraceStep[]
 }
 
-// A client re-doing the arithmetic on paper needs the operands, not a rounded
-// display value — three decimals is where a hand check still matches.
+// Um cliente refazendo a conta no papel precisa dos operandos, não de um valor arredondado
+// para exibição; três casas é onde a conferência à mão ainda bate.
 const num = (value: number, locale: string, max = 3) =>
   Number.isFinite(value) ? toLocaleFormat(value, locale, 0, max) : '-'
 
-// Money never trims to "1" beside a "0,96" in the same column.
+// Dinheiro nunca encurta para "1" ao lado de um "0,96" na mesma coluna.
 const money = (value: number, locale: string) =>
   Number.isFinite(value) ? toLocaleFormat(value, locale, 2, 2) : '-'
 
-// Same reason, one decimal: the indicator card formats this ratio identically.
+// Mesmo motivo, uma casa: o card de indicador formata esta razão do mesmo jeito.
 const ratio = (value: number, locale: string) =>
   Number.isFinite(value) ? toLocaleFormat(value, locale, 1, 1) : '-'
 
@@ -56,8 +56,8 @@ export function buildCalculationTrace(entry: ComparisonEntry, locale: string, la
     { labelKey: 'calculator.viabilityLabel', value: `${num(viability * 100, locale, 2)} %` },
     { labelKey: 'calculator.germinationLabel', value: `${num(germination * 100, locale, 2)} %` },
     { labelKey: 'calculator.weightPerHectareLabel', value: `${num(weightPerHectare, locale)} kg/ha` },
-    // Not calculator.pricePerKgLabel: that key wants a currency symbol param the
-    // trace has no reason to thread through.
+    // Não calculator.pricePerKgLabel: essa chave quer um parâmetro de símbolo de moeda que o
+    // trace não tem por que repassar.
     { labelKey: 'trace.pricePerKg', value: money(pricePerKg, locale) },
   ]
   if (isInline) {
@@ -115,8 +115,8 @@ export function buildCalculationTrace(entry: ComparisonEntry, locale: string, la
     {
       labelKey: 'trace.plantsPerHectare',
       helpKey: 'trace.plantsPerHectareHelp',
-      // Four decimals: ×10.000 only moves the comma, so the line reproduces the total. At
-      // one, a client checking on paper reads 24 × 10.000 and gets 240.000.
+      // Quatro casas: ×10.000 só move a vírgula, então a linha reproduz o total. Com uma, o
+      // cliente conferindo no papel lê 24 × 10.000 e chega a 240.000.
       expression: `${num(raw.establishedPlantsPerM2, locale, 4)} × ${num(10000, locale, 0)}`,
       value: num(plantsPerHectare, locale, 0),
     },
@@ -129,8 +129,7 @@ export function buildCalculationTrace(entry: ComparisonEntry, locale: string, la
     {
       labelKey: 'trace.costPerThousandPlants',
       helpKey: 'trace.costPerThousandPlantsHelp',
-      // "Divide by the plants, then times a thousand" checks out in a client's
-      // head; a ÷ (b ÷ c) does not.
+      // "Divide pelas plantas, depois vezes mil" fecha de cabeça para o cliente; a ÷ (b ÷ c) não.
       expression: `(${money(raw.investmentPerHectare, locale)} ÷ ${num(plantsPerHectare, locale, 0)}) × ${num(1000, locale, 0)}`,
       value: money(raw.investmentPerHectare / (plantsPerHectare / 1000), locale),
     },

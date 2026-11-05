@@ -5,7 +5,7 @@ import { density } from "@/theme/density";
 export interface EmptyStateProps {
     icon: IconType;
     title: string;
-    /** What to do next — never what went wrong. */
+    /** O que fazer em seguida, nunca o que deu errado. */
     description?: string;
     action?: { label: string; onClick: () => void };
 }

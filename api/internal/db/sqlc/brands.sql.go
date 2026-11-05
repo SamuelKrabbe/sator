@@ -77,8 +77,8 @@ WHERE b.id = $1 AND pb.brand_id = b.id AND pb.partner_id = b.partner_id
 RETURNING pb.id
 `
 
-// The owner's own codes go with its brand; another partner's code makes the
-// following DeleteBrand fail on partner_brands_brand_id_fkey.
+// Os códigos do próprio dono vão junto com a marca; um código de outro parceiro
+// faz o DeleteBrand seguinte falhar em partner_brands_brand_id_fkey.
 func (q *Queries) DeleteOwnerCodesForBrand(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, deleteOwnerCodesForBrand, id)
 	if err != nil {

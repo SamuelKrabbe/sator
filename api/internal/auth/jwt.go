@@ -7,8 +7,8 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// The audience is the Origin that asked for the session: admin. and www. are one
-// site, so a browser sends both apps' cookies, and this is what tells them apart.
+// GenerateAccessToken usa como audiência a Origin que pediu a sessão: admin. e www. são um
+// site só, o navegador manda os cookies dos dois apps, e é isso que os separa.
 func (s *AuthService) GenerateAccessToken(subj Subject, audience string) (string, error) {
 	claims := Claims{
 		SubjectID:   subj.ID,

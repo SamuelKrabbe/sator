@@ -7,7 +7,7 @@ export function CrashFallback() {
     return <ErrorState message={t("common.tryAgain")} onRetry={() => window.location.reload()} />;
 }
 
-// Without it, one render error unmounts the whole root and leaves only the page colour.
+/** Sem ele, um erro de render desmonta a raiz inteira e sobra só a cor da página. */
 export class AppErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
     state = { failed: false };
 

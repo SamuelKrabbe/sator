@@ -1,7 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
--- One row per delivered PDF. The seller is snapshotted by name so a code or brand deleted
--- later still reports under its old name; the FKs only keep the filters working while it exists.
+-- Uma linha por PDF entregue. O vendedor é gravado por nome para um código ou marca apagado
+-- depois ainda aparecer com o nome antigo; as FKs só mantêm os filtros enquanto ele existe.
 CREATE TABLE negotiations (
     id UUID PRIMARY KEY,
     partner_brand_id UUID REFERENCES partner_brands(id) ON DELETE SET NULL,
@@ -15,7 +15,7 @@ CREATE TABLE negotiations (
     currency TEXT NOT NULL CHECK (currency IN ('BRL', 'USD')),
     client_name TEXT NOT NULL DEFAULT '',
     farm_name TEXT NOT NULL DEFAULT '',
-    -- Derived from the request IP at receipt; the IP itself is never stored.
+    -- Derivado do IP da requisição no recebimento; o IP em si nunca é gravado.
     seller_city TEXT NOT NULL DEFAULT '',
     seller_state TEXT NOT NULL DEFAULT '',
     seller_country TEXT NOT NULL DEFAULT '',
@@ -46,8 +46,8 @@ CREATE INDEX idx_negotiations_brand_id ON negotiations(brand_id);
 CREATE INDEX idx_negotiations_partner_brand_id ON negotiations(partner_brand_id);
 CREATE INDEX idx_negotiations_seller_state ON negotiations(seller_state);
 
--- Five years from receipt is the retention the privacy policy states for client data; the
--- LGPD's necessity principle stops us keeping a client's name and farm longer.
+-- Cinco anos a partir do recebimento é a retenção que a política de privacidade declara para
+-- dados de cliente; a necessidade da LGPD impede guardar nome e fazenda por mais tempo.
 CREATE OR REPLACE FUNCTION prune_negotiations()
 RETURNS trigger AS $$
 BEGIN
@@ -57,7 +57,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Statement-level, like the login analytics prune: a batch backfill deletes once, not per row.
+-- Por instrução, como o prune de login analytics: um backfill em lote apaga uma vez, não por linha.
 CREATE TRIGGER trigger_prune_negotiations
 AFTER INSERT ON negotiations
 FOR EACH STATEMENT

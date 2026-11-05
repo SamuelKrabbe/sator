@@ -4,8 +4,8 @@ import { recordLegalAcceptance } from "../api/legal";
 
 const SYNCED_KEY = "legalAcceptanceSynced";
 
-// The gate runs before sign-in, with no session to attach the proof to, so this posts
-// it once one exists. The endpoint is idempotent on (subject, version).
+/** O gate roda antes do login, sem sessão para receber a prova, então isto a envia quando houver
+    uma. O endpoint é idempotente em (subject, version). */
 export function useLegalAcceptanceSync(isAuthenticated: boolean) {
     useEffect(() => {
         if (!isAuthenticated) return;
@@ -14,7 +14,7 @@ export function useLegalAcceptanceSync(isAuthenticated: boolean) {
         try {
             synced = localStorage.getItem(SYNCED_KEY);
         } catch {
-            // localStorage unavailable — POST every session rather than never.
+            // localStorage indisponível: envia a cada sessão em vez de nunca.
         }
         if (synced === LEGAL_VERSION) return;
 
@@ -25,12 +25,12 @@ export function useLegalAcceptanceSync(isAuthenticated: boolean) {
                 try {
                     localStorage.setItem(SYNCED_KEY, LEGAL_VERSION);
                 } catch {
-                    // Failing to remember only costs a redundant POST next time.
+                    // Não conseguir lembrar só custa um POST redundante da próxima vez.
                 }
             })
             .catch((err) => {
-                // Acceptance is already recorded locally and the gate stays
-                // satisfied; the next mount retries.
+                // O aceite já está registrado localmente e o gate continua
+                // satisfeito; a próxima montagem tenta de novo.
                 console.warn("[legal] acceptance sync failed:", err);
             });
 

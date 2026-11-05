@@ -17,7 +17,7 @@ const getUsageRawCutoff = `-- name: GetUsageRawCutoff :one
 SELECT ((NOW() AT TIME ZONE 'America/Sao_Paulo')::date - INTERVAL '6 months')::date AS cutoff
 `
 
-// Where the raw window starts: six months back from today in Brasília, as the prune trigger counts it.
+// Início da janela bruta: seis meses antes de hoje em Brasília, como o trigger de poda conta.
 func (q *Queries) GetUsageRawCutoff(ctx context.Context) (pgtype.Date, error) {
 	row := q.db.QueryRow(ctx, getUsageRawCutoff)
 	var cutoff pgtype.Date
@@ -74,9 +74,9 @@ type ListInactiveUsageCodesRow struct {
 	Code        string    `json:"code"`
 }
 
-// Active sellers only, as the refresh guard judges them (the seller's partner, not the brand's
-// owner). A code counts as used when either store has it in the range; the state filter is
-// ignored because "no usage in that state" is not what the report asks.
+// Só vendedores ativos, como a guarda do refresh julga (o parceiro vendedor, não o dono da marca).
+// Um código conta como usado se algum store o tem no intervalo; o filtro de estado é ignorado
+// porque "sem uso naquele estado" não é a pergunta do relatório.
 func (q *Queries) ListInactiveUsageCodes(ctx context.Context, arg ListInactiveUsageCodesParams) ([]ListInactiveUsageCodesRow, error) {
 	rows, err := q.db.Query(ctx, listInactiveUsageCodes,
 		arg.ToDate,
@@ -282,14 +282,13 @@ type ListUsageAggregatesRow struct {
 	TotalRows   int64       `json:"total_rows"`
 }
 
-// One query for totals (dimension and granularity 'none'), the series (granularity day or
-// month) and the breakdown. `units` puts both stores on one shape: raw rows are one per code,
-// device and day, rollup rows carry their days already counted, so days_of_use adds the
-// distinct raw code-days to the rollup days (the two ranges never share a day). The rollup
-// branches are mutually exclusive: codes totals; per-city rows for the city dimension; and
-// per-state days (MAX, not SUM, over the city rows, whichever brand each stamped) for the state
-// dimension or a state filter.
-// The raw range is in days, the rollup range in whole months. Test codes are left out of every branch.
+// Uma query para totais (dimensão e granularidade 'none'), série (dia ou mês) e detalhamento.
+// `units` dá a mesma forma aos dois stores: linha bruta = código, aparelho e dia; linha de rollup
+// já traz os dias contados. days_of_use soma os código-dias brutos distintos aos dias do rollup
+// (os intervalos nunca dividem um dia). Ramos do rollup são exclusivos: totais por código; linhas
+// por cidade na dimensão cidade; dias por estado (MAX, não SUM, sobre as linhas de cidade, seja
+// qual for a marca carimbada) na dimensão estado ou com filtro de estado.
+// O intervalo bruto é em dias, o do rollup em meses inteiros. Códigos de teste ficam fora de todos os ramos.
 func (q *Queries) ListUsageAggregates(ctx context.Context, arg ListUsageAggregatesParams) ([]ListUsageAggregatesRow, error) {
 	rows, err := q.db.Query(ctx, listUsageAggregates,
 		arg.Dimension,
@@ -351,8 +350,8 @@ type ListUsageLastSeenByCodeRow struct {
 	LastSeen       time.Time `json:"last_seen"`
 }
 
-// The latest use of each code that has any, from either store. Apart from the inactive list
-// because a LEFT JOIN onto it would make sqlc type the timestamp as never null.
+// Último uso de cada código, em qualquer store. Fica fora da lista de inativos porque um
+// LEFT JOIN nela faria o sqlc tipar o timestamp como nunca nulo.
 func (q *Queries) ListUsageLastSeenByCode(ctx context.Context) ([]ListUsageLastSeenByCodeRow, error) {
 	rows, err := q.db.Query(ctx, listUsageLastSeenByCode)
 	if err != nil {
@@ -400,10 +399,10 @@ type UpsertUsageDayParams struct {
 	PartnerBrandID uuid.UUID `json:"partner_brand_id"`
 }
 
-// The day is the server's Brasília date, taken here so the trigger and the ping agree on it.
-// A ping from the same device later the same day only moves last_seen_at. Zero rows means the
-// code no longer exists. FOR KEY SHARE makes the ping wait out a rename in flight, then read
-// the new code text, or it would commit the old one after the rename's trigger had run.
+// O dia é a data de Brasília do servidor, tirada aqui para trigger e ping concordarem.
+// Outro ping do mesmo aparelho no mesmo dia só move last_seen_at; zero linhas = código não existe mais.
+// FOR KEY SHARE espera um rename em andamento e lê o código novo; sem ele, o ping gravaria
+// o código antigo depois que o trigger do rename já rodou.
 func (q *Queries) UpsertUsageDay(ctx context.Context, arg UpsertUsageDayParams) (int64, error) {
 	result, err := q.db.Exec(ctx, upsertUsageDay,
 		arg.DeviceID,

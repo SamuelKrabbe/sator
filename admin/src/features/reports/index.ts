@@ -1,4 +1,4 @@
-// The two pages are lazy routes imported by path in App.tsx; exporting them here would emit no chunk.
+// As duas páginas são rotas lazy importadas por caminho no App.tsx; exportá-las aqui não geraria chunk.
 export * from "./api";
 export * from "./types/report";
 export * from "./types/usage";

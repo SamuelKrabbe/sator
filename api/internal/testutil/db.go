@@ -1,5 +1,5 @@
-// Package testutil is the integration harness: real Postgres, migrations, per-test
-// truncation. It skips config.LoadConfig, which fails on an unset JWT_SECRET.
+// Package testutil é o harness de integração: Postgres real, migrations, truncate por
+// teste. Não chama config.LoadConfig, que falha com JWT_SECRET vazio.
 package testutil
 
 import (
@@ -19,15 +19,15 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
-// MigrationsDir resolves internal/db/migrations relative to this file, so
-// it's correct regardless of which package's directory `go test` runs in.
+// MigrationsDir resolve internal/db/migrations relativo a este arquivo, então funciona
+// em qualquer diretório de pacote onde o `go test` rode.
 func MigrationsDir() string {
 	_, file, _, _ := runtime.Caller(0)
 	return filepath.Join(filepath.Dir(file), "..", "db", "migrations")
 }
 
-// go test runs each package in its own directory, so the module root's .env has to
-// be found by walking up to go.mod.
+// go test roda cada pacote no próprio diretório, então o .env da raiz do módulo precisa
+// ser achado subindo até o go.mod.
 func loadRepoEnv() {
 	dir, err := os.Getwd()
 	if err != nil {
@@ -53,8 +53,8 @@ func getenvOr(key, fallback string) string {
 	return fallback
 }
 
-// TEST_DATABASE_URL wins; otherwise the POSTGRES_* variables with "_test" appended,
-// so this can never touch the dev database.
+// TEST_DATABASE_URL tem prioridade; senão, as variáveis POSTGRES_* com "_test" no fim,
+// para nunca tocar o banco de dev.
 func testDSN() string {
 	if v := os.Getenv("TEST_DATABASE_URL"); v != "" {
 		return v
@@ -83,8 +83,8 @@ func testDSN() string {
 	return u.String()
 }
 
-// tablesToTruncate lists every table with row data, in no particular order
-// — CASCADE handles FK dependencies regardless of order.
+// tablesToTruncate lista toda tabela com dados, sem ordem — o CASCADE resolve as
+// dependências de FK.
 var tablesToTruncate = []string{
 	"negotiations",
 	"usage_days",
@@ -104,8 +104,8 @@ var tablesToTruncate = []string{
 	"users",
 }
 
-// Skips rather than fails when Postgres is unreachable, so plain go test ./... stays
-// green without a database.
+// Setup pula em vez de falhar quando o Postgres não responde, para go test ./... continuar
+// verde sem banco.
 func Setup(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	dsn := testDSN()
@@ -152,8 +152,8 @@ func truncateAll(t *testing.T, pool *pgxpool.Pool) {
 	}
 }
 
-// A throwaway database migrated to one version, for tests of a migration's data
-// transform: Setup always migrates the shared test database to the latest.
+// SetupScratchAt cria um banco descartável migrado até uma versão, para testar a transformação
+// de dados de uma migration: Setup sempre migra o banco compartilhado até a última.
 func SetupScratchAt(t *testing.T, version int64) *sql.DB {
 	t.Helper()
 	base := testDSN()

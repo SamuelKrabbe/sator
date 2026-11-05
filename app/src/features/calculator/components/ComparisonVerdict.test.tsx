@@ -57,8 +57,8 @@ describe('ComparisonVerdict', () => {
     })
 
     it('leads with cost per thousand plants, then plants per hectare, then PVS', () => {
-        // Weight and germination both differ, so all three heroes have a delta:
-        // PVS 40 vs 30, plants/ha 400 000 vs 150 000, cost/1 000 R$ 0,30 vs 0,60.
+        // Peso e germinação diferem, então os três destaques têm delta:
+        // PVS 40 vs 30, plantas/ha 400 000 vs 150 000, custo/1 000 R$ 0,30 vs 0,60.
         renderVerdict(entry('Marandu', '4', '30'), entry('Mombaça', '3', '30', '50'))
 
         const order = screen.getAllByTestId(/^hero-/).map((el) => el.getAttribute('data-testid'))
@@ -75,8 +75,8 @@ describe('ComparisonVerdict', () => {
         renderVerdict(entry('Marandu', '4', '30'), entry('Mombaça', '2', '30'))
         expect(screen.queryByTestId('area-projection')).toBeNull()
 
-        // Field.Root's label/input association is not what this test is about;
-        // NumericField's testId prop addresses the input directly.
+        // A associação label/input do Field.Root não é o assunto deste teste; a prop
+        // testId do NumericField endereça o input direto.
         await user.type(screen.getByTestId('comparison-area'), '100')
 
         expect(screen.getByTestId('area-projection')).toHaveTextContent(/100/)

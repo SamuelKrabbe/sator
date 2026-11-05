@@ -3,7 +3,7 @@ import type { AuthBrandResponse } from '@/features/partners'
 import { screen, waitFor, userEvent, loginAs, acceptLegalTerms } from '@/test/utils'
 import { buildCultivarGroups } from './cultivarGroups'
 
-// Chakra's Select needs these jsdom shims to open, same block as
+// O Select do Chakra precisa destes shims do jsdom para abrir, o mesmo bloco de
 // SPVCalculator.test.tsx.
 if (typeof Element.prototype.hasPointerCapture !== 'function') {
     Element.prototype.hasPointerCapture = () => false
@@ -86,8 +86,8 @@ describe('buildCultivarGroups', () => {
             { id: '4', name: 'Basilisk', species_genus: 'Brachiaria' },
         ], 'Outras')
 
-        // Brachiaria and Panicum — the names the market uses. "Urochloa" and
-        // "Megathyrsus" are stored but must never reach a customer's screen.
+        // Brachiaria e Panicum — os nomes que o mercado usa. "Urochloa" e "Megathyrsus"
+        // ficam armazenados, mas nunca podem chegar à tela de um cliente.
         expect(groups.map((g) => g.label)).toEqual(['Brachiaria', 'Panicum', 'Outras'])
         expect(groups[0].options.map((o) => o.label)).toEqual(['Basilisk', 'Marandu'])
     })
@@ -104,11 +104,11 @@ describe('CultivarsProvider', () => {
         getStandardsMock.mockResolvedValue([])
     })
 
-    // Guards the empty list: the provider bootstrapped while unauthenticated and never
-    // retried once the session cookie landed.
+    // Protege a lista vazia: o provider fazia bootstrap sem autenticação e nunca tentava
+    // de novo quando o cookie de sessão chegava.
     it('issues no cultivar request until a brand exists, then loads once', async () => {
-        // Mounted above the router, it used to fire unauthenticated, take a 401 and rerun —
-        // two round trips per cold start. Now gated on the session brand.
+        // Montado acima do router, ele disparava sem autenticação, levava um 401 e rodava de novo —
+        // duas idas e voltas por cold start. Agora espera a marca da sessão.
         getCultivarsMock.mockResolvedValue([cultivar])
         getCultivarsWithDetailsMock.mockResolvedValue([{ ...cultivar, details: null }])
 

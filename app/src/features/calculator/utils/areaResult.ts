@@ -2,8 +2,10 @@ import type { Language } from '@/i18n'
 import { parseCalculatedNumber, parseNumber } from '@/utils/numbers'
 import type { AreaResult } from '../types/spvCalculator'
 
-// Shared by the result card and by a history entry rebuilt from its stored values, so
-// both show the same totals for the same area.
+/**
+ * Compartilhado pelo card de resultado e por uma entrada do histórico reconstruída dos
+ * valores guardados, para os dois mostrarem os mesmos totais para a mesma área.
+ */
 export function computeAreaResult(
   areaInput: string,
   weightPerHectare: string,

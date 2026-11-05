@@ -62,8 +62,8 @@ export function FeedbackDialog(props: { open: boolean; onOpenChange: (open: bool
                         closable: true,
                     });
                 } catch (err) {
-                    // Only a network TypeError is worth queueing; a server-returned error would just
-                    // fail again.
+                    // Só um TypeError de rede vale enfileirar; um erro devolvido pelo servidor só
+                    // falharia de novo.
                     if (err instanceof TypeError) {
                         await enqueueFeedback(payload, brand?.id ?? '');
                         toaster.create({

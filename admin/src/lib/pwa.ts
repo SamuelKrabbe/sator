@@ -1,25 +1,25 @@
 const SW_URL = '/sw.js'
-// A field device can stay on one open tab for a whole day; without a poll the
-// only update check is a cold navigation.
+// Um aparelho de campo pode passar o dia numa aba aberta; sem poll, a única checagem
+// de atualização é uma navegação a frio.
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
-// Generous on purpose: a phone on mobile data may still be precaching, and
-// reloading early just serves the old build again.
+// Generoso de propósito: um celular em dados móveis pode ainda estar no precache, e
+// recarregar cedo só serve o build antigo de novo.
 const INSTALL_TIMEOUT_MS = 15000
-// A live worker activates in well under a second; a frozen one never answers at
-// all, measured on a real device against both one message and four.
+// Um worker vivo ativa em bem menos de um segundo; um congelado nunca responde, medido
+// em aparelho real com uma mensagem e com quatro.
 const ACTIVATION_TIMEOUT_MS = 4000
-// One attempt per session, or a worker that cannot activate costs a reload per launch.
-// Cleared once a startup finds nothing waiting, or a days-long document stays capped.
+// Uma tentativa por sessão, senão um worker que não ativa custa um reload por launch.
+// Limpa quando um startup não acha nada em espera, senão um documento de dias fica travado.
 const UPDATE_RELOAD_KEY = 'pwa-update-reload'
-// Android resumes a frozen PWA into the same document, so startup can be days away.
-// Back after this long is the next visit, not a switch to WhatsApp mid-demo.
+// O Android retoma um PWA congelado no mesmo documento, então o startup pode estar a dias.
+// Voltar após esse tempo é a próxima visita, não uma ida ao WhatsApp no meio da demo.
 const RESUME_APPLY_AFTER_MS = 30 * 60 * 1000
 
 function markUpdateReload(): void {
     try {
         sessionStorage.setItem(UPDATE_RELOAD_KEY, '1')
     } catch (error) {
-        // Storage can be refused outright; the cost is one extra reload.
+        // O storage pode ser recusado; o custo é um reload a mais.
         console.warn('Could not flag the update reload', error)
     }
 }
@@ -37,12 +37,12 @@ function clearUpdateReload(): void {
     try {
         sessionStorage.removeItem(UPDATE_RELOAD_KEY)
     } catch {
-        // Unreadable storage already reported by the reader above.
+        // Storage ilegível já foi reportado pela leitura acima.
     }
 }
 
-// Last resort when the waiting worker will not take over, as clearing site data by hand
-// was: the next load precaches from scratch, costing one download, not offline support.
+// Último recurso quando o worker em espera não assume, como limpar dados do site à mão:
+// a próxima carga refaz o precache, custando um download, não o suporte offline.
 async function discardAndReload(reload: () => void): Promise<void> {
     try {
         const registration = await navigator.serviceWorker.getRegistration('/')
@@ -53,7 +53,7 @@ async function discardAndReload(reload: () => void): Promise<void> {
     reload()
 }
 
-/** Resolves once the worker reaches `state`, or immediately if it is past it. */
+/** Resolve quando o worker chega a `state`, ou na hora se já passou dele. */
 function reaches(worker: ServiceWorker, state: ServiceWorkerState): Promise<void> {
     const order: ServiceWorkerState[] = ['parsed', 'installing', 'installed', 'activating', 'activated', 'redundant']
     if (order.indexOf(worker.state) >= order.indexOf(state)) return Promise.resolve()
@@ -72,11 +72,11 @@ function after(ms: number): Promise<'timeout'> {
     return new Promise((resolve) => window.setTimeout(() => resolve('timeout'), ms))
 }
 
-// Reloads only once the worker reports `activated`: a timed reload came back on the
-// old precache and re-offered the same update forever.
+// Só recarrega quando o worker reporta `activated`: um reload por tempo voltava no
+// precache antigo e oferecia a mesma atualização para sempre.
 async function applyWaitingWorker(worker: ServiceWorker, reload: () => void): Promise<void> {
     try {
-        // A worker still precaching cannot skip waiting yet.
+        // Um worker ainda no precache não pode pular a espera.
         const installed = await Promise.race([reaches(worker, 'installed'), after(INSTALL_TIMEOUT_MS)])
         if (installed === 'timeout') {
             console.error('Service worker did not finish installing; staying on this build')
@@ -87,15 +87,15 @@ async function applyWaitingWorker(worker: ServiceWorker, reload: () => void): Pr
 
         const activated = await Promise.race([reaches(worker, 'activated'), after(ACTIVATION_TIMEOUT_MS)])
         if (activated === 'timeout') {
-            // Measured on a real Android device: a worker the OS froze receives
-            // nothing, so this is the path a frozen app actually updates through.
+            // Medido em Android real: um worker congelado pelo SO não recebe nada, então é por
+            // aqui que um app congelado de fato se atualiza.
             console.error('Service worker ignored SKIP_WAITING; dropping it and reloading')
             await discardAndReload(reload)
             return
         }
 
-        // controllerchange normally gets here first; this covers the case
-        // where the page was never controlled to begin with.
+        // Normalmente o controllerchange chega antes; isto cobre a página que nunca teve
+        // controller.
         reload()
     } catch (error) {
         console.error('Service worker activation failed', error)
@@ -103,14 +103,14 @@ async function applyWaitingWorker(worker: ServiceWorker, reload: () => void): Pr
     }
 }
 
-// Startup's update deletes the old precache under a document still running the old build,
-// and the host answers a missing chunk with index.html. Its next lazy import cannot load.
+// A atualização no startup apaga o precache antigo sob um documento ainda no build antigo,
+// e o host responde a um chunk ausente com index.html. O próximo import lazy não carrega.
 const CHUNK_RELOAD_KEY = 'pwa-chunk-reload'
 
 export function reloadOnStaleChunk(): () => void {
     const onPreloadError = () => {
         try {
-            // A second failure after the reload is not a stale build; the error boundary shows it.
+            // Uma segunda falha após o reload não é build velho; o error boundary a mostra.
             if (sessionStorage.getItem(CHUNK_RELOAD_KEY) !== null) return
             sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
         } catch (error) {
@@ -123,11 +123,11 @@ export function reloadOnStaleChunk(): () => void {
     return () => window.removeEventListener('vite:preloadError', onPreloadError)
 }
 
-// Applied at startup or on a long-absence resume, never mid-visit and never by prompt:
-// users sell with the app open. app/README.md, "Service worker updates".
+// Aplicado no startup ou ao voltar de longa ausência, nunca no meio da visita nem por prompt:
+// usuários vendem com o app aberto. app/README.md, "Atualizações do service worker".
 export function registerServiceWorker(): () => void {
     if (!('serviceWorker' in navigator)) return () => { }
-    // The dev server serves no /sw.js, so registering there only logs a 404.
+    // O dev server não serve /sw.js, então registrar ali só loga um 404.
     if (import.meta.env.DEV) return () => { }
 
     let disposed = false
@@ -154,20 +154,20 @@ export function registerServiceWorker(): () => void {
             const apply = () => {
                 const waiting = registration.waiting
                 if (!waiting) {
-                    // Nothing pending: this document is current, so the next one is
-                    // free to spend a reload again.
+                    // Nada pendente: este documento está atual, então o próximo pode gastar um reload de
+                    // novo.
                     clearUpdateReload()
                     return
                 }
-                // The reload this would perform already happened once in this session:
-                // a worker that cannot activate must not cost one every time.
+                // O reload que isto faria já aconteceu nesta sessão: um worker que não ativa não pode
+                // custar um toda vez.
                 if (!alreadyReloadedThisSession()) void applyWaitingWorker(waiting, reloadOnce)
             }
 
             apply()
 
-            // Downloads the next build in the background. Nothing here takes over a
-            // document that is on screen.
+            // Baixa o próximo build em segundo plano. Nada aqui assume um documento que está na
+            // tela.
             intervalId = window.setInterval(() => void registration.update(), UPDATE_CHECK_INTERVAL_MS)
 
             let hiddenSince: number | null = null
@@ -176,13 +176,13 @@ export function registerServiceWorker(): () => void {
                     hiddenSince = Date.now()
                     return
                 }
-                // A return after a long absence is the next visit, so it applies like a startup.
+                // Voltar após longa ausência é a próxima visita, então aplica como um startup.
                 const away = hiddenSince === null ? 0 : Date.now() - hiddenSince
                 hiddenSince = null
                 void registration
                     .update()
-                    // The check runs on whatever the phone had a moment ago; offline it
-                    // fails and the worker already downloaded is still the one to apply.
+                    // Offline a checagem falha, e o worker já baixado continua sendo o
+                    // que será aplicado.
                     .catch((error: unknown) => console.warn('Update check failed', error))
                     .then(() => {
                         if (away >= RESUME_APPLY_AFTER_MS) apply()
@@ -191,8 +191,8 @@ export function registerServiceWorker(): () => void {
             document.addEventListener('visibilitychange', onVisibilityChange)
         })
         .catch((error: unknown) => {
-            // A failed registration only costs offline support, so it must not
-            // take the app down with it — but it must not be silent either.
+            // Um registro que falha só custa o suporte offline, então não pode derrubar o app,
+            // mas também não pode ficar em silêncio.
             console.error('Service worker registration failed', error)
         })
 

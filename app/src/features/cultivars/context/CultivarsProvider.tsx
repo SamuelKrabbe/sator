@@ -29,8 +29,8 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
 
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<Error | string | null>(null);
-    // This provider mounts above the router, so without the guard in the
-    // bootstrap effect below its first run happens on /sign-in and 401s.
+    // Este provider monta acima do router, então sem a guarda no efeito de bootstrap
+    // abaixo sua primeira execução acontece em /sign-in e leva 401.
     const { brand } = useAuth();
     const sessionBrandId = brand?.id ?? "";
     const { t } = useLanguage();
@@ -77,8 +77,8 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
                 const result = data ?? [];
                 setCultivars(result);
                 setCultivarsCount(result.length);
-                // The cache was empty, so there is nothing to clear; a clear here could
-                // only wipe a replace that committed in between, outside its transaction.
+                // O cache estava vazio, então não há o que limpar; um clear aqui só poderia apagar
+                // um replace que fez commit no meio, fora da transação dele.
                 if (result.length > 0) {
                     await saveCultivars(result);
                     stampSync("cultivars", sessionBrandId, fetchedAt);
@@ -98,8 +98,8 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     }, []);
 
     useEffect(() => {
-        // No brand yet means no session: every call below would 401, and the
-        // effect re-runs on its own the moment the brand lands.
+        // Sem marca ainda não há sessão: toda chamada abaixo levaria 401, e o efeito
+        // roda de novo sozinho assim que a marca chega.
         if (!sessionBrandId) return;
 
         let isMounted = true;
@@ -123,7 +123,7 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         if (!cultivarId) return;
 
         let isMounted = true;
-        // The previous cultivar's details must not sit under the new one while it loads.
+        // Os detalhes da cultivar anterior não podem ficar sob a nova enquanto ela carrega.
         setDetails(null);
         setError(null);
         setIsLoading(true);
@@ -177,8 +177,8 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
         await loadCultivarsFromCache();
     }, [syncDomainToIndexedDB, loadCultivarsFromCache]);
 
-    // Without this every consumer re-renders on each provider render, even
-    // when the slice it reads is unchanged.
+    // Sem isto todo consumidor re-renderiza a cada render do provider, mesmo quando a
+    // fatia que ele lê não mudou.
     const value = useMemo(
         () => ({
             cultivars,

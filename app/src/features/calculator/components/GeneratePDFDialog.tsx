@@ -39,11 +39,11 @@ interface ClientPdfDialogProps {
     spvAreaResult?: AreaResult | null;
     standards: StandardWithPms[];
     disabled?: boolean;
-    /** Called only after the PDF actually reaches the user (share or download succeeded), with the names it carried. */
+    /** Chamado só depois que o PDF chega ao usuário (compartilhar ou baixar deu certo), com os nomes que levou. */
     onPdfDelivered?: (client: ClientData) => void;
     /**
-     * Rebuilds a report from a stored history entry: no trigger and no form, the stored
-     * names are used and generation starts at once. onDone fires when the flow ends.
+     * Refaz um relatório a partir de uma entrada do histórico: sem gatilho nem formulário, usa os
+     * nomes salvos e gera na hora. onDone dispara quando o fluxo termina.
      */
     reshare?: { clientData: ClientData; onDone: () => void };
 }
@@ -81,8 +81,8 @@ export function GeneratePdfDialog({
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const builtPdfRef = useRef<BuiltPdf | null>(null);
 
-    // Both lists are replaced wholesale by an SSE sync. Frozen for the length of the
-    // flow, or one landing mid-dialog moves the watermark under the report being made.
+    // Uma sync SSE substitui as duas listas inteiras. Congeladas durante o fluxo, senão uma
+    // que chegue com o diálogo aberto troca a marca d'água do relatório em produção.
     const openSnapshotRef = useRef<{ cultivar: CultivarResponse | undefined; standards: StandardWithPms[] } | null>(null);
     const liveCultivar = cultivars.find(c => c.name === spvFormState?.cultivarName);
     const snapshot = isOpen || previewUrl ? openSnapshotRef.current : null;
@@ -135,7 +135,7 @@ export function GeneratePdfDialog({
         reshare?.onDone();
     };
 
-    // Every delivery is a negotiation, reshares included; the history only skips the freeze.
+    // Toda entrega é uma negociação, recompartilhamentos inclusive; o histórico só não congela.
     const recordDelivery = (delivery: 'shared' | 'downloaded', client: ClientData) => {
         if (!spvResult || !spvFormState) return;
         recordNegotiation({
@@ -155,7 +155,7 @@ export function GeneratePdfDialog({
         });
     };
 
-    // True once the preview is up, so a caller owning the flow knows when it has ended early.
+    // true quando a prévia abre, para quem controla o fluxo saber se ele terminou antes.
     const handleGenerate = async (): Promise<boolean> => {
         if (!spvResult || !spvFormState) {
             toaster.create({
@@ -167,7 +167,7 @@ export function GeneratePdfDialog({
             return false;
         }
 
-        // A stored entry is valid by construction, and its standard survives only as a name.
+        // Entrada salva é válida por construção, e o padrão dela sobrevive só como nome.
         if (!reshare && !isFormValid(spvFormState, selectedCultivar, activeStandards, language)) {
             toaster.create({
                 title: t('calculator.fillAllFieldsPdfToast'),
@@ -195,7 +195,7 @@ export function GeneratePdfDialog({
 
             const { buildPdfDocument } = await import("@/lib/pdf");
             const { watermarkData, watermarkFallbacks, footerItems } = await resolveForGeneration();
-            // Read at build time: a reshare builds on mount, before any effect could have loaded it.
+            // Lido na geração: um recompartilhamento gera na montagem, antes de qualquer efeito.
             const cultivarDetails = selectedCultivar
                 ? await getCachedDetailsByCultivarID(selectedCultivar.id).catch((error: unknown) => {
                     console.warn('[pdf] could not read the cultivar profile; the report goes without it', error);
@@ -230,7 +230,7 @@ export function GeneratePdfDialog({
             }
 
             builtPdfRef.current = built;
-            // On generation, not delivery: the names were typed for this report either way.
+            // Na geração, não na entrega: os nomes foram digitados para este relatório de todo modo.
             rememberTypedClient();
             setPreviewUrl(URL.createObjectURL(built.doc.output('blob')));
             setIsOpen(false);
@@ -250,12 +250,12 @@ export function GeneratePdfDialog({
         }
     };
 
-    // An effect event, so the stale-closure lint has nothing to chase: it reads the
-    // render it was started in, which is the one where the BRS lookup has settled.
+    // Um effect event, então a regra de closure obsoleta não tem o que perseguir: lê o render
+    // em que começou, aquele em que a consulta BRS já se resolveu.
     const startReshare = useEffectEvent(async () => {
         openSnapshotRef.current = { cultivar: liveCultivar, standards };
         const started = await handleGenerate();
-        // The owner's "Preparando o PDF" would otherwise sit over the preview's share button.
+        // Senão o "Preparando o PDF" do dono ficaria sobre o botão de compartilhar da prévia.
         dismissSnackbar();
         if (!started) reshare?.onDone();
     });
@@ -277,7 +277,7 @@ export function GeneratePdfDialog({
 
             const { shareOrDownloadPdf } = await import("@/lib/pdf");
             const { outcome, messageCopied } = await shareOrDownloadPdf(builtPdfRef.current);
-            // A dismissed share sheet delivered nothing: keep the preview and the form.
+            // Folha de compartilhamento dispensada não entregou nada: mantém a prévia e o formulário.
             if (outcome === 'cancelled') return;
 
             toaster.create({
@@ -349,7 +349,7 @@ export function GeneratePdfDialog({
                 size="md"
                 width="full"
                 minH={12}
-                // Beside the summary in a 360px card, md's 16px sides clipped the label.
+                // Ao lado do resumo num card de 360px, as laterais de 16px do md cortavam o rótulo.
                 px={3}
                 bg={{ _light: "pasture.600", _dark: "pasture.400" }}
                 color={{ _light: "white", _dark: "gray.900" }}

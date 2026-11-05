@@ -1,8 +1,8 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- The old values have no published origin, so they are kept whole here and never
--- converted into the new scale; staff re-enter from Pasto Certo instead.
+-- Os valores antigos não têm origem publicada, então ficam inteiros aqui e nunca são
+-- convertidos para a escala nova; o staff os redigita a partir do Pasto Certo.
 CREATE TABLE cultivar_details_archive (
     id uuid PRIMARY KEY,
     cultivar_id uuid NOT NULL,
@@ -13,8 +13,8 @@ CREATE TABLE cultivar_details_archive (
 INSERT INTO cultivar_details_archive (id, cultivar_id, record)
 SELECT d.id, d.cultivar_id, to_jsonb(d) FROM cultivar_details d;
 
--- The old columns stay until a later release drops them: the API migrates at
--- startup, so a rollback to an older image would otherwise read dropped columns.
+-- As colunas antigas ficam até uma versão futura apagá-las: a API migra no boot, então
+-- um rollback para uma imagem anterior leria colunas apagadas.
 ALTER TABLE cultivar_details
     ADD COLUMN uses text[] NOT NULL DEFAULT '{}',
     ADD COLUMN propagation text,

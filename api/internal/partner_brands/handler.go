@@ -109,7 +109,7 @@ func (h *PartnerBrandHandler) UnlockTestCodeLogin(w http.ResponseWriter, r *http
 	helpers.WriteJSON(w, http.StatusOK, UnlockResponse{UnlockedUntil: until.Format(time.RFC3339)})
 }
 
-// Every code across every partner, for the admin Códigos grid. Staff-only.
+// ListPartnerBrands lista todo código de todo parceiro, para a grade Códigos do admin. Só staff.
 func (h *PartnerBrandHandler) ListPartnerBrands(w http.ResponseWriter, r *http.Request) {
 	codes, err := h.s.ListPartnerBrands(r.Context())
 	if err != nil {

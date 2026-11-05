@@ -34,7 +34,7 @@ function Lines({ children }: { children: ReactNode }) {
   return <Stack as="ul" listStyleType="none" gap={1}>{children}</Stack>;
 }
 
-// Review, then writes, then the result in the same dialog: the failures need a place to be read.
+/** Revisão, gravações e resultado no mesmo diálogo: as falhas precisam de um lugar para serem lidas. */
 export function CultivarsImportDialog({ open, plan: given, species, run, onClose }: Props) {
   const plan = given ?? EMPTY_PLAN;
   const { t } = useLanguage();
@@ -43,7 +43,7 @@ export function CultivarsImportDialog({ open, plan: given, species, run, onClose
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
 
-  // A new plan starts a new review. A near-miss starts unticked: a rename elsewhere must not become a duplicate here.
+  // Plano novo, revisão nova. Um quase igual começa desmarcado: um renome em outro lugar não pode virar duplicata aqui.
   const [prevPlan, setPrevPlan] = useState(plan);
   if (plan !== prevPlan) {
     setPrevPlan(plan);

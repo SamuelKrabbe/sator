@@ -9,7 +9,7 @@ function event(id: number, entity: string): SSEEvent {
     return { id, type: 'updated', entity, created_by: 'staff', created_at: '2026-09-09T00:00:00Z' }
 }
 
-// Mutated between rerenders, exactly as the real provider swaps lastEvent.
+// Alterado entre rerenders, exatamente como o provider real troca lastEvent.
 let currentEvent: SSEEvent | null = null
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -49,7 +49,7 @@ describe('useEntitySync', () => {
         expect(onSync).not.toHaveBeenCalled()
     })
 
-    // Leading edge: a lone edit is the common case and must not wait out the window.
+    // Borda inicial: uma edição isolada é o caso comum e não pode esperar a janela.
     it('runs immediately on the first matching event', () => {
         const onSync = vi.fn()
         const { emit } = mount(['cultivars'], onSync)
@@ -77,8 +77,8 @@ describe('useEntitySync', () => {
         expect(onSync).toHaveBeenCalledTimes(1)
     })
 
-    // A bulk edit upstream cost one refetch and cache rewrite per row, on a phone mid-sale.
-    // The burst collapses into the leading run plus one trailing run with the final state.
+    // Uma edição em massa custava um refetch e uma regravação de cache por linha, num celular
+    // no meio da venda. A rajada vira a execução inicial mais uma final com o estado final.
     it('collapses a burst into one leading and one trailing run', () => {
         const onSync = vi.fn()
         const { emit } = mount(['cultivars'], onSync)
@@ -106,8 +106,8 @@ describe('useEntitySync', () => {
         expect(onSync).toHaveBeenCalledTimes(2)
     })
 
-    // The callback closes over provider state that changes every render, so a stale
-    // one would sync against the wrong session brand.
+    // O callback fecha sobre estado do provider que muda a cada render, então um
+    // obsoleto sincronizaria contra a marca de sessão errada.
     it('calls the newest callback on the trailing run', () => {
         const first = vi.fn()
         const second = vi.fn()

@@ -12,18 +12,20 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 
 async function fetchLogoBlob(imageId: string): Promise<Blob> {
   const { url } = await getImageURL(imageId);
-  // R2 sends no Vary: Origin, so the avatar's <img> copy in the HTTP cache lacks the CORS
-  // header and a cached read failed: offline reports carried the bundled logo instead.
+  // O R2 não envia Vary: Origin, então a cópia do <img> do avatar no cache HTTP não tem o header
+  // CORS e a leitura falhava: relatórios offline saíam com o logo embutido.
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch logo ${imageId} (${res.status})`);
   return res.blob();
 }
 
-// Warm-up and generation ask for the same logo at once; one request serves both.
+// Aquecimento e geração pedem o mesmo logo ao mesmo tempo; uma requisição atende os dois.
 const inFlight = new Map<string, Promise<string>>();
 
-// Cache first, then the network: offline, a logo warmed while online still reaches
-// the report. Throws when neither has it, so the caller picks its own fallback.
+/**
+ * Cache primeiro, depois a rede: offline, um logo aquecido online ainda chega ao relatório.
+ * Lança erro quando nenhum dos dois o tem, para quem chama escolher o próprio fallback.
+ */
 export function getLogoDataUrl(imageId: string, sessionBrandId: string): Promise<string> {
   const key = `${sessionBrandId}:${imageId}`;
   const pending = inFlight.get(key);
@@ -34,7 +36,7 @@ export function getLogoDataUrl(imageId: string, sessionBrandId: string): Promise
       const cached = await getCachedLogo(imageId, sessionBrandId);
       if (cached) return await blobToDataUrl(cached);
     } catch (err) {
-      // Blocked site data rejects openDB; the network route can still serve the report.
+      // Dados de site bloqueados rejeitam openDB; a rota pela rede ainda atende o relatório.
       console.warn("[logos] Could not read the logo cache", err);
     }
 
@@ -43,7 +45,7 @@ export function getLogoDataUrl(imageId: string, sessionBrandId: string): Promise
     try {
       await saveLogo(imageId, blob, sessionBrandId, startedAt);
     } catch (err) {
-      // Costs only the offline copy; this report still has its bytes.
+      // Só custa a cópia offline; este relatório já tem seus bytes.
       console.warn("[logos] Could not cache the logo", err);
     }
     return blobToDataUrl(blob);

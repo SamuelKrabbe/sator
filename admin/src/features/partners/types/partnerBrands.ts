@@ -1,12 +1,12 @@
-// A partner selling a brand, and the four-digit code that proves it.
+/** Um parceiro que vende uma marca, e o código de quatro dígitos que o prova. */
 export interface PartnerBrand {
     id: string;
-    partner_id: string; // the seller
+    partner_id: string; // o vendedor
     brand_id: string;
     code: string;
-    // Staff's own testing: left out of every report, and its report history goes when it is deleted.
+    /** Testes do próprio staff: fica fora de todo relatório, e o histórico de relatórios vai junto quando é excluído. */
     is_test: boolean;
-    // Unexpired sessions, sent by the list endpoint; a code fetched alone reports its own.
+    /** Sessões não expiradas, enviadas pelo endpoint de lista; um código buscado sozinho informa as suas. */
     active_sessions: number;
     created_at: string;
     updated_at: string;
@@ -22,7 +22,7 @@ export interface CreatePartnerBrandRequest {
 export interface UpdatePartnerBrandRequest {
     brand_id?: string;
     code?: string;
-    // Read only when the code actually changes. Omitted means revoke.
+    /** Lido só quando o código muda de fato. Omitido quer dizer revogar. */
     revoke_sessions?: boolean;
     is_test?: boolean;
 }

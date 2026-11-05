@@ -12,7 +12,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  // A leftover pending toast from one test must not leak into the next.
+  // Um toast pendente de um teste não pode vazar para o próximo.
   dismissUndoToastOutside('/never')
   vi.restoreAllMocks()
 })
@@ -78,8 +78,8 @@ describe('dismissUndoToastOutside', () => {
     expect(toaster.dismiss).not.toHaveBeenCalled()
   })
 
-  // The undo closure writes into a hook instance that unmounts with its route,
-  // so after leaving the route it would silently do nothing.
+  // A closure de desfazer escreve numa instância de hook que desmonta com a rota, então
+  // depois de sair dela não faria nada, em silêncio.
   it('dismisses a toast raised on another path', () => {
     window.history.pushState({}, '', '/comparison')
     raise()

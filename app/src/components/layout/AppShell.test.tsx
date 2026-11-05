@@ -11,8 +11,7 @@ import { system } from '@/theme'
 
 describe('AppShell', () => {
   it('renders each landmark exactly once', () => {
-    // Real providers, not stubs: stubbing either would leave this proving nothing
-    // about composition.
+    // Providers reais, não stubs: com stub, isto não provaria nada sobre a composição.
     render(
       <ChakraProvider value={system}>
         <MemoryRouter>

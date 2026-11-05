@@ -22,7 +22,7 @@ import { CultivarsImportDialog } from "./CultivarsImportDialog";
 import { DetailsFilePicker } from "./DetailsFilePicker";
 import { fileErrorText } from "./transferText";
 
-// Dev to prod without retyping: the whole catalogue out as one file, in through a reviewed plan.
+/** De dev para prod sem redigitar: o catálogo inteiro sai num arquivo e volta por um plano revisado. */
 export function CultivarsTransfer() {
   const { t } = useLanguage();
   const { refetch } = useCultivars();
@@ -73,7 +73,7 @@ export function CultivarsTransfer() {
 
   const handleRun = async (entries: PlannedEntry[], onProgress: (done: number, total: number) => void) => {
     const outcome = await runImport(entries, CultivarsRepository, onProgress);
-    // The list shows the new cultivars and identity changes without waiting for the stream.
+    // A lista mostra as cultivares novas e as mudanças de identidade sem esperar o stream.
     void refetch();
     return outcome;
   };

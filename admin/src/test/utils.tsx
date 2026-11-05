@@ -29,7 +29,7 @@ const renderWithProvider = (ui: React.ReactElement, options?: RenderOptions) =>
 export { screen, fireEvent, waitFor, act, within, userEvent }
 export { renderWithProvider as render }
 
-/** Seeds localStorage so the AcceptTerms gate doesn't block the rest of the app. */
+/** Semeia o localStorage para o gate do AcceptTerms não bloquear o resto do app. */
 export function acceptLegalTerms() {
     localStorage.setItem(
         'legalAcceptance',
@@ -37,8 +37,8 @@ export function acceptLegalTerms() {
     )
 }
 
-// The full provider tree from main.tsx, with MemoryRouter and a static events
-// context — the real one opens an EventSource jsdom does not have.
+/** A árvore de providers completa do main.tsx, com MemoryRouter e um contexto de eventos
+    estático: o real abre um EventSource que o jsdom não tem. */
 export function renderApp(initialRoute: string = '/') {
     return renderWithProvider(
         <MemoryRouter initialEntries={[initialRoute]}>
@@ -57,13 +57,13 @@ export function renderApp(initialRoute: string = '/') {
     )
 }
 
-// Drives the real form rather than hand-writing the cache key. Inputs are found by
-// type: they are not wired to labels, and placeholders are language-dependent.
+/** Usa o formulário real em vez de escrever a chave de cache à mão. Os inputs são achados pelo
+    tipo: não estão ligados a rótulos, e os placeholders dependem do idioma. */
 export async function loginAs(email: string = 'owner@example.com', password: string = 'password') {
     const user = userEvent.setup()
     const { container } = renderApp('/sign-in')
 
-    // GuestRoute spins until getMe resolves, so the form is not mounted synchronously.
+    // O GuestRoute fica girando até getMe resolver, então o formulário não monta de forma síncrona.
     await waitFor(() => expect(container.querySelector('input[type="email"]')).toBeInTheDocument())
 
     const emailInput = container.querySelector('input[type="email"]') as HTMLInputElement

@@ -16,7 +16,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// Nil embed: any unstubbed method panics loudly. Only the read paths are stubbed.
+// Embed nil: qualquer método sem stub dá panic explícito. Só os caminhos de leitura têm stub.
 type fakeQuerier struct {
 	sqlc.Querier
 	byID    map[uuid.UUID]sqlc.GetUserByIDRow
@@ -180,7 +180,7 @@ func TestVerifyCurrentPassword(t *testing.T) {
 	}
 }
 
-// An email change is a takeover path too: forgot-password then mails the new address.
+// Troca de email também é caminho de tomada de conta: o esqueci-a-senha então manda para o endereço novo.
 func TestNeedsCurrentPassword(t *testing.T) {
 	same, other, pw, empty := "a@x.com", "b@x.com", "newPassword1", ""
 	cases := []struct {
@@ -203,8 +203,8 @@ func TestNeedsCurrentPassword(t *testing.T) {
 	}
 }
 
-// Rows invited before normalisation keep a padded or display-name address, and the
-// profile page resends it normalised on every save.
+// Linhas convidadas antes da normalização guardam endereço com espaços ou nome de exibição,
+// e a página de perfil o reenvia normalizado a cada save.
 func TestNeedsCurrentPassword_LegacyStoredEmail(t *testing.T) {
 	normalised, other := "a@x.com", "b@x.com"
 	for _, stored := range []string{"  a@x.com ", "Ana <a@x.com>", "A <a@x.com>  "} {
@@ -269,7 +269,7 @@ func TestVerifyWithBudget(t *testing.T) {
 	})
 }
 
-// A nil image service panics if reached: the check has to refuse before any upload.
+// Um serviço de imagem nil dá panic se alcançado: a checagem precisa recusar antes de qualquer upload.
 func TestUpdateUser_RefusesBeforeProcessingTheAvatar(t *testing.T) {
 	hash, err := bcrypt.GenerateFromPassword([]byte("oldPassword1"), bcrypt.MinCost)
 	if err != nil {
@@ -330,8 +330,8 @@ func TestUpdateUser_LimitsCurrentPasswordGuesses(t *testing.T) {
 	}
 }
 
-// Both frontends list "users" in features/events/types/entities.ts and sse's own
-// tests pin it too; a typo here would silently broadcast to nobody.
+// Os dois frontends listam "users" em features/events/types/entities.ts e os testes do sse
+// também o fixam; um erro de digitação aqui faria broadcast para ninguém, em silêncio.
 func TestUserUpdatedEvent(t *testing.T) {
 	actor := uuid.New()
 
@@ -342,8 +342,8 @@ func TestUserUpdatedEvent(t *testing.T) {
 	}
 }
 
-// Legacy rows may already collide case-insensitively, so an edit that keeps the
-// stored address must not be refused for a clash it did not cause.
+// Linhas legadas podem já colidir ignorando caixa, então uma edição que mantém o endereço
+// gravado não pode ser recusada por um conflito que não causou.
 func TestEmailChanged(t *testing.T) {
 	cases := []struct {
 		name, current, next string

@@ -9,8 +9,8 @@ interface CreateActionProps {
   disabled?: boolean
 }
 
-// Below md, M3's FAB over the navigation bar, as in Gmail and Drive: a filled square
-// in the 52px app bar outweighed the title beside it.
+/** Abaixo de md, o FAB do M3 sobre a barra de navegação, como no Gmail e no Drive: um quadrado
+    preenchido na app bar de 52px pesava mais que o título ao lado. */
 export function CreateAction({ label, onClick, disabled }: CreateActionProps) {
   const inToolbar = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false
 
@@ -32,8 +32,8 @@ export function CreateAction({ label, onClick, disabled }: CreateActionProps) {
     )
   }
 
-  // Portalled out of the app bar's slot: a transformed or filtered ancestor would
-  // turn `fixed` into "fixed to that ancestor".
+  // Portal para fora do slot da app bar: um ancestral com transform ou filter faria o `fixed`
+  // ficar preso a ele.
   return createPortal(
     <Button
       aria-label={label}

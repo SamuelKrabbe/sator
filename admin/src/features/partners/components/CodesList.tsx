@@ -25,13 +25,13 @@ function TestBadge({ label }: { label: string }) {
     );
 }
 
-// A dot alone reads as neither logins nor sessions, so the label travels with it.
+// Um ponto sozinho não se lê nem como logins nem como sessões, então o rótulo vai junto.
 function Sessions({ count, label }: { count: number; label: string }) {
     return (
         <HStack gap={1} justify="flex-end" title={label}>
             <Box boxSize="2" borderRadius="indicator" flexShrink={0} bg={count > 0 ? "primary" : "border"} />
             <Text as="span" textStyle="body" fontVariantNumeric="tabular-nums" aria-hidden="true">{count}</Text>
-            {/* Text, not aria-label: a plain div's label is prohibited and some readers skip it. */}
+            {/* Texto, não aria-label: rótulo em div simples é proibido e alguns leitores o pulam. */}
             <Text as="span" srOnly>{label}</Text>
         </HStack>
     );
@@ -42,8 +42,8 @@ export function CodesList() {
     return <CodesListContent />;
 }
 
-// The list without a page around it: a partner's or a brand's tab passes its id,
-// which fixes that filter and leaves the page title to that page.
+/** A lista sem página em volta: a aba de um parceiro ou marca passa o id, que fixa esse filtro
+    e deixa o título para aquela página. */
 export function CodesListContent({ partnerId, brandId }: { partnerId?: string; brandId?: string }) {
     const { t, locale } = useLanguage();
     const {
@@ -81,7 +81,7 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
 
     const partnersById = useMemo(() => new Map(partners.map((p) => [p.id, p])), [partners]);
     const brandsById = useMemo(() => new Map(allBrands.map((b) => [b.id, b])), [allBrands]);
-    // A seller's codes can sell another partner's brand, so its own brands are not the list to offer.
+    // Os códigos de um vendedor podem vender a marca de outro parceiro, então as marcas dele não são a lista a oferecer.
     const brandOptions = useMemo(() => {
         if (!partnerId) return allBrands;
         const sold = new Set(allCodes.filter((c) => c.partner_id === partnerId).map((c) => c.brand_id));
@@ -108,7 +108,7 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
         const [pb, bb] = nameOf(b);
         return pa.localeCompare(pb) || ba.localeCompare(bb) || a.code.localeCompare(b.code);
     });
-    // A partner's or brand's tab scopes the list itself, so only the rest counts as a filter the reader set.
+    // A aba de parceiro ou marca já restringe a lista, então só o resto conta como filtro escolhido por quem lê.
     const hasNoCodes = allCodes.every((c) => (!!partnerId && c.partner_id !== partnerId) || (!!brandId && c.brand_id !== brandId));
     const isFiltered = (!partnerId && !!partnerFilter) || (!brandId && !!brandFilter);
     const clearSearch = () => {
@@ -120,11 +120,11 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
         setSearchParams(next);
     };
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    // A delete or a sync can empty the last page under the reader.
+    // Uma exclusão ou sincronização pode esvaziar a última página sob quem lê.
     const currentPage = Math.min(page, totalPages);
     const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-    // A partner's tab names each row by its brand, so the logo follows the name.
+    // A aba de um parceiro nomeia cada linha pela marca, então o logo segue o nome.
     const { urls: logoUrls, isResolving: isLogoResolving } = useImageURLs(
         paginated.map((c) => (partnerId ? brandsById.get(c.brand_id) : partnersById.get(c.partner_id))?.logo_image_id),
     );
@@ -144,7 +144,7 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
 
     const handleAdd = () => { setEditingCode(null); setFormOpen(true); };
     const handleEdit = (c: PartnerBrand) => { setEditingCode(c); setFormOpen(true); };
-    // A test code's logins are not kept, so its row opens the code itself.
+    // Os logins de um código de teste não são guardados, então a linha abre o próprio código.
     const openRow = (c: PartnerBrand) => (c.is_test ? handleEdit(c) : setAnalyticsCode(c));
 
     const handleUnlock = async (c: PartnerBrand) => {
@@ -206,7 +206,7 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
     const isTable = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
     const sessionsLabel = (c: PartnerBrand) =>
         c.active_sessions === 1 ? t('codes.activeSessionsOne') : t('codes.activeSessions', { count: c.active_sessions });
-    // A code has no page of its own: its access history is the detail a row opens.
+    // Um código não tem página própria: o histórico de acesso é o detalhe que a linha abre.
     const menuActions = (c: PartnerBrand): CardAction[] => [
         c.is_test
             ? { key: 'unlock', label: t('codes.unlockAria'), icon: <MdLockOpen />, onSelect: () => void handleUnlock(c) }
@@ -307,8 +307,8 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
                         <CreateAction label={t('codes.addButton')} onClick={handleAdd} />
                     </PageActions>
 
-                    {/* Two funnels side by side in the app bar told the filters apart by nothing,
-                        and side by side at 360 both read "Todos os…": below md they stack over the list. */}
+                    {/* Dois funis lado a lado na app bar não se distinguiam, e lado a lado em 360
+                         os dois liam "Todos os…": abaixo de md eles empilham sobre a lista. */}
                     {!isTable && <Stack gap={2} mb={4}>{filters}</Stack>}
 
                     {filtered.length === 0 ? (
@@ -332,7 +332,7 @@ export function CodesListContent({ partnerId, brandId }: { partnerId?: string; b
                             <Table.Root>
                                 <Table.Header>
                                     <Table.Row bg="surfaceContainer.low">
-                                        {/* A scoping tab already names the partner or the brand. */}
+                                        {/* Uma aba de escopo já nomeia o parceiro ou a marca. */}
                                         {!partnerId && header(t('codes.columnPartner'))}
                                         {!brandId && header(t('codes.columnBrand'))}
                                         {header(t('codes.columnCode'))}

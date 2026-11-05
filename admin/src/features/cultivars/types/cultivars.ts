@@ -16,8 +16,8 @@ export interface CultivarResponse {
   updated_at: string;
   is_brs: boolean;
   species: string | null;
-  // Computed server-side; never parse the binomial, since the trade genus diverges
-  // from it for Brachiaria and Panicum.
+  /** Calculado no servidor; nunca divida o binômio, pois o gênero comercial difere dele em
+      Brachiaria e Panicum. */
   species_genus: string | null;
   species_label: string | null;
 }
@@ -34,8 +34,8 @@ export interface CultivarUpdateRequest {
   species?: string | null;
 }
 
-// The API owns the supported list — never hardcode it here, same hazard
-// CLAUDE.md flags for SSE entity strings.
+/** A API é dona da lista suportada: nunca a fixe aqui, o mesmo risco que o CLAUDE.md aponta para
+    as strings de entidade do SSE. */
 export type SpeciesOption = {
   value: string;
   genus: string;
@@ -47,7 +47,7 @@ export type CultivarUse = (typeof CULTIVAR_USES)[number];
 export type Propagation = "seed" | "seedlings";
 export type SourceType = "embrapa" | "unipasto" | "other";
 
-// One citation. The list is ordered by precedence: the first entry is the primary source.
+/** Uma citação. A lista segue a precedência: a primeira entrada é a fonte principal. */
 export interface DetailsSource {
   type: SourceType;
   title: string | null;
@@ -57,7 +57,7 @@ export interface DetailsSource {
 
 export const SOURCES_MAX = 10;
 
-// Pasto Certo's own five steps, Baixa (1) to Alta (5).
+/** Os cinco degraus do próprio Pasto Certo, Baixa (1) a Alta (5). */
 export const SCALE_STEPS = [1, 2, 3, 4, 5] as const;
 
 export const SCALE_KEYS = [
@@ -84,7 +84,7 @@ export const RANGE_KEYS = [
 ] as const;
 export type RangeKey = (typeof RANGE_KEYS)[number];
 
-// PATCH replaces the record as sent, so every field travels and null clears it.
+/** O PATCH substitui o registro como enviado, então todo campo viaja e null o limpa. */
 export type CultivarDetailsRequest = {
   uses: CultivarUse[];
   growth_cycle: GrowthCycleEnum | null;
@@ -94,7 +94,7 @@ export type CultivarDetailsRequest = {
 
 export type DetailsField = keyof CultivarDetailsRequest;
 
-// Partial: a record cached before 5.30 carries none of these.
+/** Partial: um registro em cache de antes da 5.30 não traz nenhum destes. */
 export type CultivarDetailsResponse = Partial<CultivarDetailsRequest> & {
   id: string;
   cultivar_id: string;
@@ -108,7 +108,7 @@ export interface CultivarWithDetailsResponse extends CultivarResponse {
   details: CultivarDetailsResponse | null;
 }
 
-// The form keeps every range as a pair of inputs; cleanDetailsDTO turns an empty pair into null.
+/** O formulário guarda cada faixa como par de inputs; cleanDetailsDTO transforma par vazio em null. */
 export type DetailsForm = Omit<CultivarDetailsRequest, RangeKey> & Record<RangeKey, NumericRange>;
 
 export const emptyRange = (): NumericRange => ({
@@ -116,14 +116,14 @@ export const emptyRange = (): NumericRange => ({
   upper: null,
 });
 
-// Local date, not toISOString: after 21:00 in Brazil the UTC date is already tomorrow.
+/** Data local, não toISOString: depois das 21h no Brasil a data UTC já é amanhã. */
 export function todayISO(now: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-// A blank form starts with one Embrapa citation checked today: Pasto Certo is where staff copy from.
-// A stored record keeps what it has, even when that is no source at all.
+/** Um formulário em branco começa com uma citação Embrapa conferida hoje: o Pasto Certo é de onde a
+    equipe copia. Um registro gravado mantém o que tem, mesmo sem fonte alguma. */
 export function detailsToForm(d: CultivarDetailsResponse | null | undefined, today: string = todayISO()): DetailsForm {
   const form = {
     uses: d?.uses ?? [],
@@ -175,10 +175,10 @@ export const sourceErrorKey = (index: number, part: "url" | "title"): SourceErro
 
 export const SOURCE_TITLE_MAX = 200;
 
-// What the API's decimal parser reads: no exponent, no hex, no "Infinity", unlike Number().
+// O que o parser decimal da API lê: sem expoente, sem hex, sem "Infinity", ao contrário de Number().
 const API_DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)$/;
 
-// Mirrors the API's checks so the problem shows under its field, not as a failed save.
+/** Espelha as checagens da API para o problema aparecer sob o campo, não como salvamento falho. */
 export function detailsFieldErrors(form: DetailsForm): Partial<Record<DetailsErrorField, DetailsErrorKey>> {
   const errors: Partial<Record<DetailsErrorField, DetailsErrorKey>> = {};
   const num = (v: string | null) => (v?.trim() ? Number(v) : null);
@@ -190,7 +190,7 @@ export function detailsFieldErrors(form: DetailsForm): Partial<Record<DetailsErr
     }
     const lower = num(form[key].lower);
     const upper = num(form[key].upper);
-    // Daily gain alone may go negative: a dry season can cost weight.
+    // Só o ganho diário pode ser negativo: uma seca pode custar peso.
     if (key !== "daily_gain_g" && ((lower ?? 0) < 0 || (upper ?? 0) < 0)) errors[key] = "rangeNegativeError";
     else if (lower !== null && upper !== null && lower > upper) errors[key] = "rangeInvertedError";
     else if (key === "crude_protein_pct" && ((lower ?? 0) > 100 || (upper ?? 0) > 100)) errors[key] = "percentOutOfRangeError";
@@ -210,7 +210,7 @@ export interface PastoCertoUnrecognised {
   value: string;
 }
 
-// What the API read from one page: only the values the page had, plus what it lacked.
+/** O que a API leu de uma página: só os valores que a página tinha, mais o que faltou. */
 export interface PastoCertoReadResult {
   common_name: string;
   cultivar: string;
@@ -225,8 +225,8 @@ export interface PastoCertoReadResult {
 
 const PASTO_CERTO_LINK = /^https:\/\/www\.pastocerto\.com\//i;
 
-// Pasto Certo wins every conflict, and the record is then cited to it, so a field the page
-// lacks or garbles is cleared rather than left holding a value from elsewhere.
+/** O Pasto Certo vence todo conflito e o registro passa a citá-lo, então um campo que a página não
+    tem ou traz ilegível é limpo em vez de guardar um valor de outra origem. */
 export function applyPastoCertoRead(
   form: DetailsForm,
   read: PastoCertoReadResult,
@@ -267,8 +267,8 @@ export function applyPastoCertoRead(
     filled.add("uses");
   }
 
-  // The page becomes the primary citation; the rest keep their order behind it. An untitled,
-  // unlinked Embrapa or other entry (the new form's placeholder) cites nothing the page does not.
+  // A página vira a citação principal; as demais mantêm a ordem atrás dela. Uma entrada Embrapa ou
+  // outra sem título e sem link (o placeholder do formulário novo) não cita nada além da página.
   const pastoCerto: DetailsSource = { type: "embrapa", title: "Pasto Certo", url: readableUrl(read.source_url), checked_on: today };
   const keep = (s: DetailsSource) =>
     !PASTO_CERTO_LINK.test(s.url?.trim() ?? "") && !!(s.title?.trim() || s.url?.trim() || s.type === "unipasto");

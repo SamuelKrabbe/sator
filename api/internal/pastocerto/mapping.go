@@ -7,14 +7,14 @@ import (
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 )
 
-// Pair is one variable as the page shows it.
+// Pair é uma variável como a página a mostra.
 type Pair struct {
 	Tab   string `json:"tab"`
 	Label string `json:"label"`
 	Value string `json:"value"`
 }
 
-// Labels exactly as Pasto Certo shows them on 2026-10-20, whitespace collapsed.
+// Rótulos exatamente como o Pasto Certo os mostra em 2026-10-20, espaços colapsados.
 const (
 	labelCommonName    = "Nome comum"
 	labelCultivar      = "Cultivar"
@@ -43,18 +43,18 @@ const (
 	labelSilage        = "Ensilagem (aptidão)"
 )
 
-// Present on every cultivar Pasto Certo lists, so their absence means the page
-// changed shape rather than that this cultivar lacks a value.
+// Presentes em toda cultivar que o Pasto Certo lista, então sua ausência indica que a página
+// mudou de formato, não que falta o valor nesta cultivar.
 var requiredLabels = []string{labelCultivar, labelFertility}
 
-// RangeValue has the details response's range shape, so admin fills its form
-// from either with one converter.
+// RangeValue tem o formato de faixa da resposta de detalhes, para o admin preencher o formulário
+// a partir de qualquer um com um só conversor.
 type RangeValue struct {
 	Lower string `json:"lower"`
 	Upper string `json:"upper"`
 }
 
-// Values carries only what the page answered; JSON names match the details API.
+// Values traz só o que a página respondeu; os nomes JSON batem com a API de detalhes.
 type Values struct {
 	Propagation           *string     `json:"propagation,omitempty"`
 	FertilityRequirement  *int16      `json:"fertility_requirement,omitempty"`
@@ -73,11 +73,11 @@ type Values struct {
 	SeedingRateKgSpvHa    *RangeValue `json:"seeding_rate_kg_spv_ha,omitempty"`
 	TargetPlantsM2        *RangeValue `json:"target_plants_m2,omitempty"`
 	SowingDepthCm         *RangeValue `json:"sowing_depth_cm,omitempty"`
-	// Keyed by use: true adds it, false removes it. Pasto Certo flags only these two.
+	// Chave por uso: true adiciona, false remove. O Pasto Certo só marca estes dois.
 	Uses map[string]bool `json:"uses,omitempty"`
 }
 
-// Unrecognised is a value the page has but no parser could read; staff pick it.
+// Unrecognised é um valor que a página tem mas nenhum parser leu; o staff escolhe.
 type Unrecognised struct {
 	Field string `json:"field"`
 	Label string `json:"label"`
@@ -89,7 +89,7 @@ type Result struct {
 	Cultivar   string `json:"cultivar"`
 	SourceURL  string `json:"source_url"`
 	Values     Values `json:"values"`
-	// Field names the page has no label for: this cultivar lacks the value.
+	// Nomes de campo sem rótulo na página: esta cultivar não tem o valor.
 	Missing      []string       `json:"missing"`
 	Unrecognised []Unrecognised `json:"unrecognised"`
 }
@@ -117,10 +117,10 @@ func (m *mapper) scale(field, label string, dst **int16) {
 	*dst = &v
 }
 
-// Daily gain alone may go negative, as in cultivar's validateDetailRanges.
+// Só o ganho diário pode ser negativo, como em validateDetailRanges de cultivar.
 var negativeAllowed = map[string]bool{"daily_gain_g": true}
 
-// rangeOf reads one range from one or two labels (two seasons joined dry to wet).
+// rangeOf lê uma faixa de um ou dois rótulos (duas estações unidas da seca às águas).
 func (m *mapper) rangeOf(field string, dst **RangeValue, labels ...string) {
 	var joined *Range
 	for _, label := range labels {
@@ -183,13 +183,13 @@ func collapse(s string) string {
 	return strings.Join(strings.Fields(s), " ")
 }
 
-// Map turns a page's pairs into details values. A missing required label fails
-// the whole read, naming it; any other gap is reported per field, never guessed.
+// Map transforma os pares de uma página em valores de detalhes. Um rótulo obrigatório ausente
+// reprova a leitura toda, nomeando-o; qualquer outra lacuna é informada por campo, nunca adivinhada.
 func Map(pageURL string, pairs []Pair) (*Result, error) {
 	labels := make(map[string]string, len(pairs))
 	for _, p := range pairs {
 		label, value := collapse(p.Label), collapse(p.Value)
-		// An empty value is a label the page shows with nothing under it.
+		// Um valor vazio é um rótulo que a página mostra sem nada embaixo.
 		if label == "" || value == "" {
 			continue
 		}
@@ -227,7 +227,7 @@ func Map(pageURL string, pairs []Pair) (*Result, error) {
 	m.scale("cold_tolerance", labelCold, &v.ColdTolerance)
 	m.scale("spittlebug_resistance", labelSpittlebug, &v.SpittlebugResistance)
 	m.rangeOf("dm_yield_t_ha_year", &v.DmYieldTHaYear, labelDmYield)
-	// Legumes carry one yearly protein figure instead of the two grass seasons.
+	// Leguminosas trazem um número anual de proteína em vez das duas estações do capim.
 	protein := []string{labelProteinDry, labelProteinWet}
 	if _, dry := labels[labelProteinDry]; !dry {
 		if _, wet := labels[labelProteinWet]; !wet {

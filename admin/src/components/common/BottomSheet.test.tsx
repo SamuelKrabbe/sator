@@ -12,7 +12,7 @@ const open = (props: Partial<React.ComponentProps<typeof BottomSheet>> = {}) =>
 
 const phoneMatchMedia = window.matchMedia;
 
-// Chakra reads the variant off matchMedia, so a desktop window is one stub away.
+// O Chakra lê a variante do matchMedia, então uma janela desktop é só um stub.
 function stubWideWindow() {
     window.matchMedia = ((query: string) => ({
         matches: /min-width/.test(query),
@@ -49,8 +49,8 @@ describe("BottomSheet", () => {
         expect(screen.getByRole("button", { name: "Exportar imagem" })).toBeInTheDocument();
     });
 
-    // The two remaining ways out — backdrop tap and Escape — are Ark's dismissable
-    // layer, which jsdom does not drive. Both are asserted in Chromium instead.
+    // Backdrop e Escape são a dismissable layer do Ark, que o jsdom não aciona; os dois
+    // são verificados no Chromium.
 
     it("renders the subtitle only when one is given", () => {
         const { unmount } = open({ subtitle: "Conta por conta" });
@@ -61,10 +61,10 @@ describe("BottomSheet", () => {
         expect(screen.queryByText("Conta por conta")).not.toBeInTheDocument();
     });
 
-    // Both the content and the footer padded the inset, so a sheet with a footer
-    // lifted its action bar twice the home-indicator height.
+    // Conteúdo e footer aplicavam o inset, e um sheet com footer subia a barra de ações
+    // duas vezes a altura do home indicator.
     it("pads the bottom safe-area inset once: on the footer when there is one, else on the content", () => {
-        // jsdom drops env() values from computed style, so read the emitted rules.
+        // O jsdom descarta valores env() do estilo computado, então lê as regras emitidas.
         const rulesOf = (el: HTMLElement) => {
             const css = [...document.querySelectorAll("style")].map((s) => s.textContent).join("");
             return el.className.split(" ").map((c) => css.match(new RegExp(`\\.${c}\\{[^}]*\\}`))?.[0] ?? "").join("");

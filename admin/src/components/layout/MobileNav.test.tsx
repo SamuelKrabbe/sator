@@ -55,8 +55,7 @@ describe('MobileNav', () => {
   })
 
   it('renders the sliding indicator inside the active destination only', () => {
-    // One pill per bar, parented by the active link: two would cross-fade instead of
-    // travelling.
+    // Uma pílula por barra, filha do link ativo: duas fariam cross-fade em vez de se deslocar.
     const { container } = renderNav('/brands')
     const pills = container.querySelectorAll('[style*="secondary-container"]')
     expect(pills).toHaveLength(1)

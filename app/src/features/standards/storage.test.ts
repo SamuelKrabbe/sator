@@ -36,7 +36,7 @@ describe('saveStandards / getAllStandards', () => {
         await expect(getAllStandards('brand-1')).resolves.toEqual([standard()])
     })
 
-    // Another brand's cache is treated exactly like an empty one.
+    // O cache de outra marca é tratado exatamente como um vazio.
     it('treats a cache written by a different session brand as a miss', async () => {
         await saveStandards([standard()], 'brand-1')
 
@@ -68,8 +68,8 @@ describe('replaceAllStandards', () => {
         await expect(getAllStandards('brand-1')).resolves.toEqual([replacement])
     })
 
-    // Clearing then writing left a window where a read saw no standards, a brand with none.
-    // openDB is pre-warmed so both calls below queue their transactions in call order.
+    // Limpar e depois gravar deixava uma janela em que a leitura via marca sem padrões.
+    // openDB é pré-aquecido para as duas chamadas abaixo enfileirarem as transações em ordem.
     it('never exposes an empty store between the clear and the write', async () => {
         await saveStandards([standard()], 'brand-1')
         await openDB()

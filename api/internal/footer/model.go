@@ -2,7 +2,8 @@ package footer
 
 import "github.com/google/uuid"
 
-// A footer entry as read: a partner entry already carries its partner's live values.
+// FooterEntryModel é uma entrada de rodapé como lida: a de parceiro já traz os valores
+// atuais do parceiro.
 type FooterEntryModel struct {
 	ID          uuid.UUID
 	Position    int32

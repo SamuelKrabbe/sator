@@ -1,7 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
--- A deleted code's raw rows used to cascade away before its open months were rolled up; they
--- now keep the code as it was at ping time and lose only the link.
+-- As linhas brutas de um código apagado cascateavam antes de os meses abertos serem consolidados;
+-- agora guardam o código como era no ping e só perdem o vínculo.
 ALTER TABLE usage_days ADD COLUMN code TEXT;
 UPDATE usage_days u SET code = pb.code FROM partner_brands pb WHERE pb.id = u.partner_brand_id;
 ALTER TABLE usage_days ALTER COLUMN code SET NOT NULL;
@@ -11,11 +11,11 @@ ALTER TABLE usage_days ALTER COLUMN partner_brand_id DROP NOT NULL;
 ALTER TABLE usage_days DROP CONSTRAINT usage_days_partner_brand_id_fkey;
 ALTER TABLE usage_days ADD CONSTRAINT usage_days_partner_brand_id_fkey
     FOREIGN KEY (partner_brand_id) REFERENCES partner_brands(id) ON DELETE SET NULL;
--- Unique, not a key: an unlinked row's code is gone and pings no more, so its NULL never conflicts.
+-- Unique, não chave: o código de uma linha desvinculada sumiu e não pinga mais, então o NULL nunca conflita.
 CREATE UNIQUE INDEX idx_usage_days_code_device_day ON usage_days(partner_brand_id, device_id, day);
 
--- Months before the returned one may be claimed. A day's grace: a ping stamped just before
--- Brasília midnight can commit after the next month's first ping, and a claim is final.
+-- Meses antes do retornado podem ser reivindicados. Um dia de folga: um ping de pouco antes da
+-- meia-noite de Brasília pode commitar após o primeiro ping do mês seguinte, e reivindicar é definitivo.
 CREATE OR REPLACE FUNCTION usage_claim_horizon(at TIMESTAMPTZ)
 RETURNS DATE AS $$
   SELECT date_trunc('month', (at AT TIME ZONE 'America/Sao_Paulo') - INTERVAL '1 day')::date;
@@ -96,8 +96,8 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- A rename moves every store to the new code, or a code renamed and later deleted reports
--- under one key per name.
+-- Um rename leva todo store para o código novo, senão um código renomeado e depois apagado
+-- aparece com uma chave por nome.
 CREATE OR REPLACE FUNCTION usage_follow_code_rename()
 RETURNS trigger AS $$
 BEGIN

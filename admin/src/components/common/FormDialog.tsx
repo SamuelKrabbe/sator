@@ -10,30 +10,30 @@ export interface FormDialogProps {
     onClose: () => void;
     title: string;
     confirmLabel: string;
-    /** Return false when validation failed: the first invalid field then takes focus. */
+    /** Devolva false quando a validação falhar: o primeiro campo inválido recebe o foco. */
     onSubmit: () => boolean | void | Promise<boolean | void>;
     isSubmitting?: boolean;
-    /** M3 keeps a one-field form a basic dialog; longer ones go full-screen below md. */
+    /** O M3 mantém formulário de um campo como diálogo básico; os maiores viram full-screen abaixo de md. */
     fullScreenBelowMd?: boolean;
     closeOnInteractOutside?: boolean;
-    /** From md, room for a long grouped form (cultivar details) instead of the recipe's width. */
+    /** A partir de md, espaço para um formulário longo e agrupado (detalhes de cultivar) em vez da largura do recipe. */
     wide?: boolean;
     children: ReactNode;
 }
 
 const FIELD_SELECTOR = 'input:not([type="hidden"]):not([type="file"]):not([disabled]), textarea:not([disabled]), button:not([disabled])';
 
-// Where focus lands on open: the first control, as zag's default did when the body led the dialog.
+// Onde o foco cai ao abrir: o primeiro controle, como o padrão do zag fazia quando o corpo abria o diálogo.
 function firstField(formId: string): HTMLElement | null {
     const form = document.getElementById(formId);
     if (!form) return null;
     const candidates = Array.from(form.querySelectorAll<HTMLElement>(FIELD_SELECTOR));
-    // Tab reaches only the checked radio of a group, so an unchecked one is not a stop.
+    // O Tab só alcança o radio marcado de um grupo, então um desmarcado não é parada.
     return candidates.find((el) => !(el instanceof HTMLInputElement && el.type === "radio" && !el.checked)) ?? null;
 }
 
-// Every form dialog's shell. The confirm is a submit button bound by `form=`, so Enter in a
-// single-line field submits from either layout.
+/** Casca de todo diálogo de formulário. A confirmação é um submit ligado por `form=`, então Enter
+    num campo de uma linha envia nos dois layouts. */
 export function FormDialog({
     open,
     onClose,
@@ -58,7 +58,7 @@ export function FormDialog({
         if ((await onSubmit()) === false) focusFirstInvalid();
     };
 
-    // Reset on open: the bar's X and a successful save close without passing through here.
+    // Zera ao abrir: o X da barra e um salvamento bem-sucedido fecham sem passar por aqui.
     const [prevOpen, setPrevOpen] = useState(open);
     if (open !== prevOpen) {
         setPrevOpen(open);
@@ -66,7 +66,7 @@ export function FormDialog({
     }
 
     const handleOpenChange = ({ open: next }: { open: boolean }) => {
-        // Escape and the backdrop would otherwise drop a save still in flight.
+        // Senão Escape e o backdrop descartariam um salvamento ainda em andamento.
         if (next || isSubmitting) return;
         onClose();
     };
@@ -87,7 +87,7 @@ export function FormDialog({
                 motionPreset="slide-in-bottom"
             >
                 <Portal>
-                    {/* Geometry on positioner and content both: the recipe base outranks size="full". */}
+                    {/* Geometria no positioner e no content: a base do recipe vence size="full". */}
                     <Dialog.Positioner p={0} pt={0} pb={0} px={0} alignItems="stretch" overflow="hidden">
                         <Dialog.Backdrop />
                         <Dialog.Content
@@ -139,7 +139,7 @@ export function FormDialog({
         );
     }
 
-    // M3 basic dialog: Cancel and one filled confirm, no close icon beside them.
+    // Diálogo básico M3: Cancelar e uma confirmação preenchida, sem ícone de fechar ao lado.
     return (
         <Dialog.Root
             open={open}

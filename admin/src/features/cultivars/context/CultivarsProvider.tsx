@@ -38,8 +38,8 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // Reruns once login completes: sign-in is a client-side nav, so this app-root
-    // provider never remounts and the pre-login fetch would never retry.
+    // Roda de novo quando o login termina: o login é navegação no cliente, então este provider da
+    // raiz nunca remonta e o fetch de antes do login nunca tentaria de novo.
     if (!isAuthenticated) return;
 
     let isMounted = true;
@@ -62,8 +62,8 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
   }, [runBackgroundSync, isAuthenticated]);
 
   useEffect(() => {
-    // Same boot guard. The species list is a fixed reference table, so one fetch is
-    // enough — no cache, no SSE re-sync.
+    // Mesma guarda de boot. A lista de espécies é tabela de referência fixa, então um fetch basta:
+    // sem cache, sem ressincronizar por SSE.
     if (!isAuthenticated) return;
 
     let isMounted = true;
@@ -98,8 +98,8 @@ export function CultivarsProvider({ children }: { children: ReactNode }) {
     setError(null);
     setDetails(null);
 
-    // A late answer for a cultivar the drawer has since left must not land on the
-    // current one, hence the isMounted checks after every await.
+    // Uma resposta atrasada de uma cultivar que o drawer já deixou não pode cair na atual, daí as
+    // checagens de isMounted após cada await.
     const loadDetails = async () => {
       try {
         const fresh = await CultivarsRepository.refreshDetails(cultivarId);

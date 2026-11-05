@@ -5,8 +5,8 @@ import { getAllFooterEntries, replaceFooterEntries } from "../storage";
 import type { FooterEntry } from "../types";
 import { FooterEntriesContext } from "./FooterEntriesContext";
 
-// Null when the list could not be fetched; offline is the common case, and the
-// cached list then stays on screen.
+// Null quando a lista não pôde ser buscada; offline é o caso comum, e a lista em
+// cache continua na tela.
 async function fetchAndCache(): Promise<FooterEntry[] | null> {
   let fresh: FooterEntry[];
   try {
@@ -23,10 +23,10 @@ async function fetchAndCache(): Promise<FooterEntry[] | null> {
   return fresh;
 }
 
-// Mounted inside the signed-in layout, so it never bootstraps without a session.
+/** Montado dentro do layout autenticado, então nunca inicializa sem sessão. */
 export function FooterEntriesProvider({ children }: { children: ReactNode }) {
   const [entries, setFooterEntries] = useState<FooterEntry[] | null>(null);
-  // Only the latest sync may land: an SSE burst can finish out of order.
+  // Só a sincronização mais recente pode aplicar: uma rajada de SSE pode terminar fora de ordem.
   const requestRef = useRef(0);
 
   const sync = useCallback(() => {
@@ -43,7 +43,7 @@ export function FooterEntriesProvider({ children }: { children: ReactNode }) {
         console.warn("[entries] Could not read the cached entries:", err);
         return [];
       })
-      // A fetch that already landed is newer than the cache.
+      // Um fetch que já chegou é mais novo que o cache.
       .then((cached) => { if (!cancelled) setFooterEntries((current) => current ?? cached); });
     sync();
     return () => {

@@ -8,16 +8,16 @@ export interface FormFieldProps {
     errorText?: string;
     required?: boolean;
     id?: string;
-    /** M3 character counter; only for a length the API actually enforces. */
+    /** Contador de caracteres M3; só para um tamanho que a API impõe de fato. */
     counter?: { length: number; max: number };
 }
 
-// Optional fields say so in their label ("(opcional)"), as Google's admin consoles do, so a
-// required field carries no asterisk: `required` only sets aria-required.
+/** Campo opcional diz isso no rótulo ("(opcional)"), como nos consoles do Google, então campo
+    obrigatório não leva asterisco: `required` só define aria-required. */
 export function FormField({ label, children, helpText, errorText, required, id, counter }: FormFieldProps) {
     const invalid = Boolean(errorText);
-    // One description at a time: an error and a hint both wired into
-    // aria-describedby makes the screen reader read the stale one first.
+    // Uma descrição por vez: erro e dica juntos no aria-describedby fazem o leitor de tela ler
+    // primeiro o que está velho.
     const message = invalid ? (
         <Field.ErrorText textStyle="bodySm">{errorText}</Field.ErrorText>
     ) : (

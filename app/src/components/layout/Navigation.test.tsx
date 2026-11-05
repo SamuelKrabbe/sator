@@ -6,8 +6,8 @@ import { Navigation } from './Navigation'
 import { system } from '@/theme'
 
 describe('Navigation', () => {
-  // matchMedia is stubbed to no-match, so this asserts one real nav landmark rather
-  // than three hidden by CSS.
+  // O matchMedia é stub sem match, então isto verifica um landmark de navegação real, não
+  // três escondidos por CSS.
   it('renders exactly one navigation landmark', () => {
     render(
       <ChakraProvider value={system}>

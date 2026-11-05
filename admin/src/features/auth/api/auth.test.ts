@@ -14,11 +14,11 @@ describe('logout', () => {
     })
 
     it('refreshes an expired access token and retries logout instead of throwing', async () => {
-        // 1st call: POST /auth/logout with an expired access token cookie -> 401
+        // 1ª chamada: POST /auth/logout com cookie de acesso expirado -> 401
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
-        // 2nd call: POST /auth/refresh -> succeeds, new access token cookie set
+        // 2ª chamada: POST /auth/refresh -> sucesso, novo cookie de acesso
         fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
-        // 3rd call: retried POST /auth/logout -> succeeds
+        // 3ª chamada: POST /auth/logout repetido -> sucesso
         fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
 
         await expect(logout()).resolves.toBeUndefined()
@@ -31,7 +31,7 @@ describe('logout', () => {
     })
 
     it('resolves without throwing when the session is already fully expired', async () => {
-        // Both the access token and the refresh token are expired/invalid.
+        // O token de acesso e o de refresh estão expirados ou inválidos.
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
 

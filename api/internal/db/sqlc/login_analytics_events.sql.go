@@ -37,7 +37,7 @@ type GetLoginAnalyticsBreakdownRow struct {
 	EventCount int64   `json:"event_count"`
 }
 
-// A test code's logins are staff's own devices; rows from before it was marked stay hidden.
+// Logins de código de teste vêm de aparelhos da equipe; linhas de antes da marcação também somem.
 func (q *Queries) GetLoginAnalyticsBreakdown(ctx context.Context, arg GetLoginAnalyticsBreakdownParams) ([]GetLoginAnalyticsBreakdownRow, error) {
 	rows, err := q.db.Query(ctx, getLoginAnalyticsBreakdown, arg.SubjectID, arg.SubjectType)
 	if err != nil {

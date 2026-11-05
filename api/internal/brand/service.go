@@ -54,7 +54,7 @@ func (s *BrandService) CreateBrand(
 		return BrandModel{}, myerrors.ErrDefaultBrsBrandMustSellBrs
 	}
 
-	// Ahead of the upload: a rejected plate must not leave an orphan image in R2.
+	// Antes do upload: uma placa recusada não pode deixar imagem órfã no R2.
 	logoPlate, err := image.ResolveLogoPlate(image.LogoPlateLight, req.LogoPlate)
 	if err != nil {
 		return BrandModel{}, err
@@ -67,18 +67,18 @@ func (s *BrandService) CreateBrand(
 
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
-		_ = s.img.DeleteImage(ctx, imgModel.ID) // Cleanup on system failure
+		_ = s.img.DeleteImage(ctx, imgModel.ID)
 		return BrandModel{}, fmt.Errorf("starting transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
 
 	qtx := sqlc.New(tx)
 
-	// Only one brand may hold the default, so granting it strips the holder first,
-	// inside the insert's transaction.
+	// Só uma marca pode ser a padrão, então concedê-la tira a detentora antes, dentro da
+	// transação do insert.
 	if req.IsDefaultBrsBrand {
 		if err := qtx.ClearDefaultBrsBrand(ctx); err != nil {
-			_ = tx.Rollback(ctx) // no storage call while the transaction is open
+			_ = tx.Rollback(ctx) // nenhuma chamada ao storage com a transação aberta
 			_ = s.img.DeleteImage(ctx, imgModel.ID)
 			return BrandModel{}, fmt.Errorf("clearing previous default BRS brand: %w", err)
 		}
@@ -93,8 +93,8 @@ func (s *BrandService) CreateBrand(
 		LogoPlate:         logoPlate,
 	})
 	if err != nil {
-		_ = tx.Rollback(ctx)                    // no storage call while the transaction is open
-		_ = s.img.DeleteImage(ctx, imgModel.ID) // Undo storage save on constraint failures
+		_ = tx.Rollback(ctx)                    // nenhuma chamada ao storage com a transação aberta
+		_ = s.img.DeleteImage(ctx, imgModel.ID) // desfaz o upload em falha de constraint
 		if helpers.IsForeignKeyViolation(err) {
 			return BrandModel{}, myerrors.ErrPartnerNotFound
 		}
@@ -124,14 +124,14 @@ func (s *BrandService) CreateBrand(
 	return brand, nil
 }
 
-// Only claiming the flag moves it: ClearDefaultBrsBrand runs on that branch alone,
-// so that is the only edit that changes which brand every other one falls back to.
+// Só reivindicar a flag a move: ClearDefaultBrsBrand roda apenas nesse ramo, então é
+// a única edição que muda a marca de fallback de todas as outras.
 func defaultBrsHolderMoved(req BrandUpdateRequest) bool {
 	return req.IsDefaultBrsBrand != nil && *req.IsDefaultBrsBrand
 }
 
-// Every brand that cannot sell BRS reads the holder's name, logos and standards, so
-// any edit to the holder, and any claim of the flag, leaves their sessions stale.
+// Toda marca que não vende BRS lê nome, logos e padrões da detentora, então qualquer
+// edição nela, e qualquer reivindicação da flag, deixa essas sessões desatualizadas.
 func defaultBrsFallbackChanged(wasDefault bool, req BrandUpdateRequest) bool {
 	return wasDefault || defaultBrsHolderMoved(req)
 }
@@ -150,7 +150,7 @@ func (s *BrandService) UpdateBrand(
 		return BrandModel{}, fmt.Errorf("getting current brand: %w", err)
 	}
 
-	// Ahead of the upload: a rejected plate must not leave an orphan image in R2.
+	// Antes do upload: uma placa recusada não pode deixar imagem órfã no R2.
 	logoPlate, err := image.ResolveLogoPlate(existing.LogoPlate, req.LogoPlate)
 	if err != nil {
 		return BrandModel{}, err
@@ -183,7 +183,7 @@ func (s *BrandService) UpdateBrand(
 
 	qtx := sqlc.New(tx)
 	abort := func() {
-		_ = tx.Rollback(ctx) // no storage call while the transaction is open
+		_ = tx.Rollback(ctx) // nenhuma chamada ao storage com a transação aberta
 		dropNewLogo()
 	}
 
@@ -198,8 +198,8 @@ func (s *BrandService) UpdateBrand(
 		partnerID = *req.PartnerID
 	}
 
-	// These params are plain bools, so COALESCE cannot tell unset from false: carry
-	// the existing value or an unrelated name edit strips the brand's BRS license.
+	// Estes parâmetros são bools simples e COALESCE não separa ausente de false: carregue
+	// o valor atual, ou uma edição de nome tira a licença BRS da marca.
 	canSellBrs := existing.CanSellBrs
 	if req.CanSellBrs != nil {
 		canSellBrs = *req.CanSellBrs
@@ -210,8 +210,8 @@ func (s *BrandService) UpdateBrand(
 		isDefaultBrsBrand = *req.IsDefaultBrsBrand
 	}
 
-	// Strip the current holder in the same transaction, or the index rejects the
-	// write and an admin has to unset the old holder by hand.
+	// Tira a detentora atual na mesma transação, senão o índice recusa a escrita e um
+	// admin precisa desmarcar a antiga à mão.
 	if defaultBrsHolderMoved(req) {
 		if err := qtx.ClearDefaultBrsBrand(ctx); err != nil {
 			abort()
@@ -259,8 +259,8 @@ func (s *BrandService) UpdateBrand(
 	}
 
 	s.e.Broadcast(event)
-	// After the commit, so a signalled client's refetch cannot race a rollback. Every
-	// code selling this brand reads its name, logo and licence through its session.
+	// Depois do commit, para o refetch de um cliente avisado não correr contra um rollback.
+	// Todo código que vende a marca lê nome, logo e licença pela sessão.
 	for _, id := range codeIDs {
 		s.e.RefreshSessions(genericauth.PartnerBrandSubjectType, id.String())
 	}
@@ -297,8 +297,8 @@ func (s *BrandService) DeleteBrand(ctx context.Context, actorID, brandID uuid.UU
 
 	qtx := sqlc.New(tx)
 
-	// The owner's own codes go with the brand; a code of another partner makes the
-	// brand delete fail, which rolls these back.
+	// Os códigos do próprio dono vão junto com a marca; um código de outro parceiro faz o
+	// delete da marca falhar, o que desfaz estes.
 	ownerCodeIDs, err := qtx.DeleteOwnerCodesForBrand(ctx, brandID)
 	if err != nil {
 		return fmt.Errorf("deleting the owner's codes: %w", err)
@@ -353,7 +353,7 @@ func (s *BrandService) DeleteBrand(ctx context.Context, actorID, brandID uuid.UU
 		s.e.RefreshAllSessions(genericauth.PartnerBrandSubjectType)
 	}
 
-	// The dedup engine checks for other owners before the file is really removed.
+	// O motor de dedup verifica outros donos antes de remover o arquivo de fato.
 	_ = s.img.DeleteImage(ctx, brand.LogoImageID)
 
 	return nil
@@ -367,7 +367,7 @@ func (s *BrandService) ListBrandsByPartnerID(ctx context.Context, partnerID uuid
 	return FromListByPartnerRows(rows), nil
 }
 
-// Every brand across every partner, for the admin Marcas grid. Staff-only.
+// ListBrands lista todas as marcas de todos os parceiros, para a grade Marcas do admin. Só staff.
 func (s *BrandService) ListBrands(ctx context.Context) ([]BrandModel, error) {
 	rows, err := s.q.ListBrands(ctx)
 	if err != nil {
@@ -387,7 +387,7 @@ func (s *BrandService) GetBrandByID(ctx context.Context, brandID uuid.UUID) (Bra
 	return FromGetByIDRow(row), nil
 }
 
-// Decoupled from the sqlc rows so the resolution rule is unit-testable.
+// Desacoplado das linhas do sqlc para a regra de resolução ter teste unitário.
 type brsCandidate struct {
 	ID                 uuid.UUID
 	Name               string
@@ -396,8 +396,8 @@ type brsCandidate struct {
 	BrandLogoImageID   uuid.UUID
 }
 
-// Whose logos watermark a BRS report: the session's brand when licensed, else the
-// default. It errors rather than fall back — an unlicensed watermark is the bug.
+// Logos da marca d'água BRS: a marca da sessão quando licenciada, senão a padrão. Devolve
+// erro em vez de improvisar fallback — marca d'água sem licença é o bug.
 func resolveBrsBrand(session brsCandidate, fallback *brsCandidate) (brsCandidate, error) {
 	if session.CanSellBrs {
 		return session, nil
@@ -456,7 +456,7 @@ func (s *BrandService) ResolveBrsBrandForSession(
 	}, nil
 }
 
-// Narrowed to the id so callers can depend on a one-method interface.
+// ResolveBrsBrandIDForSession devolve só o id para quem chama depender de uma interface de um método.
 func (s *BrandService) ResolveBrsBrandIDForSession(ctx context.Context, partnerBrandID uuid.UUID) (uuid.UUID, error) {
 	brand, err := s.ResolveBrsBrandForSession(ctx, partnerBrandID)
 	if err != nil {
@@ -465,7 +465,7 @@ func (s *BrandService) ResolveBrsBrandIDForSession(ctx context.Context, partnerB
 	return brand.ID, nil
 }
 
-// The product a session sells, for the standards it reads.
+// ResolveSessionBrandID devolve o produto que a sessão vende, para os padrões que ela lê.
 func (s *BrandService) ResolveSessionBrandID(ctx context.Context, partnerBrandID uuid.UUID) (uuid.UUID, error) {
 	id, err := s.q.GetSessionBrandID(ctx, partnerBrandID)
 	if err != nil {
@@ -477,8 +477,8 @@ func (s *BrandService) ResolveSessionBrandID(ctx context.Context, partnerBrandID
 	return id, nil
 }
 
-// Names the brand a toggle would strip the default from; ErrNoBrsBrandConfigured
-// when nobody holds it.
+// GetDefaultBrsBrandInfo nomeia a marca de que a opção tiraria o padrão;
+// ErrNoBrsBrandConfigured quando nenhuma o detém.
 func (s *BrandService) GetDefaultBrsBrandInfo(ctx context.Context) (DefaultBrsBrandInfoModel, error) {
 	row, err := s.q.GetDefaultBrsBrand(ctx)
 	if err != nil {
@@ -490,7 +490,7 @@ func (s *BrandService) GetDefaultBrsBrandInfo(ctx context.Context) (DefaultBrsBr
 	return DefaultBrsBrandInfoModel{ID: row.ID, Name: row.Name}, nil
 }
 
-// A name of only spaces is as empty as "", and padding would make one brand look like two.
+// Nome só de espaços vale "", e espaços nas pontas fariam uma marca parecer duas.
 func resolveName(current string, req *string) (string, error) {
 	if req == nil {
 		return current, nil

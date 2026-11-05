@@ -1,7 +1,7 @@
 declare const __APP_NAME__: string
 
-// A database of its own: IndexedDB cannot downgrade, so a version bump of `_db` or
-// `_local` would make a rollback to the previous build throw VersionError everywhere.
+// Banco próprio: o IndexedDB não faz downgrade, então subir a versão de `_db` ou `_local`
+// faria um rollback para o build anterior lançar VersionError em todo lugar.
 const DB_NAME = `${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}_outbox`
 const DB_VERSION = 1
 
@@ -19,8 +19,8 @@ export function openOutboxDb(): Promise<IDBDatabase> {
     }
     req.onsuccess = () => {
       const db = req.result
-      // Closing lets another tab's upgrade or delete through; clearing dbPromise stops later
-      // callers reusing the closed connection.
+      // Fechar deixa passar o upgrade ou delete de outra aba; zerar dbPromise impede que
+      // chamadas seguintes reusem a conexão fechada.
       db.onversionchange = () => {
         db.close()
         dbPromise = null

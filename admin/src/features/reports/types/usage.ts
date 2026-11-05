@@ -2,12 +2,12 @@ import type { Granularity } from "./report";
 
 export type UsageDimension = "city" | "state" | "brand" | "partner" | "code" | "device_type" | "os";
 
-/** The series the chart can draw; PDFs and summaries sent have none. */
+/** As séries que o gráfico desenha; PDFs e resumos enviados não têm. */
 export type UsageMetric = "active_codes" | "active_devices" | "days_of_use";
 
 export interface UsageTotals {
   active_codes: number;
-  /** Null when the range reaches past the raw window: devices are counted only there. */
+  /** Null quando o período passa da janela bruta: dispositivos só são contados nela. */
   active_devices: number | null;
   days_of_use: number;
   pdfs_sent: number;
@@ -25,10 +25,10 @@ export interface UsageSummaryResponse {
   totals: UsageTotals;
   compare_totals: UsageTotals;
   series: UsageBucket[];
-  /** Empty when a daily range is compared against months that exist only as rollups. */
+  /** Vazio quando um período diário é comparado com meses que só existem como rollups. */
   compare_series: UsageBucket[];
   granularity: Granularity;
-  /** The range's early part was read in whole months, so a mid-month start is overstated. */
+  /** O começo do período foi lido em meses inteiros, então um início no meio do mês sai superestimado. */
   rollup: boolean;
   compare_rollup: boolean;
 }
@@ -47,7 +47,7 @@ export interface UsageBreakdownRow {
   devices: number | null;
   days_of_use: number;
   last_seen: string;
-  /** Null for device_type and os when the comparison reaches past the raw window. */
+  /** Null para device_type e os quando a comparação passa da janela bruta. */
   compare: UsageCompareValues | null;
 }
 

@@ -42,7 +42,7 @@ export interface CustomRangeFieldsProps {
   onChange: (range: { from: string; to: string }) => void;
 }
 
-// In the page body, not the header: two date inputs do not fit the 52px phone bar.
+/** No corpo da página, não no cabeçalho: dois inputs de data não cabem na barra de 52px do celular. */
 export function CustomRangeFields({ from, to, onChange }: CustomRangeFieldsProps) {
   const { t } = useLanguage();
   const field = (label: string, value: string, set: (next: string) => void, bound: { min?: string; max?: string }) => (

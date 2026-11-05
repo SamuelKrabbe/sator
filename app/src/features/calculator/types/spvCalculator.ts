@@ -1,6 +1,6 @@
 export interface FormState {
   cultivarName: string;
-  cultivarStandard: string; // a standard id, 'other', or '' when unselected
+  cultivarStandard: string; // id de padrão, 'other', ou '' sem seleção
   customPMS: string | null;
   plantationMethod: 'throw' | 'inline' | '';
   plantationLineSpacing: string;
@@ -9,7 +9,7 @@ export interface FormState {
   germination: string;
   weightPerHectare: string;
   pricePerKg: string;
-  // 'target' asks for established plants and derives weightPerHectare from them.
+  /** 'target' pede plantas estabelecidas e deriva weightPerHectare delas. */
   quantityMode: 'weight' | 'target';
   plantTarget: string;
 }

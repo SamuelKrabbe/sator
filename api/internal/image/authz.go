@@ -10,8 +10,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// The session a presign is being resolved for. Explicit rather than read from the
-// context inside the service, so the authorization rule is testable on its own.
+// Viewer é a sessão para a qual um presign é resolvido. Explícita, não lida do contexto
+// dentro do serviço, para a regra de autorização ter teste próprio.
 type Viewer struct {
 	SubjectType string
 	SubjectID   uuid.UUID
@@ -29,9 +29,9 @@ func ViewerFromContext(ctx context.Context) (Viewer, error) {
 	return Viewer{SubjectType: claims.SubjectType, SubjectID: id}, nil
 }
 
-// Not-found rather than forbidden: a distinct 403 would confirm that an id exists.
+// Not-found, não forbidden: um 403 distinto confirmaria que o id existe.
 func (s *ImageService) authorizeView(ctx context.Context, viewer Viewer, id uuid.UUID) error {
-	// Staff run admin/ across every partner, brand and user; only brands are scoped.
+	// O staff opera o admin/ sobre todo parceiro, marca e usuário; só marcas têm escopo.
 	if viewer.SubjectType != auth.PartnerBrandSubjectType {
 		return nil
 	}

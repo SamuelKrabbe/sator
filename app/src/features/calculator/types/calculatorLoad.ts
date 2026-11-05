@@ -1,6 +1,6 @@
 import type { FormState } from './spvCalculator';
 
-// Handed to the calculator through router state when another route changes what it shows.
+/** Passado ao calculador pelo router state quando outra rota muda o que ele mostra. */
 export type CalculatorLoad =
   | { kind: 'cultivar'; cultivarName: string }
   | { kind: 'edit'; entryId: string }

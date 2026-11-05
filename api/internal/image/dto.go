@@ -20,7 +20,7 @@ type ImageResponse struct {
 	CreatedAt  string `json:"created_at"`
 }
 
-// Embedded by partner, brand and user responses — import it, don't redeclare it.
+// ImageSummaryResponse é embutido nas respostas de parceiro, marca e usuário — importe, não redeclare.
 type ImageSummaryResponse struct {
 	StorageKey string  `json:"storage_key"`
 	MimeType   string  `json:"mime_type"`
@@ -29,13 +29,13 @@ type ImageSummaryResponse struct {
 	Hash       *string `json:"hash,omitempty"`
 }
 
-// A short-lived presigned GET for a private object.
+// ImageURLResponse é um GET pré-assinado de vida curta para um objeto privado.
 type ImageURLResponse struct {
 	URL       string `json:"url"`
 	ExpiresAt string `json:"expires_at"`
 }
 
-// Resolves many ids in one round trip, instead of one request per grid logo.
+// BatchImageURLRequest resolve vários ids numa ida, em vez de uma requisição por logo da grade.
 type BatchImageURLRequest struct {
 	IDs []uuid.UUID `json:"ids" validate:"required,min=1,max=200"`
 }

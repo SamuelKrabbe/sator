@@ -22,8 +22,8 @@ describe("LoadingState", () => {
     });
 
     it("lets a fr column actually take the free space", () => {
-        // The row is a Flex, where a `1fr` width is meaningless CSS — the
-        // column collapsed and the skeleton stopped matching the real row.
+        // A linha é um Flex, onde largura `1fr` é CSS sem sentido: a coluna colapsava e o skeleton
+        // deixava de bater com a linha real.
         const { container } = render(<LoadingState rows={1} columns={["36px", "1fr", "100px"]} />);
         const row = container.querySelector('[data-testid="skeleton-row"]') as HTMLElement;
         const [fixed, fluid] = Array.from(row.children) as HTMLElement[];

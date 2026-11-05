@@ -3,8 +3,8 @@ import { act, render } from '@testing-library/react'
 import { EventsProvider } from './EventsProvider'
 import { refreshSession } from '@/features/auth/api/auth'
 
-// jsdom has no EventSource; this stub records every instance so a test can see
-// how often the provider reopened the stream.
+// O jsdom não tem EventSource; este stub registra cada instância para o teste ver quantas vezes
+// o provider reabriu o stream.
 class FakeEventSource {
     static last: FakeEventSource | null = null
     static opened = 0
@@ -48,8 +48,8 @@ describe('EventsProvider reconnect', () => {
         act(() => dropped.onerror!())
         await vi.advanceTimersByTimeAsync(3000)
 
-        // An expired access cookie is the common reason the stream 401s, and
-        // EventSource cannot renew one by itself.
+        // Cookie de acesso expirado é o motivo comum de o stream levar 401, e o EventSource não o
+        // renova sozinho.
         expect(refreshSession).toHaveBeenCalledTimes(1)
         expect(FakeEventSource.last).not.toBe(dropped)
     })

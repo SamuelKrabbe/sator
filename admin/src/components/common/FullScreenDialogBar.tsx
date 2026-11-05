@@ -8,13 +8,13 @@ interface FullScreenDialogBarProps {
     title: string;
     onClose: () => void;
     closeDisabled?: boolean;
-    /** The rule under the bar appears only once the body scrolls, as M3's top app bar does. */
+    /** A linha sob a barra só aparece quando o corpo rola, como na top app bar do M3. */
     isScrolled: boolean;
-    /** The trailing text action; a dialog that saves as it goes has none. */
+    /** A ação de texto à direita; um diálogo que salva enquanto edita não tem. */
     action?: ReactNode;
 }
 
-// M3 full-screen dialog top bar: close, title, then the optional action.
+/** Barra superior do diálogo full-screen M3: fechar, título e a ação opcional. */
 export function FullScreenDialogBar({ title, onClose, closeDisabled, isScrolled, action }: FullScreenDialogBarProps) {
     const { t } = useLanguage();
     return (

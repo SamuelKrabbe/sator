@@ -9,21 +9,21 @@ const ALLOWED_LOGO_TYPES = ["image/png", "image/svg+xml", "image/webp", "image/j
 
 interface LogoUploadFieldProps {
     label: string;
-    /** The newly picked, unsaved file; only it can be cleared. */
+    /** O arquivo recém-escolhido e não salvo; só ele pode ser limpo. */
     file: File | null;
-    /** What the preview shows: the picked file or the stored logo. */
+    /** O que a prévia mostra: o arquivo escolhido ou o logo gravado. */
     displayUrl: string | null;
     errorText?: string;
     required?: boolean;
     onFileChange: (file: File | null) => void;
-    /** A file refused for its type or size, with the message to show. */
+    /** Um arquivo recusado pelo tipo ou tamanho, com a mensagem a mostrar. */
     onReject: (message: string) => void;
     onBlur?: () => void;
     inputTestId?: string;
 }
 
-// The three logo forms (partner, brand, footer) had drifted into three copies, one of them a
-// div no keyboard could reach.
+/** Os três formulários de logo (parceiro, marca, rodapé) tinham virado três cópias, uma delas um
+    div que o teclado não alcançava. */
 export function LogoUploadField({ label, errorText, required, ...rest }: LogoUploadFieldProps) {
     return (
         <FormField label={label} errorText={errorText} required={required}>
@@ -80,7 +80,7 @@ function LogoPicker({
                 borderColor={invalid ? "danger" : displayUrl ? "primary" : "outline"}
                 borderRadius="surface"
                 p={4}
-                // Clears the remove button, which sits over this end.
+                // Abre espaço para o botão de remover, que fica sobre esta ponta.
                 pe={file ? 12 : 4}
                 cursor="pointer"
                 aria-invalid={invalid || undefined}
@@ -103,7 +103,7 @@ function LogoPicker({
                     {displayUrl ? (
                         <Image src={displayUrl} alt="" w="full" h="full" objectFit="contain" />
                     ) : (
-                        // No semantic role matches this exact faint step; outlineVariant is the nearest.
+                        // Nenhum papel semântico bate com este tom fraco exato; outlineVariant é o mais próximo.
                         <Icon color="outlineVariant" boxSize={5}>
                             <MdHideImage />
                         </Icon>

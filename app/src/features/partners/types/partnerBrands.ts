@@ -4,17 +4,21 @@ import type { LogoPlate } from "@/utils/logoPlate";
 export interface AuthBrandResponse {
     id: string;
     partner_id: string;
-    // The product this code sells. Absent on a session cached before the field existed.
+    /** O produto que este código vende. Ausente numa sessão em cache anterior ao campo. */
     brand_id?: string;
     logo_image_id: string;
     logo_image?: ImageSummary;
-    // Which plate the logo is painted on. Absent on brands cached before the
-    // field existed, which is exactly the light default.
+    /**
+     * Placa em que o logo é pintado. Ausente em marcas em cache anteriores ao campo,
+     * o que equivale ao padrão claro.
+     */
     logo_plate?: LogoPlate;
     name: string;
-    code: string; // 4-digit code
-    // Decides locally whether BRS standards need fetching at all: the endpoint
-    // resolves a licensed brand to itself.
+    code: string; // 4 dígitos
+    /**
+     * Decide localmente se é preciso buscar os padrões BRS: o endpoint resolve uma
+     * marca licenciada para ela mesma.
+     */
     can_sell_brs: boolean;
     created_at: string;
 }

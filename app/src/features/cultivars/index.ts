@@ -1,5 +1,5 @@
-// Lazy components stay out of this barrel: eager code imports it, so a re-export
-// puts them back in the entry chunk and the split yields no chunk.
+// Componentes lazy ficam fora deste barrel: código eager o importa, então um re-export
+// os devolve ao chunk de entrada e a divisão não gera chunk.
 export * from './api';
 export * from './context';
 export * from './storage';

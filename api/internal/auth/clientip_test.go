@@ -16,7 +16,7 @@ func TestClientIP(t *testing.T) {
 	}{
 		{"untrusted ignores both headers", false, "1.1.1.1", "2.2.2.2", "192.0.2.1"},
 		{"trusted reads X-Real-IP", true, "1.1.1.1", "2.2.2.2, 1.1.1.1", "1.1.1.1"},
-		// The client writes the leftmost X-Forwarded-For entry itself.
+		// O próprio cliente escreve a entrada mais à esquerda de X-Forwarded-For.
 		{"trusted never reads X-Forwarded-For", true, "", "2.2.2.2", "192.0.2.1"},
 	}
 	for _, tt := range tests {

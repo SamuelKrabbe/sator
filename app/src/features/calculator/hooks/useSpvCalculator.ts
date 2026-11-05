@@ -23,8 +23,8 @@ import { warnPersistenceFailed } from './persistence';
 import { useComparisons, type AddResult } from './useComparisons';
 import { useSettledCommit } from './useSettledCommit';
 
-// Android discards backgrounded PWAs, which reloads and wipes useState;
-// sessionStorage survives that but still clears when the tab closes.
+// O Android descarta PWAs em segundo plano, o que recarrega e zera o useState;
+// o sessionStorage sobrevive a isso e ainda limpa quando a aba fecha.
 const FORM_STORAGE_KEY = 'spv-calculator-form';
 const RESULT_STORAGE_KEY = 'spv-calculator-result';
 const AREA_STORAGE_KEY = 'spv-calculator-area';
@@ -49,7 +49,7 @@ function readFromStorage<T>(key: string, fallback: T): T {
   }
 }
 
-// A form cached by an older build lacks later fields, so it is normalised on the way in.
+// Um form guardado por um build antigo não tem campos posteriores, então é normalizado na leitura.
 function readFormFromStorage(): FormState {
   try {
     const raw = sessionStorage.getItem(FORM_STORAGE_KEY);
@@ -60,8 +60,10 @@ function readFormFromStorage(): FormState {
   }
 }
 
-// Reads the standards context; StandardsProvider owns the bootstrap and the SSE
-// listener for every call site. Thread the result down as a prop.
+/**
+ * Lê o contexto de padrões; o StandardsProvider é dono do bootstrap e do listener SSE
+ * para todo ponto de uso. Passe o resultado adiante como prop.
+ */
 export function useSPVCalculator() {
   const { t, language } = useLanguage();
   const { cultivars } = useCultivars();
@@ -76,8 +78,8 @@ export function useSPVCalculator() {
   const [form, setForm] = useState<FormState>(readFormFromStorage);
   const [result, setResult] = useState<Result | null>(() => readFromStorage(RESULT_STORAGE_KEY, null));
   const [areaInput, setAreaInput] = useState(readAreaFromStorage);
-  // The form loadEntry set, recalculated once the lists it depends on have settled. Held by
-  // reference so any later edit drops it rather than recalculating unasked.
+  // O form que loadEntry definiu, recalculado quando as listas de que depende assentam.
+  // Guardado por referência para qualquer edição posterior descartá-lo sem recalcular.
   const [pendingRecalc, setPendingRecalc] = useState<FormState | null>(null);
   const history = useHistorySession(brand?.id);
   const { comparisons, isComparisonFull, addComparison, removeComparison, insertComparison } = useComparisons();
@@ -85,22 +87,22 @@ export function useSPVCalculator() {
   const selectedCultivar = cultivars.find((c: CultivarResponse) => c.name === form.cultivarName);
   const isBrsCultivar = selectedCultivar?.is_brs ?? false;
 
-  // The BRS endpoint resolves to the session brand when it holds the licence, so a
-  // licensed brand is already looking at the right list.
+  // O endpoint BRS resolve para a marca da sessão quando ela tem a licença, então uma
+  // marca licenciada já está vendo a lista certa.
   const useBrsStandards = isBrsCultivar && brand?.can_sell_brs !== true;
   const activeStandards = useBrsStandards ? brsStandards : standards;
-  // Until the first read settles the list is only "Outro", which a seller in a hurry takes.
+  // Até a primeira leitura assentar a lista é só "Outro", que um vendedor com pressa escolhe.
   const standardsLoading = useBrsStandards ? brsStandardsLoading : standardsListLoading;
   const standardsError = useBrsStandards ? brsStandardsError : null;
 
-  // An SSE sync can replace either list under a held selection, leaving a blank select
-  // or a result computed against a standard that no longer exists, both silently.
+  // Um sync SSE pode trocar qualquer lista sob uma seleção mantida, deixando o select em
+  // branco ou um resultado contra um padrão que não existe mais, ambos em silêncio.
   useEffect(() => {
     const stale = findStaleSelection(form, cultivars, activeStandards, standardsLoading);
     if (!stale) return;
 
-    // The external system here is the SSE-driven list, which reaches this hook as
-    // context, so there is no callback to clear the selection from.
+    // O sistema externo aqui é a lista vinda do SSE, que chega a este hook como contexto,
+    // então não há callback de onde limpar a seleção.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setForm((current) => ({
       ...current,
@@ -117,8 +119,8 @@ export function useSPVCalculator() {
     });
   }, [form, cultivars, activeStandards, standardsLoading, t]);
 
-  // Runs after the stale-selection effect, whose findings it reads from the same render:
-  // calculateResults throws on a zero PMS, which a vanished standard would produce.
+  // Roda depois do efeito de seleção obsoleta, cujo resultado lê do mesmo render:
+  // calculateResults lança com PMS zero, que um padrão sumido produziria.
   useEffect(() => {
     if (!pendingRecalc) return;
     if (form !== pendingRecalc) {
@@ -126,14 +128,14 @@ export function useSPVCalculator() {
       setPendingRecalc(null);
       return;
     }
-    // A cold start reaches here before either list has arrived; consuming the flag
-    // then would drop the recalculation for good.
+    // Um cold start chega aqui antes de qualquer lista; consumir a flag nesse momento
+    // perderia o recálculo de vez.
     if (standardsLoading || cultivars.length === 0) return;
     if (form.cultivarStandard !== '' && form.cultivarStandard !== 'other' && activeStandards.length === 0) return;
     setPendingRecalc(null);
     if (findStaleSelection(form, cultivars, activeStandards, false)) return;
     if (!selectedCultivar || !isFormValid(form, selectedCultivar, activeStandards, language)) return;
-    // Today's PMS may differ from the one the entry was saved with, and the target must still hold.
+    // O PMS de hoje pode diferir do salvo com a entrada, e a meta ainda tem de se manter.
     const resolved = resolveQuantity(form, selectedCultivar, activeStandards, language);
     if (!resolved) return;
     if (resolved.weightPerHectare !== form.weightPerHectare) setForm(resolved);
@@ -158,9 +160,8 @@ export function useSPVCalculator() {
     if (!persisted) warnPersistenceFailed(t);
   }, [result, t]);
 
-  // The area is read from the field, not from the entry: it is what the seller is looking at.
-  // Settled, not per keystroke: each patch is two IndexedDB transactions on a busy phone.
-  // Flushed before every record, freeze and end, so the area reaches the entry it was typed for.
+  // A área vem do campo e assenta antes de gravar: cada patch são duas transações IndexedDB.
+  // O flush antes de todo registro, congelamento e fim leva a área à entrada em que foi digitada.
   const { schedule: scheduleAreaPatch, flush: flushAreaPatch } = useSettledCommit(history.patchArea, AREA_PATCH_DELAY_MS);
   useEffect(() => {
     if (result) scheduleAreaPatch(areaInput);
@@ -188,7 +189,7 @@ export function useSPVCalculator() {
     return newResult;
   };
 
-  // Called once a PDF has actually left the app, with the names typed for it.
+  // Chamado quando um PDF de fato saiu do app, com os nomes digitados para ele.
   const freezeHistory = (client: DeliveredClient) => {
     flushAreaPatch();
     history.freeze(client, result ? snapshot(form, result) : null);
@@ -204,13 +205,13 @@ export function useSPVCalculator() {
       standardName: standard?.name ?? '',
       form,
       result,
-      // Omitted rather than stored empty, so a blank field is never mistaken for a value.
+      // Omitido em vez de gravado vazio, para um campo em branco nunca passar por valor.
       ...(areaInput ? { areaHa: areaInput } : {}),
     });
-    // A refused add must not cost the user the calculation they just ran.
+    // Uma adição recusada não pode custar ao usuário o cálculo que ele acabou de fazer.
     if (added !== 'added') return added;
-    // Same effect as editing any field: the user must Calculate again before
-    // adding, which stops an identical entry being added twice by accident.
+    // Mesmo efeito de editar qualquer campo: o usuário precisa calcular de novo antes de
+    // adicionar, o que impede adicionar duas vezes a mesma entrada por engano.
     setResult(null);
     flushAreaPatch();
     history.end();
@@ -225,8 +226,8 @@ export function useSPVCalculator() {
     history.end();
   };
 
-  // The option list swaps wholesale on a BRS flip, so a retained standard id can point
-  // at nothing, which reads as "Other" with no PMS.
+  // A lista de opções troca inteira numa virada BRS, então um id de padrão retido pode não
+  // apontar para nada, o que aparece como "Outro" sem PMS.
   const selectCultivar = (name: string) => {
     const nextIsBrs = cultivars.find((c: CultivarResponse) => c.name === name)?.is_brs ?? false;
     const nextForm = { ...form, cultivarName: name };
@@ -234,7 +235,7 @@ export function useSPVCalculator() {
     setResult(null);
   };
 
-  // Always recalculates: a stored result is a snapshot, and the calculator shows today's data.
+  // Sempre recalcula: um resultado guardado é um snapshot, e o calculador mostra os dados de hoje.
   const loadEntry = (nextForm: FormState, areaHa = '') => {
     setForm(nextForm);
     setAreaInput(areaHa);

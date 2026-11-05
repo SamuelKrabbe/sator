@@ -46,8 +46,8 @@ vi.mock('@/features/feedback', () => ({
   FeedbackDialog: ({ open }: { open: boolean }) => <div data-testid="feedback-open">{String(open)}</div>,
 }))
 
-// jsdom resolves every breakpoint to base, so the popover branch needs forcing for
-// the one test that covers it.
+// O jsdom resolve todo breakpoint para base, então o ramo do popover precisa ser
+// forçado no único teste que o cobre.
 let breakpointOverride: 'drawer' | 'popover' | undefined
 
 vi.mock('@chakra-ui/react', async (importOriginal) => {
@@ -81,8 +81,8 @@ function renderSurface(initialEntry = '/cultivars') {
   )
 }
 
-// Back after a close must land on the page before the surface, never reopen it: a close
-// that pushed left the open entry right behind it.
+// Voltar depois de fechar tem de cair na página anterior à superfície, nunca reabri-la:
+// um fechar que empilhava deixava a entrada aberta logo atrás.
 describe('AccountSurface closing and the history stack', () => {
   function renderHistory(entries: string[]) {
     const router = createMemoryRouter(
@@ -187,7 +187,7 @@ describe('AccountSurface', () => {
     expect(screen.getByTestId('search').textContent).toContain('account=root')
   })
 
-  // The same sheet as the cultivar and comparison ones, so it leaves the same way.
+  // O mesmo sheet da cultivar e da comparação, então sai do mesmo jeito.
   it('on a phone, claims a downward drag as the other sheets do', () => {
     renderSurface('/cultivars?account=root')
     const sheet = screen.getByRole('dialog')
@@ -236,8 +236,8 @@ describe('AccountSurface', () => {
   })
 
   it('opens the popover trigger with exactly one navigation, not a duplicate history push', async () => {
-    // asChild merges onClick with its own open, so a trigger carrying one pushes twice
-    // and the first back press is dead. Needs a data router for router.subscribe.
+    // O asChild junta o onClick ao seu open, então um gatilho com onClick próprio empilha
+    // duas vezes e o primeiro voltar morre. Precisa de data router para router.subscribe.
     breakpointOverride = 'popover'
     const router = createMemoryRouter(
       [
@@ -271,8 +271,8 @@ describe('AccountSurface', () => {
   })
 
   it('returns from a detail pane to root as a pop, not a push, over the select-a-value path', async () => {
-    // The return to root pops the entry it pushed; pushing a third landed the next
-    // back press forward, on the pane the user just left.
+    // A volta à raiz desempilha a entrada que empilhou; empilhar uma terceira mandava o
+    // próximo voltar para a frente, no painel que o usuário acabou de deixar.
     const router = createMemoryRouter(
       [
         {
@@ -308,13 +308,12 @@ describe('AccountSurface', () => {
   })
 
   it('does not open the feedback dialog until the closing surface has finished its exit', async () => {
-    // The two layers must never share Ark's stack: the closing surface's unmount
-    // dismissed the just-opened dialog. Asserts the property, not the timing.
+    // As duas camadas nunca podem dividir a pilha do Ark: o unmount da superfície fechando
+    // dispensava o diálogo recém-aberto. Verifica a propriedade, não o timing.
     renderSurface('/cultivars?account=root')
     await userEvent.click(screen.getByRole('button', { name: 'open support' }))
 
     await waitFor(() => expect(screen.getByTestId('feedback-open')).toHaveTextContent('true'))
-    // The surface's own content is gone by the time the dialog is open.
     expect(screen.queryByRole('button', { name: 'open support' })).not.toBeInTheDocument()
   })
 
@@ -333,18 +332,18 @@ describe('AccountSurface', () => {
     expect(screen.queryByRole('button', { name: 'install' })).not.toBeInTheDocument()
   })
 
-  // Last in the file: fireEvent is needed to beat the exit settling, which leaves
-  // scheduling state later tests should not inherit.
+  // Último do arquivo: o fireEvent é preciso para vencer o fim da saída, que deixa
+  // estado de agendamento que os testes seguintes não devem herdar.
   it('clears the pending-support flag on reopen, so a later close does not fire support unbidden', async () => {
-    // The flag clears on open, not only on exit-complete: a mid-exit reopen may never
-    // fire it, and the next unrelated close would open the dialog unbidden.
+    // A flag limpa ao abrir, não só no exit-complete: uma reabertura no meio da saída pode
+    // nunca dispará-lo, e o próximo fechar abriria o diálogo sem pedido.
     renderSurface('/cultivars?account=root')
     fireEvent.click(screen.getByRole('button', { name: 'open support' }))
     fireEvent.click(screen.getByRole('button', { name: 'open account' }))
 
     expect(screen.getByTestId('feedback-open')).toHaveTextContent('false')
-    // Give a queued onExitComplete from the original close every chance to
-    // fire; it must not flip the dialog open now that the reopen cleared it.
+    // Dá toda chance a um onExitComplete enfileirado pelo fechar original; ele não pode
+    // abrir o diálogo agora que a reabertura limpou a flag.
     await act(() => new Promise((resolve) => setTimeout(resolve, 300)))
     expect(screen.getByTestId('feedback-open')).toHaveTextContent('false')
   })

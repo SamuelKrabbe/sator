@@ -13,8 +13,10 @@ interface CalculationTraceProps {
     labels: Record<string, EntryLabel>
 }
 
-// The verdict is a sales argument, so its arithmetic must be checkable by hand. A sheet:
-// opened inline on the page, it buried the argument it exists to defend.
+/**
+ * O veredito é argumento de venda, então a conta tem de ser conferível à mão. É uma folha:
+ * aberta inline na página, enterrava o argumento que existe para defender.
+ */
 export function CalculationTrace({ entries, labels }: CalculationTraceProps) {
     const { t, locale, language } = useLanguage()
     const [isOpen, setIsOpen] = useState(false)
@@ -60,8 +62,8 @@ export function CalculationTrace({ entries, labels }: CalculationTraceProps) {
                                     borderWidth="1px"
                                     borderColor="border"
                                 >
-                                    {/* The sheet covers the legend that maps A and B to
-                                        their entries, so each column names itself. */}
+                                    {/* A folha cobre a legenda que liga A e B às entradas,
+                                        então cada coluna se nomeia. */}
                                     <Stack gap={1}>
                                         <Flex align="center" gap={2} minW={0}>
                                             {label?.chip && <SubjectChip chip={label.chip} />}
@@ -95,8 +97,8 @@ export function CalculationTrace({ entries, labels }: CalculationTraceProps) {
                                                 <Text textStyle="bodySm" color="text" fontWeight="semibold">
                                                     {t(step.labelKey)}
                                                 </Text>
-                                                {/* The plain sentence comes before the arithmetic: the
-                                                    formula is the proof, not the explanation. */}
+                                                {/* A frase simples vem antes da conta: a fórmula é a
+                                                    prova, não a explicação. */}
                                                 <Text textStyle="bodySm" color="muted" mb={1}>
                                                     {t(step.helpKey)}
                                                 </Text>
@@ -130,8 +132,8 @@ export function CalculationTrace({ entries, labels }: CalculationTraceProps) {
                         <Stack gap={4}>
                             <Box>
                                 <Text textStyle="label" color="muted">{t('trace.deltaTitle')}</Text>
-                                {/* Round numbers, not these entries: 201.976 ÷ 159.396 proves the
-                                    rule without showing it, and the steps above already do. */}
+                                {/* Números redondos, não estas entradas: 201.976 ÷ 159.396 prova a
+                                    regra sem mostrá-la, e os passos acima já mostram. */}
                                 <Text textStyle="body" color="text">{t('trace.deltaRule')}</Text>
                             </Box>
                             <Box>

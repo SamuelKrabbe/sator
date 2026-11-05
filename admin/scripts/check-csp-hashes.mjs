@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// The CSP in vercel.json pins the built index.html's inline boot script by hash.
-// Editing that script without recomputing the hash white-screens the SPA on the
-// next deploy, so this runs against dist/ after a build.
+// A CSP do vercel.json fixa por hash o script de boot inline do index.html gerado; editá-lo
+// sem recalcular deixa o SPA em tela branca no próximo deploy. Roda sobre dist/ após o build.
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'

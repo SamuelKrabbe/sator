@@ -10,8 +10,8 @@ describe('toBrandFormData', () => {
         expect(form.get('logo_plate')).toBe('dark')
     })
 
-    // An omitted plate must stay omitted: the API reads a missing field as
-    // "leave it alone", and an empty string as a malformed request.
+    // Placa omitida tem de continuar omitida: a API lê campo ausente como "deixe como está" e string
+    // vazia como requisição malformada.
     it('omits the plate when the caller did not set one', () => {
         const form = toBrandFormData({ name: 'Golden', logo })
         expect(form.has('logo_plate')).toBe(false)

@@ -1,5 +1,5 @@
-// Lazy routes and dialogs stay out of this barrel: eager code imports it, so a
-// re-export puts them back in the entry chunk. The type-only export is erased.
+// Rotas e diálogos lazy ficam fora deste barrel: código eager o importa, e um re-export os
+// devolve ao chunk de entrada. O export só de tipo é apagado.
 export type { ClientData } from './GeneratePDFDialog';
 
 export * from './CalculationTrace';

@@ -13,8 +13,8 @@ const { authState, eventsState, getStandardsMock, getBrsStandardsMock } = vi.hoi
 }))
 
 vi.mock('@/features/auth', () => ({ useAuth: () => authState }))
-// useEntitySync is a no-op here: these tests drive the session_refresh counter, not
-// entity events. Its own coverage is in features/events/hooks.
+// useEntitySync é no-op aqui: estes testes movem o contador session_refresh, não
+// eventos de entidade. A cobertura dele fica em features/events/hooks.
 vi.mock('@/features/events', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     useEvents: () => eventsState,
@@ -66,8 +66,8 @@ beforeEach(async () => {
 })
 
 describe('StandardsProvider', () => {
-    // The endpoint resolves to the session brand itself for a licensed brand, so the
-    // request would return rows the plain standards store already holds.
+    // Para marca licenciada o endpoint resolve para a própria marca da sessão, então a
+    // requisição devolveria linhas que o store comum já tem.
     it('never fetches BRS standards for a brand that can sell BRS', async () => {
         authState.brand = { id: 'brand-1', can_sell_brs: true }
 
@@ -86,8 +86,8 @@ describe('StandardsProvider', () => {
         await waitFor(() => expect(getByTestId('counts').textContent).toBe('1:1'))
     })
 
-    // No cultivar is selected here: the point is that the list is already warm when
-    // the user finally picks one.
+    // Nenhuma cultivar selecionada aqui: o ponto é a lista já estar quente quando o
+    // usuário enfim escolher uma.
     it('resyncs the BRS list on a session_refresh, because the licence may have moved', async () => {
         authState.brand = { id: 'brand-2', can_sell_brs: false }
         const { rerender } = renderProvider()
@@ -99,8 +99,7 @@ describe('StandardsProvider', () => {
         await waitFor(() => expect(getBrsStandardsMock).toHaveBeenCalledTimes(2))
     })
 
-    // A failed sync must not collapse into an empty list, which reads as a brand
-    // with no standards at all.
+    // Um sync que falha não pode virar lista vazia, que parece uma marca sem padrões.
     it('keeps the cached BRS list when the sync fails', async () => {
         authState.brand = { id: 'brand-2', can_sell_brs: false }
         const { getCachedBrsStandards } = await import('../brsApi')
@@ -115,7 +114,7 @@ describe('StandardsProvider', () => {
         consoleErrorSpy.mockRestore()
     })
 
-    // The previous brand's rows must not stay on screen while the next brand's load.
+    // As linhas da marca anterior não podem ficar na tela enquanto as da próxima carregam.
     it('drops the previous brand standards and reloads when the session brand changes', async () => {
         authState.brand = { id: 'brand-1', can_sell_brs: true }
         const { getByTestId, rerender } = render(<StandardsProvider><LoadingProbe /></StandardsProvider>)
@@ -128,8 +127,8 @@ describe('StandardsProvider', () => {
         expect(getByTestId('state').textContent).toBe('0:0:true')
     })
 
-    // A slow fetch for brand A lands after the session moved to brand B: it must
-    // neither paint A's list nor replace B's rows with A's.
+    // Um fetch lento da marca A chega depois de a sessão ir para a marca B: não pode
+    // pintar a lista de A nem trocar as linhas de B pelas de A.
     it('discards a standards fetch that resolves after the session brand changed', async () => {
         const slowA = deferred<{ id: string; name: string; pms: object }[]>()
         getStandardsMock
@@ -190,8 +189,8 @@ describe('StandardsProvider', () => {
         expect(getByTestId('ids').textContent).toBe('s1|bB')
     })
 
-    // Offline, the worker answers from its cache with a normal 200, so "now" would stamp
-    // old data as fresh; the Date the response carries is when it was really served.
+    // Offline, o worker responde do cache com um 200 normal, então "agora" carimbaria dado
+    // velho como novo; o Date da resposta diz quando ela foi de fato servida.
     describe('sync stamp', () => {
         const HOUR = 3_600_000
         const STAMPS_KEY = 'sator-sync-stamps'
@@ -214,7 +213,7 @@ describe('StandardsProvider', () => {
 
             renderProvider()
 
-            // The stamp is written after the rows are cached, so the list showing is not enough.
+            // O carimbo é gravado depois de as linhas irem ao cache; a lista aparecer não basta.
             await waitFor(() => expect(stampOf()).toBe(at))
         })
 

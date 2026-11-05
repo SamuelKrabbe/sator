@@ -26,8 +26,8 @@ describe('clearApiCache', () => {
         expect(() => clearApiCache()).not.toThrow()
     })
 
-    // pwa.ts's unregister fallback reloads into a page no worker controls, with the
-    // old session's entries still in the cache.
+    // O fallback de unregister do pwa.ts recarrega numa página que nenhum worker controla, com as
+    // entradas da sessão anterior ainda no cache.
     it('deletes the API cache itself when no worker controls the page', async () => {
         const del = vi.fn().mockResolvedValue(true)
         vi.stubGlobal('caches', { delete: del })

@@ -11,13 +11,13 @@ const config = defineConfig({
       backgroundColor: "bg",
       color: "text",
       fontFamily: "body",
-      // Chrome on Android claims a downward drag at the top for pull-to-refresh, which
-      // stole the sheet-close gesture on a real device. DevTools never reproduces it.
+      // O Chrome no Android toma um arrasto para baixo no topo como pull-to-refresh, o que
+      // roubava o gesto de fechar o sheet num aparelho real. O DevTools nunca reproduz isso.
       overscrollBehaviorY: "none",
     },
     "#root": {
-      // Gutters belong to each route's Container; here they double-padded every screen.
-      // The insets stay — they guard the landscape notch.
+      // Gutters são do Container de cada rota; aqui duplicavam o padding de toda tela.
+      // Os insets ficam: protegem o notch em paisagem.
       paddingLeft: "env(safe-area-inset-left)",
       paddingRight: "env(safe-area-inset-right)",
     },
@@ -25,16 +25,16 @@ const config = defineConfig({
       boxSizing: "border-box",
       colorScheme: { _light: "light", _dark: "dark" },
     },
-    // Green appears here despite being reserved elsewhere: a focus ring is
-    // state, not decoration. focus-visible only — a mouse click must not ring.
+    // Verde aqui apesar de reservado em outros lugares: anel de foco é estado, não
+    // decoração. Só focus-visible: um clique de mouse não pode ganhar anel.
     "*:focus-visible": {
       outlineWidth: "2px",
       outlineStyle: "solid",
       outlineColor: "primary",
       outlineOffset: "2px",
     },
-    // Collapsed, not cancelled: dialogs wait on animationend to unmount, so
-    // animation: none leaves them open forever.
+    // Encurtado, não cancelado: diálogos esperam animationend para desmontar, e
+    // animation: none os deixa abertos para sempre.
     "*, *::before, *::after": {
       "@media (prefers-reduced-motion: reduce)": {
         animationDuration: "0.01ms !important",

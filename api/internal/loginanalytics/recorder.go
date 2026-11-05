@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// GeoLookuper is the subset of *geoip.Updater the recorder needs — kept as
-// an interface so tests can fake it without touching a real .mmdb file.
+// GeoLookuper é a parte de *geoip.Updater que o recorder usa — interface para os testes
+// a simularem sem um .mmdb real.
 type GeoLookuper interface {
 	Lookup(ip string) (city, state, country string, err error)
 }
@@ -24,8 +24,8 @@ func NewRecorder(q sqlc.Querier, geo GeoLookuper, logger *slog.Logger) *Recorder
 	return &Recorder{q: q, geo: geo, logger: logger}
 }
 
-// Best-effort: it runs after the login already succeeded, so a failure here is
-// logged and dropped, never returned.
+// RecordLogin é melhor esforço: roda depois de o login já ter dado certo, então uma falha
+// aqui é logada e descartada, nunca devolvida.
 func (r *Recorder) RecordLogin(ctx context.Context, subjectID uuid.UUID, subjectType, ip, userAgent, clientTimezone string) {
 	city, state, country, err := r.geo.Lookup(ip)
 	if err != nil {
@@ -33,8 +33,8 @@ func (r *Recorder) RecordLogin(ctx context.Context, subjectID uuid.UUID, subject
 		city, state, country = "", "", ""
 	}
 
-	// Empty geo is normal for LAN, carrier-NAT and proxy addresses, and the row cannot
-	// tell those from a missing database — so log which IP produced nothing.
+	// Geo vazio é normal para LAN, NAT de operadora e proxy, e a linha não distingue isso
+	// de um banco ausente — então loga qual IP não deu nada.
 	if city == "" && state == "" && country == "" {
 		r.logger.Debug("loginanalytics: no geo resolved for client IP", "ip", ip)
 	}
@@ -58,8 +58,8 @@ func (r *Recorder) RecordLogin(ctx context.Context, subjectID uuid.UUID, subject
 	}
 }
 
-// nullable stores an empty string as SQL NULL so the breakdown query has a
-// single "unknown" bucket per column rather than one for NULL and one for the empty string.
+// nullable grava string vazia como NULL para a consulta de distribuição ter um só balde
+// "unknown" por coluna, não um para NULL e outro para vazio.
 func nullable(s string) *string {
 	if s == "" {
 		return nil

@@ -27,16 +27,16 @@ export interface BuiltPdf {
   shareText: string
 }
 
-// Basso stands in for a logo that fails to load, never a BRS licence holder's. Full
-// size: the watermark is stamped larger than the footer asset, and resampled anyway.
+// A Basso substitui um logo que não carrega, nunca o de um licenciado BRS. Tamanho cheio:
+// a marca d'água é carimbada maior que o asset do rodapé, e reamostrada de qualquer forma.
 export const BUNDLED_FALLBACK_LOGO = '/logos/basso/basso.png'
 export const BUNDLED_WATERMARK_FALLBACKS: WatermarkFallbacks = {
   partnerLogo: BUNDLED_FALLBACK_LOGO,
   partnerBrandLogo: BUNDLED_FALLBACK_LOGO,
 }
 
-// Standard names are admin-entered data, not translation keys — return them
-// verbatim and never pass them through `t`.
+// Nomes de padrão são dados digitados no admin, não chaves de tradução: devolva-os
+// como estão e nunca os passe por `t`.
 export function standardLabel(
   form: FormState,
   standards: StandardWithPms[],
@@ -79,8 +79,8 @@ export async function buildPdfDocument(
   )
   const { marginX, font, leading, space } = spec
 
-  // Measured on the Mombaça report: 1.6MB of uncompressed streams against 110KB.
-  // These are shared over WhatsApp from a phone on rural mobile data.
+  // Medido no relatório de Mombaça: 1,6MB de streams sem compressão contra 110KB.
+  // Estes circulam por WhatsApp a partir de um celular em dados móveis rurais.
   const doc = new jsPDF({ compress: true, format: spec.format })
   doc.setLineHeightFactor(spec.lineHeightFactor)
 
@@ -91,7 +91,7 @@ export async function buildPdfDocument(
 
   let currentY = headerHeight + space.afterHeader
 
-  // Title plus the first row of the table under it; the rest of the table flows on by itself.
+  // Título mais a primeira linha da tabela abaixo; o resto da tabela continua sozinho.
   const roomFor = (firstRow: string[], fontSize: number, pad: typeof spec.table.pad.detail, labelWidth: number) =>
     space.titleToTable +
     tableStartNeed(doc, [labelWidth, spec.pageWidth - 2 * spec.table.margin - labelWidth], { cells: firstRow, fontSize, pad })
@@ -158,7 +158,7 @@ export async function buildPdfDocument(
     spec.table.pad.detail,
   )
 
-  // The same rows as the comparison, so a client reads a cultivar one way everywhere.
+  // As mesmas linhas da comparação, para o cliente ler uma cultivar do mesmo jeito em todo lugar.
   const profileRows = glanceRows(cultivarDetails, locale, t).filter((row) => row.value != null)
   if (profileRows.length) {
     detailSection(t('pdf.cultivarProfileTitle'), profileRows.map((row) => [row.label, row.value ?? '']), spec.table.pad.detail)
@@ -302,8 +302,8 @@ export async function buildPdfDocument(
 
 const COPY_TIMEOUT_MS = 1000
 
-// WhatsApp on Android drops the caption of a shared document, so the message also goes
-// to the clipboard. Bounded: a write that never settles must not hold up the share.
+// O WhatsApp no Android descarta a legenda de um documento compartilhado, então a mensagem
+// também vai para a área de transferência. Com limite: uma escrita que nunca resolve não pode travar o share.
 export async function copyShareMessage(text: string): Promise<boolean> {
   if (!navigator.clipboard?.writeText) return false
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -323,7 +323,7 @@ export async function copyShareMessage(text: string): Promise<boolean> {
   }
 }
 
-// Copied first: the write needs the page focused, which the share sheet takes away.
+// Copiado antes: a escrita precisa da página com foco, que o share sheet tira.
 export async function shareOrDownloadPdf({ doc, filename, shareTitle, shareText }: BuiltPdf): Promise<{ outcome: ShareOutcome; messageCopied: boolean }> {
   const messageCopied = await copyShareMessage(shareText)
   const outcome = await shareOrDownloadFile({

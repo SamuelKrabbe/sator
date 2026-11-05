@@ -67,7 +67,7 @@ describe('StandardDialog source picker', () => {
 
         await waitFor(() => expect(screen.getByRole('combobox')).toBeInTheDocument());
 
-        fireEvent.click(radios[0]); // back to "empty"
+        fireEvent.click(radios[0]); // de volta a "empty"
         await waitFor(() => expect(screen.queryByRole('combobox')).not.toBeInTheDocument());
 
         fireEvent.click(radios[2]); // "share"
@@ -82,7 +82,7 @@ describe('StandardDialog radio', () => {
         const radios = screen.getAllByRole('radio', { hidden: true });
         fireEvent.click(radios[1]);
 
-        // ItemControl alone renders no dot, so a checked radio was only a fill.
+        // ItemControl sozinho não renderiza o ponto, então um rádio marcado era só preenchimento.
         await waitFor(() => expect(document.querySelectorAll('[data-checked] .dot')).toHaveLength(1));
     });
 });

@@ -7,7 +7,7 @@ export type Delta =
   | { kind: "new" }
   | { kind: "change"; pct: number };
 
-/** "none" when both sides are zero, "new" when there was nothing to compare against. */
+/** "none" quando os dois lados são zero, "new" quando não havia com o que comparar. */
 export function computeDelta(current: number, previous: number): Delta {
   if (previous === 0) return current === 0 ? { kind: "none" } : { kind: "new" };
   return { kind: "change", pct: (current - previous) / previous };
@@ -25,8 +25,8 @@ export function formatCount(value: number, locale: string): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
 }
 
-// Results arrive JS-formatted ("37.505"); rounded as the app shows them, where a tenth of a
-// plant is noise except below 10.
+/** Os resultados chegam formatados em JS ("37.505"); arredondados como o app os mostra, onde um
+    décimo de planta é ruído exceto abaixo de 10. */
 export function formatCalculated(value: number, locale: string, decimals = Math.abs(value) < 10 ? 1 : 0): string {
   return new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
 }
@@ -35,7 +35,7 @@ export function formatKg(value: number, locale: string): string {
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)} kg`;
 }
 
-// R$ and US$ are written out in every language: the report never converts between them.
+/** R$ e US$ são escritos por extenso em todo idioma: o relatório nunca converte entre eles. */
 export function formatMoney(value: number, currency: "BRL" | "USD", locale: string): string {
   const number = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
   return `${currency === "BRL" ? "R$" : "US$"} ${number}`;
@@ -54,7 +54,7 @@ export function formatMetric(metric: Metric, value: number, locale: string): str
   }
 }
 
-// For a card too narrow for the full figure: "R$ 1,2 mi" over "R$ 1.234.567,89".
+/** Para um card estreito demais para o número completo: "R$ 1,2 mi" em vez de "R$ 1.234.567,89". */
 export function formatMetricCompact(metric: Metric, value: number, locale: string): string {
   const number = new Intl.NumberFormat(locale, { notation: "compact" }).format(value);
   switch (metric) {
@@ -88,7 +88,7 @@ function utcDate(date: string): Date {
   return new Date(Date.UTC(y, m - 1, d));
 }
 
-/** A bucket's date from the API (YYYY-MM-DD; a month is keyed by its first day). */
+/** A data de um bucket vinda da API (YYYY-MM-DD; um mês é indexado pelo primeiro dia). */
 export function formatBucket(date: string, granularity: Granularity, locale: string, long = false): string {
   const options: Intl.DateTimeFormatOptions =
     granularity === "month"
@@ -99,7 +99,7 @@ export function formatBucket(date: string, granularity: Granularity, locale: str
   return new Intl.DateTimeFormat(locale, options).format(utcDate(date));
 }
 
-/** A YYYY-MM-DD from the range controls, shown as the reader's own date. */
+/** Um YYYY-MM-DD dos controles de período, mostrado como data de quem lê. */
 export function formatRangeDate(date: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" }).format(utcDate(date));
 }

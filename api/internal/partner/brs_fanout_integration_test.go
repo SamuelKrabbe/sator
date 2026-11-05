@@ -18,7 +18,7 @@ import (
 
 type recordedSignals struct {
 	refreshedAll int
-	// Code id to the reason its sessions were told.
+	// Id do código para o motivo informado às suas sessões.
 	revoked map[string]string
 }
 
@@ -37,11 +37,11 @@ type fanoutFixture struct {
 	actorID uuid.UUID
 	owner   sqlc.Partner
 	other   sqlc.Partner
-	// Sold by other, so other's deactivation is what ends its sessions.
+	// Vendido por other, então é a desativação de other que encerra suas sessões.
 	otherCode sqlc.PartnerBrand
 }
 
-// Basso owns the default BRS brand; Vetmais owns an ordinary one.
+// A Basso é dona da marca BRS padrão; a Vetmais, de uma comum.
 func setupFanout(t *testing.T) fanoutFixture {
 	t.Helper()
 	ctx := context.Background()
@@ -145,8 +145,8 @@ func TestDeletePartner_DefaultBrsOwnerRefreshesFallbackSessions(t *testing.T) {
 	}
 }
 
-// The guard already fails the next request; without the signal an open app kept
-// selling until it happened to make one.
+// O guard já reprova a próxima requisição; sem o sinal um app aberto seguia
+// vendendo até fazer uma.
 func TestUpdatePartner_DeactivatingSignsItsCodesOutWithTheReason(t *testing.T) {
 	f := setupFanout(t)
 	ctx := context.Background()
@@ -168,7 +168,7 @@ func TestUpdatePartner_DeactivatingSignsItsCodesOutWithTheReason(t *testing.T) {
 		t.Fatalf("revoked %v, want %v", f.rec.revoked, want)
 	}
 
-	// Already inactive: nothing is live to sign out, so an edit stays quiet.
+	// Já inativo: nada vivo para deslogar, então uma edição fica quieta.
 	f.rec.revoked = nil
 	if _, err := f.svc.UpdatePartner(ctx, f.actorID, f.other.ID, PartnerUpdateRequest{IsActive: &inactive}, nil); err != nil {
 		t.Fatalf("saving while inactive: %v", err)

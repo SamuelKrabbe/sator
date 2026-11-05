@@ -44,18 +44,18 @@ type Config struct {
 	LogLevel              string
 	AllowUserRegistration bool
 
-	// Only safe behind a proxy that overwrites X-Real-IP; otherwise any caller
-	// spoofs it and resets their own rate-limit budget.
+	// Seguro só atrás de um proxy que sobrescreve X-Real-IP; sem ele, qualquer cliente
+	// forja o cabeçalho e zera o próprio limite de tentativas.
 	TrustProxyHeaders bool
 
-	// Resend over HTTPS, not SMTP: some hosts block outbound SMTP entirely.
+	// Resend por HTTPS, não SMTP: alguns hosts bloqueiam SMTP de saída.
 	ResendAPIKey string
 	EmailTimeout time.Duration
 	EmailFrom    string
 	SupportEmail string
 
-	// Origins a caller may supply as its own invite appURL. Exact scheme+host match,
-	// same convention as AllowedOrigins.
+	// Origens que um cliente pode enviar como appURL do convite. Esquema+host exatos,
+	// como em AllowedOrigins.
 	AllowedInviteOrigins []string
 
 	SuperuserEmail    string
@@ -69,12 +69,12 @@ type Config struct {
 
 	ImagePresignExpiry time.Duration
 
-	// The Pasto Certo reader service; either empty answers its route 503 rather than
-	// failing startup, so an environment without the reader still runs.
+	// Serviço leitor do Pasto Certo; qualquer um vazio faz a rota responder 503 em vez de
+	// derrubar a inicialização, e um ambiente sem o leitor continua rodando.
 	ReaderURL   string
 	ReaderToken string
 
-	// Both empty degrades geo lookup to unavailable rather than failing startup.
+	// Os dois vazios deixam a geolocalização indisponível em vez de derrubar a inicialização.
 	MaxMindAccountID  string
 	MaxMindLicenseKey string
 	GeoIPDBPath       string
@@ -199,8 +199,8 @@ func LoadConfig() *Config {
 		StorageBucket:    os.Getenv("STORAGE_BUCKET"),
 		StorageRegion:    parseString("STORAGE_REGION", "auto"),
 
-		// Long enough that a client's stored URL survives between visits: at 15min
-		// every page load paid a presign round trip before an image could start.
+		// Longo para a URL guardada no cliente sobreviver entre visitas: com 15min, cada
+		// carregamento pagava um presign antes de a imagem começar.
 		ImagePresignExpiry: parseDuration("IMAGE_PRESIGN_EXPIRY", 24*time.Hour),
 
 		MaxMindAccountID:  os.Getenv("MAXMIND_ACCOUNT_ID"),
@@ -208,8 +208,8 @@ func LoadConfig() *Config {
 		GeoIPDBPath:       parseString("GEOIP_DB_PATH", "./geoip/GeoLite2-City.mmdb"),
 	}
 
-	// A short secret makes every token forgeable, so fail startup rather than run an
-	// effectively unauthenticated API.
+	// Segredo curto torna todo token forjável: melhor falhar na inicialização que rodar
+	// uma API na prática sem autenticação.
 	if len(cfg.JWTSecret) < minJWTSecretBytes {
 		log.Fatalf(
 			"JWT_SECRET is missing or too short (%d bytes); must be at least %d bytes",

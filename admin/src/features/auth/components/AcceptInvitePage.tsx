@@ -71,7 +71,7 @@ export function AcceptInvitePage() {
                     <form ref={containerRef} noValidate onSubmit={handleSubmit}>
                         <Stack gap={6}>
                             <Stack gap={4}>
-                                {/* The 8-character rule is supporting text, so it stays visible once typing starts. */}
+                                {/* A regra de 8 caracteres é texto de apoio, então continua visível depois que a digitação começa. */}
                                 <FormField
                                     label={t('acceptInvite.newPasswordLabel')}
                                     helpText={t('acceptInvite.newPasswordPlaceholder')}

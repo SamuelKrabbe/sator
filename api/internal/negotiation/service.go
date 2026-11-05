@@ -34,8 +34,8 @@ func NewService(
 	return &Service{db: db, q: q, e: e, geo: geo, logger: logger, now: time.Now}
 }
 
-// created is false when the id already existed: a retry after a lost response, which
-// must change nothing and announce nothing.
+// Create devolve created false quando o id já existia: um retry após resposta perdida, que
+// não deve mudar nem anunciar nada.
 func (s *Service) Create(
 	ctx context.Context,
 	partnerBrandID uuid.UUID,
@@ -47,7 +47,7 @@ func (s *Service) Create(
 		return false, err
 	}
 
-	// Before Begin: a slow lookup must not hold a transaction open.
+	// Antes do Begin: uma consulta lenta não pode segurar uma transação aberta.
 	city, state, country, gerr := s.geo.Lookup(ip)
 	if gerr != nil {
 		s.logger.Error("negotiation: geo lookup failed, storing empty location", "error", gerr)
@@ -99,7 +99,7 @@ func (s *Service) Create(
 		if oerr != nil {
 			return false, fmt.Errorf("reading negotiation owner: %w", oerr)
 		}
-		// A replay of the caller's own record; anyone else's id must not be answered "stored".
+		// Replay do próprio registro do chamador; o id de outro não pode receber resposta "stored".
 		if owner == nil || *owner != seller.ID {
 			return false, myerrors.ErrNegotiationIDTaken
 		}

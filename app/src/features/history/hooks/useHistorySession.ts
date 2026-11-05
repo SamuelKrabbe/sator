@@ -5,7 +5,7 @@ import { listHistory, putHistory } from '../storage/historyStorage'
 import { isComparisonHistory, type CalculationHistoryEntry, type HistoryEntry } from '../types'
 import { isOpen, planHistoryWrite } from '../utils/historySession'
 
-// Survives Android's forced reload; AuthProvider clears it on sign-out with the rest.
+// Sobrevive ao reload forçado do Android; o AuthProvider o limpa no logout junto com o resto.
 const SESSION_STORAGE_KEY = 'spv-calculator-history-session'
 
 export interface HistorySnapshot {
@@ -35,9 +35,10 @@ const calculationOf = (entry: HistoryEntry | undefined) => (entry && !isComparis
 
 const withOptional = (value: string | undefined) => (value ? value : undefined)
 
-// A "session" is one run of Calculates that edit the same calculation, so a seller
-// nudging the price does not bury the list in near-duplicates. Writes run one after
-// another: two quick Calculates would otherwise both see no entry and both create one.
+/**
+ * Uma "sessão" é uma sequência de Calcular sobre o mesmo cálculo, para não lotar a lista de
+ * quase-duplicatas. Escritas em série: dois Calcular rápidos criariam duas entradas.
+ */
 export function useHistorySession(brandId: string | undefined) {
   const sessionId = useRef<string | null>(readSessionId())
   const queue = useRef<Promise<void>>(Promise.resolve())
@@ -48,7 +49,7 @@ export function useHistorySession(brandId: string | undefined) {
     else removeSession(SESSION_STORAGE_KEY)
   }, [])
 
-  // A failed write must never take the result off the screen, so it only warns.
+  // Uma escrita que falha nunca pode tirar o resultado da tela, então só avisa.
   const enqueue = useCallback((task: () => Promise<void>) => {
     queue.current = queue.current.then(task).catch((error: unknown) => {
       console.warn('[history] could not save the calculation', error)
@@ -88,13 +89,13 @@ export function useHistorySession(brandId: string | undefined) {
     })
   }, [brandId, enqueue])
 
-  // Ordered behind pending writes, or a Calculate still in flight would reopen the session.
+  // Enfileirado atrás das escritas pendentes, ou um Calcular ainda em andamento reabriria a sessão.
   const end = useCallback(() => {
     enqueue(async () => setSession(null))
   }, [enqueue, setSession])
 
-  // A delivered PDF is a fact about what a client received; the snapshot only matters when
-  // the session was already ended (a restored entry), so the delivery is still recorded.
+  // Um PDF entregue é um fato sobre o que o cliente recebeu; o snapshot só importa se a sessão
+  // já tinha terminado (entrada restaurada), e mesmo assim a entrega é registrada.
   const freeze = useCallback((client: DeliveredClient, snapshot: HistorySnapshot | null) => {
     if (!brandId) return
     enqueue(async () => {
@@ -102,7 +103,7 @@ export function useHistorySession(brandId: string | undefined) {
       const open = entries
         .filter((entry) => !isComparisonHistory(entry))
         .find((entry) => entry.id === sessionId.current && isOpen(entry))
-      // The snapshot is what the PDF printed, so it wins over a session row that may lag it.
+      // O snapshot é o que o PDF imprimiu, então vence uma linha de sessão que pode estar defasada.
       const base: CalculationHistoryEntry | null = snapshot
         ? {
             ...(open ?? { id: crypto.randomUUID(), sessionBrandId: brandId, at: Date.now() }),

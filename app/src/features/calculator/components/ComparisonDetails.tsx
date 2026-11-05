@@ -12,12 +12,14 @@ interface ComparisonDetailsProps {
     defaultOpen?: boolean
 }
 
-// A disclosure, not a select: both calculations must stay on screen at once, while
-// costing no height above the verdict.
+/**
+ * Disclosure, não select: os dois cálculos ficam na tela ao mesmo tempo sem custar
+ * altura acima do veredito.
+ */
 export function ComparisonDetails({ entries, onRemove, onEdit, defaultOpen = false }: ComparisonDetailsProps) {
     const { t } = useLanguage()
-    // Side-by-side cards show one quantity, so decimals are decided across all of them; an
-    // entry whose snapshot has no figure does not vote.
+    // Cards lado a lado mostram uma grandeza, então as casas decimais se decidem entre todos;
+    // uma entrada cujo snapshot não tem o número não vota.
     const seedFigures = entries
         .map((entry) =>
             parseCalculatedNumber(
@@ -29,8 +31,8 @@ export function ComparisonDetails({ entries, onRemove, onEdit, defaultOpen = fal
         .filter((value) => Number.isFinite(value))
     const countScale = seedFigures.length > 0 ? Math.max(...seedFigures.map(Math.abs)) : undefined
 
-    // lazyMount + unmountOnExit: without both, the collapsed content is still
-    // in the DOM (just hidden), so the cards render and stay query-visible.
+    // lazyMount + unmountOnExit: sem os dois, o conteúdo recolhido segue no DOM (só
+    // oculto), e os cards renderizam e continuam visíveis às queries.
     return (
         <Collapsible.Root defaultOpen={defaultOpen} lazyMount unmountOnExit>
             <Collapsible.Trigger asChild>
@@ -45,8 +47,8 @@ export function ComparisonDetails({ entries, onRemove, onEdit, defaultOpen = fal
                     borderRadius="control"
                     bg="surfaceContainer"
                     color="text"
-                    // The trigger reads the collapsible's data-state; the icon is its child, so
-                    // the selector lives here. Reduced motion drops the turn, not the state.
+                    // O gatilho lê o data-state do collapsible; o ícone é filho dele, então o seletor
+                    // fica aqui. Movimento reduzido tira o giro, não o estado.
                     css={{
                         '& > svg': { transition: 'transform 200ms ease' },
                         '&[data-state=open] > svg': { transform: 'rotate(180deg)' },

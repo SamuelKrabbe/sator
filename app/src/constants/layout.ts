@@ -1,24 +1,24 @@
-// M3's navigation bar is 80dp. The bar is position: fixed, so every element
-// that would otherwise sit underneath it reserves this height by hand.
+/** A barra de navegação do M3 tem 80dp. É position: fixed, então tudo que ficaria
+ * por baixo dela reserva esta altura à mão. */
 export const NAV_BAR_HEIGHT = "80px";
 
-// A fixed element is unaffected by padding on its ancestors, so the bar owns
-// its own bottom inset — anything clearing the bar has to clear the inset too.
+/** Elemento fixo ignora o padding dos ancestrais, então a barra tem o próprio inset
+ * inferior; quem libera a barra tem de liberar o inset também. */
 export const NAV_BAR_TOTAL_HEIGHT = `calc(${NAV_BAR_HEIGHT} + env(safe-area-inset-bottom))`;
 
-// M3 navigation rail and standard drawer widths. Both are in-flow, so unlike
-// the bar these are the whole story — no inset arithmetic.
+/** Larguras do rail e do drawer padrão do M3. Os dois estão no fluxo, então, ao
+ * contrário da barra, não há conta de inset. */
 export const NAV_RAIL_WIDTH = "80px";
 
-// Shared by the Header that owns the height and the rail/drawer that stick below
-// it, so the two cannot drift apart again.
+/** Dividida pelo Header, dono da altura, e pelo rail/drawer que grudam abaixo dele,
+ * para os dois não divergirem de novo. */
 export const HEADER_HEIGHT = { base: "60px", md: "72px" };
 
-// The header reserves the top inset via padding, so anything sticking to its
-// bottom edge has to account for that inset too, same as NAV_BAR_TOTAL_HEIGHT.
+/** O cabeçalho reserva o inset de cima com padding, então o que gruda na sua borda de
+ * baixo conta esse inset também, como NAV_BAR_TOTAL_HEIGHT. */
 export const HEADER_TOTAL_HEIGHT_MD = `calc(${HEADER_HEIGHT.md} + env(safe-area-inset-top))`;
 
-// Anything sticking below the header at every width, not just from md up.
+/** Para o que gruda abaixo do cabeçalho em toda largura, não só a partir de md. */
 export const HEADER_TOTAL_HEIGHT = {
   base: `calc(${HEADER_HEIGHT.base} + env(safe-area-inset-top))`,
   md: HEADER_TOTAL_HEIGHT_MD,

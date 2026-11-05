@@ -24,12 +24,12 @@ interface Props {
     open: boolean;
     onClose: () => void;
     onSubmit: (data: CultivarSubmitData) => Promise<void>;
-    cultivar?: CultivarResponse | null; // if provided, it's edit mode
+    cultivar?: CultivarResponse | null; // presente no modo de edição
 }
 
-// Auto-ticks on a ^brs prefix, and never again once the admin has touched the
-// checkbox, so a deliberate un-tick survives the next keystroke.
-// eslint-disable-next-line react-refresh/only-export-components -- pure helper co-located with the dialog so the test can import it
+// Marca sozinho com prefixo ^brs, e nunca mais depois que o admin mexe no checkbox, para um
+// desmarcar deliberado sobreviver à próxima tecla.
+// eslint-disable-next-line react-refresh/only-export-components -- helper puro junto do diálogo para o teste poder importá-lo
 export function shouldAutoCheckBrs(name: string, userTouchedBrs: boolean): boolean {
     if (userTouchedBrs) return false;
     return /^brs/i.test(name.trim());
@@ -43,13 +43,13 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
     const [isBrs, setIsBrs] = useState(false);
     const [userTouchedBrs, setUserTouchedBrs] = useState(false);
     const [speciesValue, setSpeciesValue] = useState("");
-    // Only a touched field is submitted: "" is an explicit clear to the API, while an
-    // omitted field stores NULL or leaves the column unchanged.
+    // Só campo tocado é enviado: "" é limpeza explícita para a API, e um campo omitido grava NULL
+    // ou deixa a coluna como está.
     const [speciesTouched, setSpeciesTouched] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
-    // Grouped by the API's stated genus, matching app/'s cultivar select —
-    // 19 flat binomials is a scroll, 8 genus groups is a scan.
+    // Agrupado pelo gênero informado pela API, como o select de cultivar do app/: 19 binômios
+    // planos pedem rolagem, 8 grupos de gênero se leem de relance.
     const speciesGroups = useMemo(() => {
         const byGenus = new Map<string, { label: string; value: string }[]>();
         for (const s of species) {
@@ -82,7 +82,7 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
 
     const handleNameChange = (value: string) => {
         setName(value);
-        // A stored flag is the admin's decision; the name prefix only seeds a new row.
+        // Uma flag gravada é decisão do admin; o prefixo do nome só preenche uma linha nova.
         if (!isEdit && !userTouchedBrs) {
             setIsBrs(shouldAutoCheckBrs(value, userTouchedBrs));
         }
@@ -107,7 +107,7 @@ export function CultivarDialog({ open, onClose, onSubmit, cultivar }: Props) {
             await onSubmit(data);
             onClose();
         } catch {
-            // The table has already toasted; the dialog stays open so the input survives.
+            // A tabela já mostrou o toast; o diálogo fica aberto para o que foi digitado sobreviver.
         } finally {
             setIsLoading(false);
         }

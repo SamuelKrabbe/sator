@@ -18,7 +18,7 @@ type FeatureRecords = Partial<Record<NewFeatureId, FeatureRecord>>
 
 const listeners = new Set<() => void>()
 
-// The account trigger, its panel and the badges all read the same two keys.
+/** O gatilho da conta, o painel dele e os badges leem as mesmas duas chaves. */
 export function subscribeWhatsNew(listener: () => void): () => void {
   listeners.add(listener)
   return () => {
@@ -54,8 +54,10 @@ function writeFeature(id: NewFeatureId, record: FeatureRecord): void {
   notify()
 }
 
-// Every mounted screen sits behind the terms gate, so only this pre-gate launch can still tell
-// a seller who never saw the old app from one who did.
+/**
+ * Toda tela montada fica atrás do gate dos termos, então só este launch pré-gate ainda
+ * distingue o vendedor que nunca viu o app antigo de quem viu.
+ */
 export function settleFirstRun(): void {
   try {
     if (localStorage.getItem(SEEN_KEY) !== null) return
@@ -99,7 +101,7 @@ export function isFeatureNew(id: NewFeatureId, now: number = Date.now()): boolea
   }
 }
 
-// Only the first call counts: the 30 days run from when the seller first saw the mark.
+/** Só a primeira chamada conta: os 30 dias correm de quando o vendedor viu a marca. */
 export function markFeatureShown(id: NewFeatureId, now: number = Date.now()): void {
   try {
     if (readFeatures()[id]) return

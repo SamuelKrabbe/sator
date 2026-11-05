@@ -7,13 +7,13 @@ export interface ReportResource<T> {
   refetch: () => Promise<void>;
 }
 
-// Keeps the previous data on screen while a new query loads, so a click on a chip
-// or a preset does not blank the page.
+/** Mantém os dados anteriores na tela enquanto uma consulta nova carrega, para um clique num chip
+    ou preset não apagar a página. */
 export function useReportResource<T>(load: () => Promise<T>, enabled = true): ReportResource<T> {
   const [data, setData] = useState<T | null>(null);
   const [isLoading, setIsLoading] = useState(enabled);
   const [error, setError] = useState<unknown>(null);
-  // A response landing after a newer request must not paint over it.
+  // Uma resposta que chega depois de uma requisição mais nova não pode pintar por cima dela.
   const requestRef = useRef(0);
 
   const refetch = useCallback(async () => {

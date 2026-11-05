@@ -34,7 +34,6 @@ func (h *BrandHandler) CreateBrand(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Restrict multi-part uploads to 10MB to maintain server health
 	if err := helpers.ParseMultipartForm(w, r); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, errors.New("file upload too large or invalid multipart form"))
 		return
@@ -188,7 +187,7 @@ func (h *BrandHandler) ListBrandsByPartnerID(w http.ResponseWriter, r *http.Requ
 	helpers.WriteJSON(w, http.StatusOK, ToResponses(brands))
 }
 
-// Every brand across every partner, for the admin Marcas grid. Staff-only.
+// ListBrands lista todas as marcas de todos os parceiros, para a grade Marcas do admin. Só staff.
 func (h *BrandHandler) ListBrands(w http.ResponseWriter, r *http.Request) {
 	brands, err := h.s.ListBrands(r.Context())
 	if err != nil {
@@ -212,8 +211,8 @@ func (h *BrandHandler) GetBrandByID(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteJSON(w, http.StatusOK, ToResponse(brand))
 }
 
-// Whose logos watermark a BRS report for this session: its brand when licensed to
-// sell BRS, otherwise the configured default.
+// GetBrsBrand diz de quem são os logos na marca d'água de um relatório BRS desta sessão:
+// a própria marca quando licenciada para vender BRS, senão a padrão configurada.
 func (h *BrandHandler) GetBrsBrand(w http.ResponseWriter, r *http.Request) {
 	partnerBrandID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
@@ -228,7 +227,7 @@ func (h *BrandHandler) GetBrsBrand(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteJSON(w, http.StatusOK, ToBrsBrandResponse(brand))
 }
 
-// Lets the admin form warn that flipping the toggle strips the current holder.
+// GetDefaultBrsBrandInfo permite ao formulário do admin avisar que ligar a opção tira a detentora atual.
 func (h *BrandHandler) GetDefaultBrsBrandInfo(w http.ResponseWriter, r *http.Request) {
 	brand, err := h.s.GetDefaultBrsBrandInfo(r.Context())
 	if err != nil {

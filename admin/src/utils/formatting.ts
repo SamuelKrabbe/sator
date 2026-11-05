@@ -1,6 +1,6 @@
 import { parseNumber } from "@/utils"
 
-/* Accepts pt-BR and plain decimals alike. */
+/** Aceita decimais pt-BR e simples. */
 export function toInternationalFormat(value: string): string {
   if (!value) return ""
 

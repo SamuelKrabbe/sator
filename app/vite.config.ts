@@ -10,7 +10,7 @@ import { createHash } from 'crypto'
 import { readdirSync, readFileSync } from 'fs'
 import path from 'path'
 
-// Sent with each acceptance as proof of the exact text accepted; LEGAL_VERSION is what re-prompts.
+// Enviado em cada aceite como prova do texto exato aceito; LEGAL_VERSION é o que pede de novo.
 function legalDocumentsHash(dir: string): string {
   const hash = createHash('sha256')
   for (const name of readdirSync(dir).filter((n) => n.endsWith('.md')).sort()) {
@@ -22,8 +22,8 @@ function legalDocumentsHash(dir: string): string {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
   const version = readFileSync(path.resolve(__dirname, './VERSION'), 'utf-8').trim()
-  // Which deploy a device is running; VERSION only moves at a bump. Base 36, not
-  // a sliced Date.now(), whose leading digits only change every ~2.8 hours.
+  // Qual deploy o aparelho roda; VERSION só muda num bump. Base 36, não um Date.now()
+  // cortado, cujos primeiros dígitos só mudam a cada ~2,8 horas.
   const buildId = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? Date.now().toString(36)
 
   return {
@@ -37,22 +37,19 @@ export default defineConfig(({ mode }) => {
       react(),
       tsconfigPaths(),
       VitePWA({
-        // Hand-written worker: generateSW's output registers its message listener
-        // inside an async module callback, which a stopped worker never reaches.
+        // Worker escrito à mão: o generateSW registra o listener de message num callback
+        // assíncrono de módulo, que um worker parado nunca alcança.
         strategies: 'injectManifest',
         srcDir: 'src',
         filename: 'sw.ts',
-        // The app registers the worker itself (src/lib/pwa.ts) and prompts
-        // before activating it — an injected auto-registration would race that.
+        // O app registra o worker sozinho (src/lib/pwa.ts); um auto-registro injetado
+        // concorreria com ele.
         registerType: 'prompt',
         injectRegister: null,
         manifest: false,
         injectManifest: {
-          // Large enough for pdf.js's ~1.25MB worker. The PDF chunks are
-          // deliberately precached rather than left to runtime caching:
-          // generating a report is the app's core flow, and runtime caching
-          // only ever populates after a first online use — which is exactly
-          // the moment a user in the field may have no signal.
+          // Cabe o worker de ~1,25MB do pdf.js. Os chunks de PDF vão no precache, não em runtime
+          // caching: gerar relatório é o fluxo central, e no campo pode faltar sinal no primeiro uso.
           maximumFileSizeToCacheInBytes: 2000000,
 
           globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,woff2,json}'],
@@ -73,12 +70,8 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            // Vite's __vitePreload helper and Rollup's CommonJS interop
-            // helpers are shared by every chunk that has a dynamic import.
-            // Left to land wherever they were first needed they ended up
-            // inside pdf-core, so the entry imported one symbol from it and
-            // dragged all of jsPDF into the first-load preload list — 117 KB
-            // gzip, for an app that only builds a PDF on demand.
+            // O __vitePreload do Vite e os helpers de interop CommonJS do Rollup são de todo chunk
+            // com import dinâmico. Soltos, caíam em pdf-core e a entrada arrastava o jsPDF eager (117 KB gzip).
             if (id.includes('preload-helper') || id.includes('commonjsHelpers')) {
               return 'vendor-interop';
             }
@@ -92,10 +85,8 @@ export default defineConfig(({ mode }) => {
             if (id.includes('@chakra-ui')) return 'chakra-ui';
             if (id.includes('@emotion')) return 'chakra-emotion';
 
-            // Anchored to the package boundary: a bare 'node_modules/react'
-            // prefix match also caught react-markdown, which pinned it and its
-            // whole micromark/mdast tree — 90 KB — into the eager chunk that
-            // LegalPage's lazy() was supposed to defer.
+            // Ancorado na fronteira do pacote: um prefixo 'node_modules/react' também pegava
+            // react-markdown e prendia a árvore micromark/mdast (90 KB) no chunk eager da LegalPage.
             if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
           },
         },
@@ -114,11 +105,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: './src/test/setup.ts',
       globals: true,
-      // Multiple test files rendering the full app tree concurrently (each
-      // spinning up React + fake-indexeddb + real timers) caused intermittent
-      // CPU-contention timeouts under parallel file execution in admin/'s
-      // equivalent suite — flat, not worth chasing with longer waitFor
-      // timeouts. Applied here too for the same risk profile.
+      // Arquivos de teste renderizando o app inteiro em paralelo davam timeouts intermitentes
+      // por disputa de CPU na suíte do admin/; aqui pelo mesmo risco.
       fileParallelism: false,
     },
   }

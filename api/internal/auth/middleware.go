@@ -14,8 +14,8 @@ type contextKey string
 
 const ClaimsKey contextKey = "claims"
 
-// Staff and brand sessions use different cookie names, and one browser can hold
-// both: the session issued to the request's Origin wins, then the first usable one.
+// RequireAuth aceita vários cookies porque staff e marca usam nomes diferentes e um navegador
+// pode ter os dois: vence a sessão emitida para a Origin da requisição, depois a primeira válida.
 func RequireAuth(authService *AuthService, cookieNames ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -53,7 +53,7 @@ func sessionFor(authService *AuthService, r *http.Request, cookieNames []string)
 		if slices.Contains(claims.Audience, origin) {
 			return claims, nil
 		}
-		// Issued to the other app: a 401 makes this one refresh its own session.
+		// Emitida para o outro app: um 401 faz este renovar a própria sessão.
 		err = myerrors.ErrInvalidToken
 	}
 	if fallback != nil {
@@ -84,7 +84,7 @@ func CorsMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {
 
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Access-Control-Allow-Credentials", "true")
-			// Not safelisted, and the app stamps cached data with it.
+			// Date não é safelisted, e o app carimba os dados em cache com ele.
 			w.Header().Set("Access-Control-Expose-Headers", "Date")
 			if r.Method == http.MethodOptions {
 				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
@@ -127,8 +127,8 @@ func CSRFProtect(allowedOrigins []string) func(http.Handler) http.Handler {
 	}
 }
 
-// Runs after RequireAuth. Both systems sign with one JWT secret, so this is what
-// keeps a guessed 4-digit brand code off staff routes.
+// RequireSubjectType roda após RequireAuth. Os dois sistemas assinam com um só segredo
+// JWT; é isto que barra um código de marca de 4 dígitos adivinhado nas rotas de staff.
 func RequireSubjectType(types ...string) func(http.Handler) http.Handler {
 	allowed := make(map[string]bool, len(types))
 	for _, t := range types {

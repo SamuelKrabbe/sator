@@ -90,7 +90,7 @@ beforeEach(() => {
 });
 
 describe('PmsGrid invalid input handling', () => {
-    // A silent revert hid the typo: the entry stays, flagged, until fixed or Escape.
+    // Uma reversão silenciosa escondia o erro de digitação: a entrada fica, sinalizada, até corrigir ou Escape.
     it.each([['-3'], ['abc']])('keeps %s with an inline error and writes nothing', async (typed) => {
         getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 250 })]);
         renderGrid(standard());
@@ -163,7 +163,7 @@ describe('PmsGrid valid commits', () => {
         const unset = screen.getAllByRole('textbox')[1];
         fireEvent.focus(unset);
         fireEvent.blur(unset);
-        // Same number, different text: still no write, and the draft snaps back.
+        // Mesmo número, outro texto: ainda sem gravação, e o rascunho volta.
         fireEvent.change(set, { target: { value: '250,0' } });
         fireEvent.blur(set);
 
@@ -187,7 +187,7 @@ describe('PmsGrid valid commits', () => {
         expect(setPmsValueMock).toHaveBeenCalledTimes(1);
     });
 
-    // pt-BR decimal input must be accepted, not read as a clear or an invalid revert.
+    // Decimal pt-BR precisa ser aceito, não lido como limpeza ou reversão por inválido.
     it('accepts a comma-decimal value and commits the parsed number', async () => {
         getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 250 })]);
         setPmsValueMock.mockResolvedValue(undefined);
@@ -204,7 +204,7 @@ describe('PmsGrid valid commits', () => {
     });
 });
 
-// "2.5" reads as two thousand five hundred in pt-BR; the grid must echo what was typed.
+// "2.5" se lê como dois mil e quinhentos em pt-BR; o grid precisa ecoar o que foi digitado.
 it('shows a stored decimal with a comma in Portuguese', async () => {
     window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'pt');
     getPmsValuesMock.mockResolvedValue([pmsValue({ pms: 19.027 })]);
@@ -214,8 +214,8 @@ it('shows a stored decimal with a comma in Portuguese', async () => {
     window.localStorage.removeItem(LANGUAGE_STORAGE_KEY);
 });
 
-// Guards the live-sync gap: the grid fetched once on open, so an edit from another
-// grid on the same shared standard stayed stale until reopen.
+// Cobre a falha de sincronização ao vivo: o grid buscava uma vez ao abrir, então uma edição de
+// outro grid no mesmo padrão compartilhado ficava velha até reabrir.
 describe('PmsGrid SSE live-sync', () => {
     it('refetches while open when a brand_standards event arrives', async () => {
         getPmsValuesMock.mockResolvedValueOnce([pmsValue({ pms: 250 })]);
@@ -262,7 +262,7 @@ describe('PmsGrid SSE live-sync', () => {
 });
 
 describe('PmsGrid rejected values', () => {
-    // The API refuses rather than rounds, so the row must say which limit was hit.
+    // A API recusa em vez de arredondar, então a linha precisa dizer qual limite foi atingido.
     it.each([
         ['pms_too_precise', '1,2345', 'TSW takes at most three decimal places.'],
         ['pms_out_of_range', '12000000', 'TSW must be below 10,000,000.'],

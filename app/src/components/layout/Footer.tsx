@@ -4,7 +4,7 @@ import { NAV_BAR_TOTAL_HEIGHT } from '@/constants/layout';
 import { type FooterItem, useFooterItems } from '@/features/footer';
 import { useNavigationVariant } from './Navigation';
 
-// The bundled SVGs are cut at these heights; uploaded logos follow the same steps.
+// Os SVGs embutidos são cortados nestas alturas; logos enviados seguem os mesmos passos.
 const LOGO_H = { base: "32px", sm: "40px", md: "50px", lg: "60px", xl: "72px" };
 const LOGO_SEPARATOR_H = { base: "24px", sm: "32px", md: "40px", lg: "48px", xl: "58px" };
 
@@ -30,19 +30,19 @@ function FooterEntryArtwork({ entry }: { entry: FooterItem }) {
 }
 
 function FooterEntryLogo({ entry }: { entry: FooterItem }) {
-    // Block-level all the way down: an inline link or image sat on a text baseline
-    // and left the logo 6px above the plate's centre.
+    // Bloco até o fim: um link ou imagem inline ficava numa linha de base de texto e
+    // deixava o logo 6px acima do centro da placa.
     const wrapper = {
         display: "flex",
         alignItems: "center",
         minW: 0,
-        // Light-ink artwork brings its own dark patch; the shared plate suits dark ink.
+        // Arte de tinta clara traz seu recorte escuro; a placa compartilhada serve à tinta escura.
         ...(entry.plate === "dark" && { bg: "logoPlateDark", borderRadius: "control", px: 2, py: 1 }),
     } as const;
 
     if (!entry.link) return <Box {...wrapper}><FooterEntryArtwork entry={entry} /></Box>;
     return (
-        // The hit area reaches through the plate's padding to 48px without growing the row.
+        // A área de toque atravessa o padding da placa até 48px sem aumentar a linha.
         <Box asChild {...wrapper} position="relative" _before={{ content: '""', position: "absolute", insetInline: 0, top: -2, bottom: -2 }}>
             <a href={entry.link} target="_blank" rel="noopener noreferrer"><FooterEntryArtwork entry={entry} /></a>
         </Box>
@@ -60,8 +60,8 @@ export function Footer() {
             borderTop="1px solid"
             borderColor="border"
             mt="auto"
-            // Only the bar variant has a fixed bar under it, so only its footer background has
-            // to run down to meet it.
+            // Só a variante barra tem uma barra fixa embaixo, então só o fundo do seu rodapé
+            // precisa descer até ela.
             pb={variant === 'bar' ? `calc(${NAV_BAR_TOTAL_HEIGHT} + 1rem)` : 6}
             pt={{ base: 6, md: 8 }}
         >
@@ -70,8 +70,8 @@ export function Footer() {
                 mx="auto"
                 px={{ base: 4, md: 8 }}
             >
-                {/* The outer Box owns vertical spacing. Fixed-ink artwork needs a light plate in
-                    dark mode, one around the row: a patch per logo reads as a defect. */}
+                {/* O Box externo cuida do espaço vertical. Arte de tinta fixa precisa de placa clara
+                    no modo escuro, uma em volta da linha: um recorte por logo parece defeito. */}
                 {entries && (
                     <Flex justify="center">
                         <HStack
@@ -86,7 +86,7 @@ export function Footer() {
                             px={4}
                             py={2}
                         >
-                            {/* Footer entries only, in staff's order; the seller's logo is in the account panel. */}
+                            {/* Só as entradas do rodapé, na ordem da equipe; o logo do vendedor fica no painel da conta. */}
                             {entries.map((entry, i) => (
                                 <Fragment key={entry.id}>
                                     {i > 0 && (

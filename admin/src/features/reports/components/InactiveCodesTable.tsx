@@ -11,13 +11,13 @@ export interface InactiveCodesTableProps {
   rows: InactiveCode[];
 }
 
-// The API answers the whole list in one piece, so it is paged here. Admin has no record
-// page for a single code (/codes is a list), so a row is text, not a link.
+/** A API responde a lista inteira de uma vez, então a paginação é aqui. O admin não tem página
+    de registro para um código (/codes é lista), então a linha é texto, não link. */
 export function InactiveCodesTable({ rows }: InactiveCodesTableProps) {
   const { t, locale } = useLanguage();
   const [requested, setPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  // The list can shrink under a filter, leaving the stored page past its end.
+  // A lista pode encolher sob um filtro, deixando a página guardada depois do fim.
   const page = Math.min(requested, totalPages);
   const visible = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 

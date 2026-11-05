@@ -37,7 +37,7 @@ export function issueText(t: Translate, issue: ImportIssue): string {
   }
 }
 
-// The API's own message when it sent one; its coded details errors read in the form's words.
+/** A mensagem da própria API quando ela mandou uma; os erros de detalhes com código saem nas palavras do formulário. */
 export function failureText(t: Translate, error: unknown): string {
   if (error instanceof ApiError) {
     const key = error.code ? SAVE_ERRORS[error.code] : undefined;

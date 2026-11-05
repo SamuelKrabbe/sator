@@ -65,8 +65,8 @@ function renderPanel(props: Partial<React.ComponentProps<typeof AccountPanel>> =
   )
 }
 
-// _dark needs a real dark context, which a bare ChakraProvider never gives — hence
-// the forced-dark tree.
+// _dark exige um contexto escuro de verdade, que um ChakraProvider puro nunca dá;
+// por isso a árvore forçada em dark.
 function renderPanelDark(props: Partial<React.ComponentProps<typeof AccountPanel>> = {}) {
   return render(
     <Provider forcedTheme="dark">
@@ -105,7 +105,7 @@ describe('AccountPanel', () => {
     useImageURLMock.mockReturnValue({ url: null })
     partner = basso
     installState.availability = null
-    // The language test persists 'en', which every later test would otherwise inherit.
+    // O teste de idioma persiste 'en', que todo teste seguinte herdaria.
     window.localStorage.removeItem(LANGUAGE_STORAGE_KEY)
   })
 
@@ -115,7 +115,7 @@ describe('AccountPanel', () => {
     const sold = screen.getByText('Sementes Boa Vista')
     expect(screen.getByText('Parceiro autorizado')).toBeInTheDocument()
     expect(screen.getByText('Marca')).toBeInTheDocument()
-    // The seller is who signed in; the brand is what it sells.
+    // O vendedor é quem entrou; a marca é o que ele vende.
     expect(seller.compareDocumentPosition(sold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
@@ -154,7 +154,7 @@ describe('AccountPanel', () => {
     const resolveStore = () =>
       useImageURLMock.mockImplementation((id?: string | null) => ({ url: id === 'store-img' ? 'blob:vetmais' : null }))
 
-    // The footer shows only Basso and MHM, so this is where the seller sees its own logo.
+    // O rodapé mostra só Basso e MHM, então é aqui que o vendedor vê o próprio logo.
     it("shows the seller's logo on the seller's own plate", () => {
       partner = vetmais
       resolveStore()
@@ -235,7 +235,7 @@ describe('AccountPanel', () => {
   })
 
   it('selects a language and returns to the root pane', async () => {
-    // setLanguage is real, not a spy, so it is asserted through the persisted language.
+    // setLanguage é real, não spy, então a asserção passa pelo idioma persistido.
     const onPaneChange = vi.fn()
     renderPanel({ pane: 'language', onPaneChange })
     await userEvent.click(screen.getByRole('radio', { name: 'English' }))

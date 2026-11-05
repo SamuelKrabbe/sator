@@ -7,7 +7,7 @@ function partner(id: string): PartnerResponse {
 }
 
 describe('replacePartners', () => {
-    // Devices cached every store's partner before brand sessions lost the list.
+    // Aparelhos guardavam o parceiro de toda loja antes de as sessões de marca perderem a lista.
     it('leaves exactly the given partners, purging every other', async () => {
         await savePartner(partner('other-store'))
         await savePartner(partner('own'))

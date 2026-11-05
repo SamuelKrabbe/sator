@@ -8,7 +8,7 @@ interface PdfLayoutFieldProps {
     disabled?: boolean;
 }
 
-// Shared by both report dialogs, which offer the same two pages.
+/** Compartilhado pelos dois diálogos de relatório, que oferecem as mesmas duas páginas. */
 export function PdfLayoutField({ value, onChange, disabled = false }: PdfLayoutFieldProps) {
     const { t } = useLanguage();
 

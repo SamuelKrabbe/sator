@@ -8,8 +8,8 @@ import { useColorMode } from "./use-color-mode"
 
 export type ColorModeProviderProps = ThemeProviderProps
 
-// The status bar reads a static meta tag that cannot know about the in-app toggle.
-// These match the Header's surface background.
+// A barra de status lê uma meta tag estática que não sabe do toggle do app.
+// Estes valores batem com o fundo da superfície do Header.
 const THEME_COLOR = { light: "#FFFFFF", dark: "#232924" } as const
 
 function ThemeColorMeta() {

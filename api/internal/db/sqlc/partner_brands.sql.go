@@ -32,7 +32,7 @@ WHERE id = $1 AND is_test AND login_unlocked_until > NOW()
 RETURNING id
 `
 
-// One login per unlock; the row lock makes two racing logins take it once.
+// Um login por desbloqueio; o lock da linha faz dois logins concorrentes o usarem uma vez só.
 func (q *Queries) ConsumeTestCodeUnlock(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, consumeTestCodeUnlock, id)
 	var id_2 uuid.UUID
@@ -121,7 +121,7 @@ type GetBrandSessionByCodeRow struct {
 	LogoHash        *string   `json:"logo_hash"`
 }
 
-// The session's view: the code, the brand it sells and the seller's state.
+// A visão da sessão: o código, a marca que vende e o estado do vendedor.
 func (q *Queries) GetBrandSessionByCode(ctx context.Context, code string) (GetBrandSessionByCodeRow, error) {
 	row := q.db.QueryRow(ctx, getBrandSessionByCode, code)
 	var i GetBrandSessionByCodeRow
@@ -285,7 +285,7 @@ JOIN partners p ON p.id = pb.partner_id
 WHERE pb.id = $1
 `
 
-// The seller's state, not the owner's: deactivating Basso must not end a store's code.
+// O estado do vendedor, não do dono: desativar a Basso não pode encerrar o código de uma loja.
 func (q *Queries) GetSellerActiveByPartnerBrandID(ctx context.Context, id uuid.UUID) (bool, error) {
 	row := q.db.QueryRow(ctx, getSellerActiveByPartnerBrandID, id)
 	var is_active bool
@@ -416,7 +416,7 @@ SET sessions_revoked_at = date_trunc('second', NOW()), updated_at = NOW()
 WHERE id = $1
 `
 
-// Second precision on purpose: compared against a JWT iat, which has no finer.
+// Precisão de segundos de propósito: comparado com o iat do JWT, que não tem mais.
 func (q *Queries) RevokeBrandSessions(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, revokeBrandSessions, id)
 	return err
@@ -429,7 +429,7 @@ WHERE id = $1 AND is_test
 RETURNING login_unlocked_until
 `
 
-// Ten minutes is enough to type the code on the phone, short enough to never be left open.
+// Dez minutos bastam para digitar o código no celular e são curtos para nunca ficar aberto.
 func (q *Queries) UnlockTestCodeLogin(ctx context.Context, id uuid.UUID) (*time.Time, error) {
 	row := q.db.QueryRow(ctx, unlockTestCodeLogin, id)
 	var login_unlocked_until *time.Time
@@ -453,7 +453,7 @@ type UpdatePartnerBrandParams struct {
 	IsTest  bool      `json:"is_test"`
 }
 
-// Unmarking drops an open unlock, so marking again later never inherits one.
+// Desmarcar descarta um desbloqueio aberto; marcar de novo nunca herda um.
 func (q *Queries) UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrandParams) (PartnerBrand, error) {
 	row := q.db.QueryRow(ctx, updatePartnerBrand,
 		arg.ID,

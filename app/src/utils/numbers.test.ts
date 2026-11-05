@@ -29,7 +29,7 @@ describe('parseNumber', () => {
 })
 
 describe('parseNumber by language', () => {
-  // PMS is routinely typed with three decimals: reading "1.125" as 1125 is off by 1000x.
+  // O PMS costuma ser digitado com três casas: ler "1.125" como 1125 erra por 1000x.
   it('reads a lone dot as the decimal point under en, whatever follows it', () => {
     expect(parseNumber('1.125', 'en')).toBe(1.125)
     expect(parseNumber('1.250', 'en')).toBe(1.25)

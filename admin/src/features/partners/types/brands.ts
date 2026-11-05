@@ -3,7 +3,7 @@ import type { LogoPlate } from "@/utils/logoPlate";
 
 export interface Brand {
     id: string;
-    partner_id: string; // the owner
+    partner_id: string; // o dono
     name: string;
     logo_image_id: string;
     logo_image?: ImageSummary;
@@ -32,7 +32,7 @@ export interface UpdateBrandRequest {
     is_default_brs_brand?: boolean;
 }
 
-// Whichever brand currently holds is_default_brs_brand.
+/** A marca que tem is_default_brs_brand no momento. */
 export interface DefaultBrsBrandInfo {
     id: string;
     name: string;

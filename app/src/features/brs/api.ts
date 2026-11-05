@@ -6,8 +6,8 @@ import type { BrsBrand } from "./types";
 const ENDPOINT = `${API_BASE}/brs-brand`;
 const STORE = "brs_brand";
 
-// Not exported: the cache also records the fetching brand so a fallback read can
-// refuse another session's data.
+// Não exportado: o cache também registra a marca que buscou, para uma leitura de
+// fallback recusar dados de outra sessão.
 type CachedBrsBrand = BrsBrand & { sessionBrandId: string };
 
 async function cacheBrsBrand(brand: BrsBrand, sessionBrandId: string): Promise<void> {
@@ -22,8 +22,10 @@ async function cacheBrsBrand(brand: BrsBrand, sessionBrandId: string): Promise<v
   });
 }
 
-// The resolved brand is a function of the session's licence, so a flip makes the
-// cached copy answer for the wrong brand.
+/**
+ * A marca resolvida depende da licença da sessão, então uma troca faz a cópia em
+ * cache responder pela marca errada.
+ */
 export async function deleteCachedBrsBrand(): Promise<void> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
@@ -43,8 +45,8 @@ async function getCachedBrsBrand(sessionBrandId: string): Promise<BrsBrand | nul
     req.onerror = () => reject(req.error);
   });
 
-  // A cache written by a different session's brand is exactly as good as no
-  // cache at all — never let stale, unrelated-brand data surface here.
+  // Cache gravado pela marca de outra sessão vale tanto quanto nenhum: dados velhos
+  // de outra marca nunca podem aparecer aqui.
   if (!cached || cached.sessionBrandId !== sessionBrandId) return null;
 
   return {
@@ -55,8 +57,10 @@ async function getCachedBrsBrand(sessionBrandId: string): Promise<BrsBrand | nul
   };
 }
 
-// 404 means no BRS brand configured, which the UI renders as a state. Offline falls
-// back to this session's own cached brand.
+/**
+ * 404 significa marca BRS não configurada, que a UI mostra como estado. Offline cai
+ * no cache da própria sessão.
+ */
 export async function getBrsBrand(sessionBrandId: string): Promise<BrsBrand | null> {
   let res: Response;
   try {

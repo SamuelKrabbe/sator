@@ -6,7 +6,7 @@ export type NegotiationFormat = 'pdf' | 'summary'
 export type NegotiationDelivery = 'shared' | 'downloaded' | 'copied'
 export type NegotiationCurrency = 'BRL' | 'USD'
 
-// Field names are the API's own: it rejects unknown fields.
+/** Os nomes dos campos são os da API, que rejeita campos desconhecidos. */
 export interface NegotiationItemPayload {
   position: number
   cultivar_name: string
@@ -39,7 +39,7 @@ export interface NegotiationEntryInput {
   areaHa: number | null
 }
 
-// A summary text names no client; only a PDF is made out to one.
+/** Um texto de resumo não nomeia cliente; só o PDF é emitido para um. */
 export type RecordNegotiationInput = {
   kind: NegotiationKind
   entries: readonly NegotiationEntryInput[]
@@ -53,7 +53,7 @@ export type BuildNegotiationInput = RecordNegotiationInput & { language: Languag
 export interface QueuedNegotiation {
   id: string
   queuedAt: string
-  // Whose session the record was made under: it uploads only under that brand's.
+  /** Sessão sob a qual o registro foi feito: só sobe sob a sessão dessa marca. */
   sessionBrandId: string
   payload: NegotiationPayload
 }

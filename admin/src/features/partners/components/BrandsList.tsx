@@ -24,7 +24,7 @@ export function BrandLogo({ brand, url, isResolving, size = "sm" }: {
         ? { w: { base: "72px", md: "136px" }, h: { base: "48px", md: "88px" }, p: { base: 1, md: 3 } }
         : { w: { base: "48px", md: "64px" }, h: { base: "32px", md: "40px" }, p: 1 };
     return (
-        // The brand's own plate: artwork is fixed ink, and a light wordmark vanishes on the light one.
+        // A placa da própria marca: a arte é tinta fixa, e um logotipo claro some na placa clara.
         <Flex
             data-testid="brand-logo-plate"
             {...box}
@@ -39,7 +39,7 @@ export function BrandLogo({ brand, url, isResolving, size = "sm" }: {
             {isResolving ? (
                 <Skeleton w="full" h="full" borderRadius="control" />
             ) : url ? (
-                // Empty alt: every row names the brand beside its logo, so a reader would hear it twice.
+                // alt vazio: cada linha nomeia a marca ao lado do logo, e o leitor ouviria duas vezes.
                 <Image src={url} alt="" maxH="full" maxW="full" objectFit="contain" />
             ) : (
                 <Icon color="outlineVariant" boxSize="20px"><MdHideImage /></Icon>
@@ -53,7 +53,7 @@ export function BrsChips({ brand, compact = false }: { brand: Brand; compact?: b
     const chip = (label: string, bg: string, color: string) => (
         <Box as="span" px={2} py={1} borderRadius="full" flexShrink={0} textStyle="label" bg={bg} color={color}>{label}</Box>
     );
-    // List rows hold one chip: the default BRS brand also sells BRS, so it says more.
+    // Linhas da lista levam um chip: a marca BRS padrão também vende BRS, então ele diz mais.
     if (compact) {
         if (brand.is_default_brs_brand) return chip(t('brands.defaultBrsBadge'), "warningContainer", "onWarningContainer");
         return brand.can_sell_brs ? chip(t('brands.brsBadge'), "primaryContainer", "onPrimaryContainer") : null;
@@ -71,8 +71,8 @@ export function BrandsList() {
     return <BrandsListContent />;
 }
 
-// The list without a page title: a partner page's tab passes `partnerId`, which
-// fixes the partner filter and leaves the title to that page.
+/** A lista sem título de página: a aba de uma página de parceiro passa `partnerId`, que fixa o
+    filtro de parceiro e deixa o título para aquela página. */
 export function BrandsListContent({ partnerId }: { partnerId?: string }) {
     const { t } = useLanguage();
     const navigate = useNavigate();
@@ -91,7 +91,7 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
 
     const partnerChoices = useMemo(() => partners.map((p) => ({ value: p.id, label: p.name })), [partners]);
     const partnersById = useMemo(() => new Map(partners.map((p) => [p.id, p])), [partners]);
-    // Counted from the live code list, as the partners list does: a code write sends no `brands` event.
+    // Contado da lista viva de códigos, como faz a de parceiros: gravar um código não envia evento `brands`.
     const codeCounts = useMemo(() => {
         const counts = new Map<string, number>();
         for (const c of allCodes) counts.set(c.brand_id, (counts.get(c.brand_id) ?? 0) + 1);
@@ -106,7 +106,7 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
             return b.name.toLowerCase().includes(term) || partnerName.toLowerCase().includes(term);
         })
         .sort((a, b) => a.name.localeCompare(b.name));
-    // A partner's tab scopes the list itself, so only the rest counts as a filter the reader set.
+    // A aba de um parceiro já restringe a lista, então só o resto conta como filtro escolhido por quem lê.
     const hasNoBrands = allBrands.every((b) => !!partnerId && b.partner_id !== partnerId);
     const isFiltered = !partnerId && !!partnerFilter;
     const clearSearch = () => {
@@ -115,7 +115,7 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
         else setPage(1);
     };
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    // A delete or a sync can empty the last page under the reader.
+    // Uma exclusão ou sincronização pode esvaziar a última página sob quem lê.
     const currentPage = Math.min(page, totalPages);
     const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
     const { urls: logoUrls, isResolving } = useImageURLs(paginated.map((b) => b.logo_image_id));
@@ -126,13 +126,13 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
     };
     const open = (b: Brand) => navigate(`/brands/${b.id}`);
     const nameLink = (b: Brand) => (
-        // Inline: Chakra's flex Link would defeat the phone row's two-line clamp.
+        // inline: o Link flex do Chakra anularia o corte em duas linhas da linha no celular.
         <Link asChild display="inline" color="text" fontWeight="medium" _hover={{ color: "primary" }}>
             <RouterLink to={`/brands/${b.id}`} onClick={(e) => e.stopPropagation()}>{b.name}</RouterLink>
         </Link>
     );
     const menu = (b: Brand) => (
-        // The row opens the brand; the menu must not.
+        // A linha abre a marca; o menu não pode.
         <Box onClick={(e) => e.stopPropagation()}>
             <CardActions actions={menuActions(b)} />
         </Box>
@@ -143,7 +143,7 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
             {isLoading ? (
                 <LoadingState rows={4} columns={["64px", "1fr", "96px"]} />
             ) : error ? (
-                // `error` is only ever a partners failure, so a brands refetch alone never clears it.
+                // `error` só é falha de parceiros, então refazer só as marcas nunca o limpa.
                 <ErrorState message={t('brands.loadError')} onRetry={() => { refetchPartners(); refetchBrands(); }} />
             ) : (
                 <>
@@ -162,7 +162,7 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
                             <AppCombobox
                                 w={{ base: "full", md: "auto" }}
                                 noMatchText={t('common.noMatch')}
-                                // 180px cut "Todos os parceiros" to "Todos os…".
+                                // 180px cortava "Todos os parceiros" em "Todos os…".
                                 minW={{ md: "200px" }}
                                 label={t('brands.partnerFilterLabel')}
                                 placeholder={t('brands.allPartnersOption')}
@@ -224,7 +224,7 @@ export function BrandsListContent({ partnerId }: { partnerId?: string }) {
                                                         ) : <Text color="outline">—</Text>}
                                                     </Table.Cell>
                                                 )}
-                                                {/* A bare number: the column header already names it. */}
+                                                {/* Número puro: o cabeçalho da coluna já o nomeia. */}
                                                 <Table.Cell px={4} py={2} textAlign="end" fontVariantNumeric="tabular-nums">
                                                     {codeCounts.get(b.id) ?? 0}
                                                 </Table.Cell>

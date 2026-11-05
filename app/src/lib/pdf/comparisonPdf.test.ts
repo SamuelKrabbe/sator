@@ -6,14 +6,14 @@ import { computeComparisonMetrics } from '@/features/calculator/utils/comparison
 import { comparisonLabelsById } from '@/features/calculator/utils/entryLabel'
 import type { ComparisonEntry } from '@/features/calculator'
 
-// The chrome needs canvas, which jsdom lacks; what is testable is the assembled
-// prose — filename, share text and refusal.
+// A moldura precisa de canvas, que o jsdom não tem; o testável é o texto montado:
+// nome do arquivo, texto de compartilhamento e recusa.
 const { drawWatermarksAndFooter } = vi.hoisted(() => ({
   drawWatermarksAndFooter: vi.fn(async () => true),
 }))
 
-// jsPDF binds its methods per instance, so a prototype spy sees nothing: wrap the
-// instance's own `text`, which autoTable also writes through.
+// O jsPDF liga os métodos por instância, então um spy no protótipo não vê nada: envolve
+// o `text` da própria instância, por onde o autoTable também escreve.
 const written = vi.hoisted(() => [] as { text: string; y: number; left: number; right: number; page: number }[])
 
 vi.mock('jspdf', async () => {
@@ -172,7 +172,7 @@ describe('buildComparisonPdf', () => {
     it.each(['pt', 'en', 'es'] as const)('derives both entries step by step in %s', async (language) => {
       const { written } = await writtenText(language)
       const all = written.map((line) => line.text)
-      // The indicator table above already prints some of the same labels.
+      // A tabela de indicadores acima já imprime alguns dos mesmos rótulos.
       const text = all.slice(all.lastIndexOf(lookup(dictionaries[language], 'trace.title')))
       const dict = dictionaries[language]
       const locale = LOCALE_BY_LANGUAGE[language]
@@ -181,14 +181,14 @@ describe('buildComparisonPdf', () => {
       for (const entryUnderTest of [a, b]) {
         const trace = buildCalculationTrace(entryUnderTest, locale, language)
         for (const step of trace.steps) {
-          // autoTable wraps a long label, sentence or expression over several written lines.
+          // O autoTable quebra um rótulo, frase ou expressão longa em várias linhas escritas.
           const joined = text.join(' ')
           expect(joined).toContain(lookup(dict, step.labelKey))
           expect(joined).toContain(lookup(dict, step.helpKey))
           expect(joined).toContain(step.expression)
         }
       }
-      // One block per entry: each step appears once for A and once for B.
+      // Um bloco por entrada: cada passo aparece uma vez para A e uma para B.
       const plantsPerM2 = lookup(dict, 'trace.plantsPerM2')
       expect(text.filter((line) => line === plantsPerM2)).toHaveLength(2)
     })
@@ -206,7 +206,7 @@ describe('buildComparisonPdf', () => {
 
     it('keeps a subject name that wraps clear of its first step', async () => {
       const firstLabel = lookup(dictionaries.pt, buildCalculationTrace(a, LOCALE_BY_LANGUAGE.pt, 'pt').steps[0].labelKey)
-      // Space from the name's last line to the step below it, assuming jsPDF's 1.15 leading at 11pt.
+      // Espaço da última linha do nome ao passo abaixo, supondo a entrelinha 1,15 do jsPDF em 11pt.
       async function gapBelowName(subject: ComparisonEntry) {
         written.length = 0
         await buildComparisonPdf(subject, b, { clientName: '', farmName: '' }, watermark, fallbacks, 'pt', undefined, 'a4')

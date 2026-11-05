@@ -8,7 +8,7 @@ func ToResponse(m FooterEntryModel) FooterEntryResponse {
 	return FooterEntryResponse(m)
 }
 
-// Never nil: the client iterates the list, and null would not be an empty one.
+// ToResponses nunca devolve nil: o cliente itera a lista, e null não seria uma lista vazia.
 func ToResponses(models []FooterEntryModel) []FooterEntryResponse {
 	responses := make([]FooterEntryResponse, len(models))
 	for i, m := range models {

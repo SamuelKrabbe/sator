@@ -11,7 +11,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o reader .
 
 FROM docker.io/chromedp/headless-shell:155.0.8059.26
 
-# Chromium leaves zombie children behind a PID 1 that does not reap them.
+# O Chromium deixa filhos zumbis quando o PID 1 não os recolhe.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends dumb-init ca-certificates \
     && rm -rf /var/lib/apt/lists/* \

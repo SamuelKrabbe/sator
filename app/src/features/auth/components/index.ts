@@ -1,5 +1,5 @@
-// Lazy routes stay out of this barrel: eager code imports it, so a re-export puts
-// them back in the entry chunk and the split yields no chunk.
+// Rotas lazy ficam fora deste barrel: código eager o importa, então um re-export as
+// devolve ao chunk de entrada e o split não gera chunk.
 export * from "./AccountPanel";
 export * from "./GuestRoute";
 export * from "./ProtectedRoute";

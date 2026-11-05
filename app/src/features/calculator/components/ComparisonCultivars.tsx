@@ -11,8 +11,10 @@ interface ComparisonCultivarsProps {
     labels: Record<string, EntryLabel>
 }
 
-// Context for the numbers above it, not part of the argument: no winner is marked, since
-// a higher tolerance is not better for every farm.
+/**
+ * Contexto para os números acima, não parte do argumento: não marca vencedor, pois
+ * tolerância maior não é melhor para toda fazenda.
+ */
 export function ComparisonCultivars({ a, b, labels }: ComparisonCultivarsProps) {
     const { t, locale } = useLanguage()
     const { cultivars } = useCultivars()
@@ -20,7 +22,7 @@ export function ComparisonCultivars({ a, b, labels }: ComparisonCultivarsProps) 
     const detailsA = useCachedCultivarDetails(idOf(a))
     const detailsB = useCachedCultivarDetails(idOf(b))
 
-    // Two lots of one cultivar differ in their seed, not in the plant.
+    // Dois lotes do mesmo cultivar diferem na semente, não na planta.
     if (a.cultivarName === b.cultivarName) return null
 
     const rowsA = glanceRows(detailsA, locale, t)

@@ -12,8 +12,8 @@ function renderAt(route: string) {
 
 it('shows an ErrorState, not an improvised heading, for an unknown document', () => {
     const { container } = renderAt('/legal/does-not-exist')
-    // Both branches show the same copy, so the icon is what actually distinguishes
-    // ErrorState from the old heading.
+    // Os dois ramos mostram o mesmo texto, então o ícone é o que de fato distingue o
+    // ErrorState do heading antigo.
     expect(container.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument()
     expect(screen.getByText('Documento não encontrado')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Voltar' })).toBeInTheDocument()
@@ -35,7 +35,7 @@ function renderHistory(entries: string[]) {
     )
 }
 
-// A cold load from a shared link has no in-app entry behind it: back would leave the app.
+// Um cold load por link compartilhado não tem entrada do app atrás: voltar sairia do app.
 it.each(['/legal/privacy', '/legal/does-not-exist'])('goes home rather than out of the app on a cold load of %s', async (route) => {
     renderHistory([route])
     await userEvent.click(screen.getAllByRole('button', { name: 'Voltar' })[0])

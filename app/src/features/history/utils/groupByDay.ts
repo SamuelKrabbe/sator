@@ -11,8 +11,10 @@ const startOfDay = (time: number) => {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
 }
 
-// Local calendar days, not 24-hour windows: an entry from 00:30 belongs to today even
-// though it is more than a day older than one from 23:50 yesterday.
+/**
+ * Dias de calendário locais, não janelas de 24h: uma entrada de 23:50 de ontem é de outro dia
+ * que uma de 00:30 de hoje, embora só 40 minutos as separem.
+ */
 export function groupByDay(
   entries: HistoryEntry[],
   now: number,

@@ -25,7 +25,7 @@ func NewPartnerBrandService(db helpers.PGXTransactor, q sqlc.Querier, e SessionS
 	return &PartnerBrandService{db: db, q: q, e: e}
 }
 
-// The failed constraint says which field the admin got wrong.
+// A restrição que falhou diz qual campo o admin errou.
 func classifyWriteError(err error) error {
 	switch helpers.ConstraintName(err) {
 	case "partner_brands_code_key":
@@ -97,9 +97,8 @@ func (s *PartnerBrandService) UpdatePartnerBrand(ctx context.Context, actorID, i
 	defer tx.Rollback(ctx)
 	qtx := sqlc.New(tx)
 
-	// The code is the only credential, so rotating it kills the refresh tokens; the
-	// stamp kills the access tokens already out, via RequireActivePartner. A code turned
-	// into a test code loses them too: none of them came through an unlock.
+	// O código é a única credencial, então rotacioná-lo mata os refresh tokens e o carimbo mata os
+	// access tokens já emitidos, via RequireActivePartner. Virar código de teste também: nenhum veio de unlock.
 	revoked := shouldRevokeOnCodeChange(existing.Code, req) || (isTest && !existing.IsTest)
 	if revoked {
 		if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
@@ -127,7 +126,7 @@ func (s *PartnerBrandService) UpdatePartnerBrand(ctx context.Context, actorID, i
 	moved := brandID != existing.BrandID
 	var movedEvent sqlc.Event
 	if moved {
-		// The app reloads standards on this entity, not on session_refresh.
+		// O app recarrega os padrões por esta entidade, não por session_refresh.
 		movedEvent, err = qtx.CreateEvent(ctx, sqlc.CreateEventParams{
 			Type: "partner_brand_moved", Entity: "brand_standards", CreatedBy: actorID,
 		})
@@ -146,8 +145,8 @@ func (s *PartnerBrandService) UpdatePartnerBrand(ctx context.Context, actorID, i
 	if revoked {
 		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String(), genericauth.CodeSessionsRevoked)
 	}
-	// A moved code's open app refetches its brand and standards; a revoked one is
-	// already leaving and ignores this.
+	// O app aberto de um código movido rebusca marca e padrões; um revogado já está
+	// saindo e ignora isto.
 	s.e.RefreshSessions(genericauth.PartnerBrandSubjectType, id.String())
 
 	m := FromRow(row)
@@ -191,12 +190,12 @@ func (s *PartnerBrandService) DeletePartnerBrand(ctx context.Context, actorID, i
 		return fmt.Errorf("committing transaction: %w", err)
 	}
 	s.e.Broadcast(event)
-	// The guard already fails the next request; this makes an open app leave now.
+	// O guard já reprova a próxima requisição; isto faz um app aberto sair agora.
 	s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String(), genericauth.CodePartnerInactive)
 	return nil
 }
 
-// Opens a test code for one login; the event is the record of who opened it.
+// UnlockTestCodeLogin libera um código de teste para um login; o evento registra quem liberou.
 func (s *PartnerBrandService) UnlockTestCodeLogin(ctx context.Context, actorID, id uuid.UUID) (time.Time, error) {
 	existing, err := s.q.GetPartnerBrandByID(ctx, id)
 	if err != nil {
@@ -218,7 +217,7 @@ func (s *PartnerBrandService) UnlockTestCodeLogin(ctx context.Context, actorID, 
 
 	until, err := qtx.UnlockTestCodeLogin(ctx, id)
 	if err != nil {
-		// Deleted or unmarked since the read above.
+		// Apagado ou desmarcado desde a leitura acima.
 		if errors.Is(err, pgx.ErrNoRows) {
 			return time.Time{}, myerrors.ErrNotTestCode
 		}
@@ -259,14 +258,14 @@ func (s *PartnerBrandService) GetPartnerBrandByID(ctx context.Context, id uuid.U
 	return FromGetByIDRow(row), nil
 }
 
-// A request that omits the code, or resends it unchanged, must not cost the
-// brand its live sessions.
+// Uma requisição que omite o código, ou o reenvia igual, não pode custar
+// à marca suas sessões ativas.
 func codeChanged(existing string, requested *string) bool {
 	return requested != nil && *requested != existing
 }
 
-// A code edit is a typo fix that should disturb nobody or a rotation after a leak that
-// must end every session. Only the admin knows which; a request that is silent revokes.
+// Editar um código é correção de typo que não deve incomodar ninguém, ou rotação após vazamento que
+// deve encerrar toda sessão. Só o admin sabe qual; uma requisição sem indicação revoga.
 func shouldRevokeOnCodeChange(existing string, req PartnerBrandUpdateRequest) bool {
 	if !codeChanged(existing, req.Code) {
 		return false

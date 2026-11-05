@@ -72,8 +72,8 @@ export function SignIn() {
 
     return (
         <Flex as="main" minH="100vh" bg="bg" align="center" justify="center" px={4}>
-            {/* Tonal, not chromatic: green is reserved for the primary action,
-                the active nav state, and the winning comparison value. */}
+            {/* Tonal, não cromático: o verde é reservado para a ação primária, o estado
+                ativo da navegação e o valor vencedor da comparação. */}
             <Box
                 position="fixed"
                 inset={0}
@@ -100,7 +100,6 @@ export function SignIn() {
                 <Box h="4px" bg="primary" />
 
                 <VStack gap={8} p={8} align="stretch">
-                    {/* Header */}
                     <VStack gap={3} align="center">
                         <Flex
                             align="center"
@@ -125,8 +124,8 @@ export function SignIn() {
 
                     <Separator />
 
-                    {/* Persistent inline banner, not a toast: a toast fired during
-                        the redirect to /sign-in would be missed. */}
+                    {/* Banner inline persistente, não toast: um toast disparado durante o
+                        redirect para /sign-in passaria despercebido. */}
                     {bannerKey && (
                         <Box
                             role="status"
@@ -141,7 +140,6 @@ export function SignIn() {
                         </Box>
                     )}
 
-                    {/* Pin Input Section */}
                     <VStack gap={6} align="stretch">
                         <Field.Root required>
                             <Field.Label
@@ -159,7 +157,6 @@ export function SignIn() {
                                     autoFocus
                                     count={4}
                                     disabled={loading}
-                                    // Guaranteed to ALWAYS pass an array of exactly 4 strings (never undefined!)
                                     value={[code[0] || "", code[1] || "", code[2] || "", code[3] || ""]}
                                     onValueChange={(details) => setCode(details.valueAsString.toUpperCase())}
                                     onValueComplete={(details) => triggerLogin(details.valueAsString)}
@@ -187,8 +184,8 @@ export function SignIn() {
                                 </PinInput.Root>
                             </Flex>
 
-                            {/* The form submits on the fourth character; without this the only
-                                feedback is disabled inputs, which read as a frozen app. */}
+                            {/* O formulário envia no quarto caractere; sem isto o único retorno são
+                                inputs desabilitados, que parecem app travado. */}
                             <Flex
                                 justify="center"
                                 align="center"

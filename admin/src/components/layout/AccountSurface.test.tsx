@@ -26,8 +26,8 @@ vi.mock('@/features/auth', () => ({
   ),
 }))
 
-// jsdom resolves every breakpoint to base, so the popover branch needs forcing for
-// the one test that covers it.
+// O jsdom resolve todo breakpoint para base, então o ramo do popover precisa ser forçado no
+// único teste que o cobre.
 let breakpointOverride: 'drawer' | 'popover' | undefined
 
 vi.mock('@chakra-ui/react', async (importOriginal) => {
@@ -71,7 +71,7 @@ describe('AccountSurface', () => {
     expect(screen.getByTestId('search').textContent).toContain('account=root')
   })
 
-  // The same sheet as app/'s, so it leaves the same way.
+  // A mesma folha do app/, então sai do mesmo jeito.
   it('on a phone, claims a downward drag as the other sheets do', () => {
     renderSurface('/cultivars?account=root')
     const sheet = screen.getByRole('dialog')
@@ -115,8 +115,8 @@ describe('AccountSurface', () => {
   })
 
   it('opens the popover trigger with exactly one navigation, not a duplicate history push', async () => {
-    // asChild merges onClick with its own open, so a trigger carrying one pushes twice
-    // and the first back press is dead. Needs a data router for router.subscribe.
+    // asChild mescla o onClick com o próprio open, então um trigger com handler empilha duas vezes
+    // e o primeiro voltar não faz nada. Precisa de data router para o router.subscribe.
     breakpointOverride = 'popover'
     const router = createMemoryRouter(
       [
@@ -150,8 +150,8 @@ describe('AccountSurface', () => {
   })
 
   it('returns from a detail pane to root as a pop, not a push, over the select-a-value path', async () => {
-    // The return to root pops the entry it pushed; pushing a third landed the next
-    // back press forward, on the pane the user just left.
+    // A volta à raiz remove a entrada que empilhou; empilhar uma terceira levava o próximo voltar
+    // para a frente, ao painel que o usuário acabou de deixar.
     const router = createMemoryRouter(
       [
         {
@@ -187,8 +187,8 @@ describe('AccountSurface', () => {
   })
 })
 
-// Back after a close must land on the page before the surface, never reopen it: a close
-// that pushed left the open entry right behind it.
+// Voltar após fechar cai na página anterior à superfície, nunca a reabre: um fechamento que
+// empilhava deixava a entrada aberta logo atrás.
 describe('AccountSurface closing and the history stack', () => {
   function renderHistory(entries: string[]) {
     const router = createMemoryRouter(

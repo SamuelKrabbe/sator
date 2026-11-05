@@ -21,8 +21,8 @@ export function MobileNav() {
             left="0"
             right="0"
             height={MOBILE_NAV_HEIGHT}
-            // Fixed elements ignore ancestor padding, so the bar carries the inset itself;
-            // content-box keeps it adding to the height rather than eating into it.
+            // Elementos fixed ignoram o padding do ancestral, então a barra leva o inset; content-box faz
+            // ele somar à altura em vez de comê-la.
             pb="env(safe-area-inset-bottom)"
             boxSizing="content-box"
             bg="surfaceContainer"

@@ -88,7 +88,7 @@ describe('pdfLayoutSpec', () => {
   })
 
   it('sets no text on the phone below the M3 body-small size', () => {
-    // 12sp at the phone page's scale (about 1.2dp per pt) is 10pt.
+    // 12sp na escala da página de celular (cerca de 1,2dp por pt) é 10pt.
     const sizes = Object.values(pdfLayoutSpec('mobile').font)
 
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(10)

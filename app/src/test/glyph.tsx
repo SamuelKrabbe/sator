@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import { type IconType } from 'react-icons'
 
-// M3's fill axis lives in the path data: size, colour and role are identical, so
-// geometry is all a test can compare.
+// O eixo de preenchimento do M3 está no path: tamanho, cor e papel são iguais, então
+// a geometria é tudo que um teste pode comparar.
 
-/** The path data a given icon component draws, for comparison. */
+/** O path que um componente de ícone desenha, para comparação. */
 export function glyphOf(Icon: IconType): string {
     const { container, unmount } = render(<Icon />)
     const markup = container.querySelector('svg')?.innerHTML ?? ''
@@ -12,7 +12,7 @@ export function glyphOf(Icon: IconType): string {
     return markup
 }
 
-/** The path data of the single icon inside the link with this accessible name. */
+/** O path do único ícone dentro do link com este nome acessível. */
 export function glyphInLink(name: string): string {
     const link = screen.getByRole('link', { name })
     return link.querySelector('svg')?.innerHTML ?? ''

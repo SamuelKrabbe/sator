@@ -13,8 +13,8 @@ import { OfflineIndicator } from './OfflineIndicator'
 
 declare const __APP_NAME__: string
 
-// `Popover.Trigger asChild` clones id, ref and onClick onto its child: dropping
-// them left the account panel dead on desktop, where the surface is a popover.
+// `Popover.Trigger asChild` clona id, ref e onClick no filho: descartá-los deixou o
+// painel da conta morto no desktop, onde a superfície é um popover.
 function AccountTrigger(props: FlexProps) {
     const { t } = useLanguage()
     const { brand } = useAuth()
@@ -41,8 +41,8 @@ function AccountTrigger(props: FlexProps) {
                 boxSize="36px"
                 borderRadius="full"
                 overflow="hidden"
-                // Which plate is the brand's own choice, measured in admin/; initials and
-                // the fallback icon keep the tonal chip.
+                // A placa é escolha da marca, medida em admin/; iniciais e o ícone de fallback
+                // mantêm o chip tonal.
                 bg={brandLogoUrl ? logoPlateBg(brand?.logo_plate) : 'secondaryContainer'}
                 color="onSecondaryContainer"
                 borderWidth={brandLogoUrl ? '1px' : undefined}
@@ -50,8 +50,8 @@ function AccountTrigger(props: FlexProps) {
                 p={brandLogoUrl ? '3px' : undefined}
             >
                 {brandLogoUrl ? (
-                    // contain, not cover: cover crops a logo's edges to fill a
-                    // circle it was never drawn for.
+                    // contain, não cover: cover corta as bordas de um logo para preencher um círculo
+                    // para o qual ele não foi desenhado.
                     <Image src={brandLogoUrl} alt="" maxW="full" maxH="full" objectFit="contain" />
                 ) : initials ? (
                     <Text textStyle="label">{initials}</Text>
@@ -78,8 +78,8 @@ export function Header() {
             bg="surface"
             px={{ base: 3, md: 6 }}
             gap={2}
-            // Sticky pins to the viewport, so the inset must live here — on an ancestor the
-            // header slides under the status bar once the page scrolls.
+            // O sticky prende na viewport, então o inset tem de ficar aqui: num ancestral, o
+            // cabeçalho desliza sob a barra de status quando a página rola.
             pt="env(safe-area-inset-top)"
             h={HEADER_HEIGHT}
             boxSizing="content-box"
@@ -93,8 +93,8 @@ export function Header() {
                     textAlign: "center"
                 }}
             >
-              {/* A button, not a div, or the tip is unreachable from the keyboard; a span, since
-                  a heading cannot sit inside one. */}
+              {/* Um botão, não uma div, senão a dica fica inalcançável pelo teclado; um span, porque
+                  um heading não cabe dentro de um botão. */}
               <HStack as="button" gap={{ base: 1, sm: 2 }} align="center" alignSelf="stretch" minW={0} flex="1 1 auto" overflow="hidden" cursor="pointer">
                   <Text as="span" textStyle="sectionTitle" color="primary" lineHeight="shorter" truncate>
                     {__APP_NAME__}

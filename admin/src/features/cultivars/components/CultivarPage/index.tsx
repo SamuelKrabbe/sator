@@ -5,7 +5,7 @@ import { MdDeleteOutline, MdFileDownload, MdFileUpload, MdOpenInNew, MdSearchOff
 import { ConfirmDialog, EmptyState, LoadingState } from "@/components/common";
 import { EditAction, RecordActions, RecordHeader } from "@/components/common/recordPage";
 import { toaster } from "@/components/ui";
-// Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
+// Caminho direto: o barrel de layout reexporta AccountSurface, que chega às páginas de novo.
 import { usePageHeader } from "@/components/layout/PageHeaderContext";
 import {
     type CultivarDetailsRequest,
@@ -45,8 +45,8 @@ export function CultivarPage() {
     const [incoming, setIncoming] = useState<IncomingDetails | null>(null);
     const pickerRef = useRef<HTMLInputElement>(null);
 
-    // The provider fetches fresh details for whichever id is set; a cached record can
-    // be older than another staff member's save.
+    // O provider busca detalhes novos para o id definido; um registro em cache pode ser anterior ao
+    // salvamento de outra pessoa da equipe.
     useEffect(() => {
         if (!id) return;
         setCultivarId(id);
@@ -89,7 +89,7 @@ export function CultivarPage() {
         });
     };
 
-    // Details only: whatever identity the file carries, this cultivar keeps its own.
+    // Só detalhes: seja qual for a identidade no arquivo, esta cultivar mantém a sua.
     const handleImportText = (text: string) => {
         if (!cultivar) return;
         const parsed = parseDetailsFile(text);
@@ -193,7 +193,7 @@ export function CultivarPage() {
                                 BRS
                             </Badge>
                         )}
-                        {/* The trade genus is its own field: it diverges from the binomial for Brachiaria and Panicum. */}
+                        {/* O gênero comercial é campo próprio: difere do binômio em Brachiaria e Panicum. */}
                         {cultivar.species_genus && (
                             <Text textStyle="body" color="muted">
                                 {cultivar.species_genus}

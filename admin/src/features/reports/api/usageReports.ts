@@ -10,7 +10,7 @@ import type {
 
 const ENDPOINT = `${API_BASE}/reports/usage`;
 
-// The usage endpoints drop the client filter, so it is never sent.
+// Os endpoints de uso descartam o filtro de cliente, então ele nunca é enviado.
 function usageSearchParams(q: ReportQuery): URLSearchParams {
   const params = new URLSearchParams({
     from: q.from,

@@ -1,15 +1,14 @@
 -- +goose Up
 -- +goose StatementBegin
--- A quote is every send of the same commercial content; the API hashes it at receipt. Existing
--- rows predate the key, so each stays its own quote.
+-- Uma cotação é todo envio do mesmo conteúdo comercial; a API gera o hash no recebimento.
+-- Linhas existentes são anteriores à chave, então cada uma fica como cotação própria.
 ALTER TABLE negotiations ADD COLUMN quote_key TEXT;
 UPDATE negotiations SET quote_key = id::text;
 ALTER TABLE negotiations ALTER COLUMN quote_key SET NOT NULL;
 CREATE INDEX idx_negotiations_quote_key ON negotiations(quote_key);
 
--- One row per quote, shaped like negotiations so reports count quotes, not sends. Snapshot and
--- date come from the first send, so a quote counts once, in the period it was first sent; the
--- client is the latest named one, since a summary is often sent before the PDF that names it.
+-- Uma linha por cotação, no formato de negotiations, para relatórios contarem cotações e não envios.
+-- Snapshot e data vêm do primeiro envio; o cliente é o último nomeado, pois o resumo costuma ir antes do PDF que o nomeia.
 CREATE VIEW negotiation_quotes AS
 SELECT
     q.id, q.partner_brand_id, q.partner_id, q.brand_id, q.code, q.partner_name, q.brand_name,
@@ -34,7 +33,7 @@ FROM (
     FROM negotiations n
     WINDOW
         quote AS (PARTITION BY n.quote_key),
-        -- Paired with the quote's format, or a PDF quote could read "copied".
+        -- Pareado com o formato da cotação, ou uma cotação em PDF poderia aparecer como "copied".
         shown AS (
             PARTITION BY n.quote_key
             ORDER BY (n.format = 'pdf') DESC, n.delivered_at DESC, n.id DESC

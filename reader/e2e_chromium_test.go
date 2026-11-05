@@ -29,9 +29,8 @@ func (s *sink) all() []string {
 	return append([]string(nil), s.seen...)
 }
 
-// TestChromiumEgress opens a page in a real Chromium that aims fetches,
-// WebSockets, a worker, WebRTC and WebTransport at a loopback listener. Run with
-// -tags chromium_e2e and READER_E2E_CHROME set to a Chromium binary.
+// TestChromiumEgress mira fetch, WebSocket, worker, WebRTC e WebTransport de um
+// Chromium real num listener de loopback. Requer -tags chromium_e2e e READER_E2E_CHROME.
 func TestChromiumEgress(t *testing.T) {
 	exe := os.Getenv("READER_E2E_CHROME")
 	if exe == "" {

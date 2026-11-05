@@ -9,8 +9,8 @@ import { type LogoPlate } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
 import { ApiError } from "@/lib/api";
 
-// One set of handlers for the brands list and the brand page, as usePartnerActions
-// is for partners. `defaultPartnerId` prefills the add form on a partner's tab.
+/** Um conjunto de handlers para a lista e a página de marca, como usePartnerActions para parceiros.
+    `defaultPartnerId` preenche o formulário de adicionar na aba de um parceiro. */
 export function useBrandActions({ defaultPartnerId, onDeleted }: {
     defaultPartnerId?: string;
     onDeleted?: (brand: Brand) => void;
@@ -23,13 +23,13 @@ export function useBrandActions({ defaultPartnerId, onDeleted }: {
     const [deletingBrand, setDeletingBrand] = useState<Brand | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
-    // codes_count also counts resellers' codes; only the owner's own go with the brand.
+    // codes_count também conta códigos de revendas; só os do próprio dono vão com a marca.
     const ownerCodes = deletingBrand
         ? allCodes.filter((c) => c.brand_id === deletingBrand.id && c.partner_id === deletingBrand.partner_id).length
         : 0;
 
-    // Derived, not held: a saved plate has to repaint the open preview, and a
-    // captured copy would go on showing the old one.
+    // Derivado, não guardado: uma placa salva precisa repintar a prévia aberta, e uma cópia
+    // capturada seguiria mostrando a antiga.
     const previewBrand = allBrands.find((b) => b.id === previewBrandId) ?? null;
 
     const handlePlateChange = async (plate: LogoPlate) => {

@@ -6,18 +6,16 @@ import (
 	"strings"
 )
 
-// The browser runs page code from a site we do not control; on Railway's private
-// network a redirect or script must not reach the API, the database or metadata.
-// egressProxy is the boundary; these rules only cover what Chromium resolves itself.
+// Código de um site alheio não pode alcançar API, banco nem metadados na rede privada
+// do Railway. A fronteira é egressProxy; isto cobre só o que o Chromium resolve sozinho.
 var blockedResolverRules = strings.Join([]string{
 	"MAP *.internal ~NOTFOUND",
 	"MAP *.local ~NOTFOUND",
 	"MAP localhost ~NOTFOUND",
 }, ", ")
 
-// egressFlags send all of the browser's traffic through the proxy at proxyAddr.
-// Chromium bypasses a proxy for loopback unless told not to, and WebRTC sends
-// UDP straight to any host unless limited to what the proxy can carry.
+// egressFlags põe todo o tráfego pelo proxy: sem isso o Chromium pula o proxy no
+// loopback e o WebRTC manda UDP direto para qualquer host.
 func egressFlags(proxyAddr string) map[string]any {
 	return map[string]any{
 		"proxy-server":                    "http://" + proxyAddr,
@@ -27,8 +25,8 @@ func egressFlags(proxyAddr string) map[string]any {
 	}
 }
 
-// IPv4 ranges IsGlobalUnicast and IsPrivate let through: "this network",
-// carrier-grade NAT, IETF protocol assignments, benchmarking and reserved.
+// Faixas IPv4 que IsGlobalUnicast e IsPrivate deixam passar: "this network", CGNAT,
+// atribuições de protocolo da IETF, benchmarking e reservadas.
 var nonPublicV4 = []netip.Prefix{
 	netip.MustParsePrefix("0.0.0.0/8"),
 	netip.MustParsePrefix("100.64.0.0/10"),
@@ -37,11 +35,11 @@ var nonPublicV4 = []netip.Prefix{
 	netip.MustParsePrefix("240.0.0.0/4"),
 }
 
-// Only 2000::/3 is allocated global unicast; it excludes ULA (Railway's private
-// network), NAT64 and IPv4-compatible forms that could reach a private IPv4.
+// Só 2000::/3 é unicast global alocado; exclui ULA (rede privada do Railway), NAT64
+// e formas IPv4-compatíveis que alcançariam um IPv4 privado.
 var globalV6 = netip.MustParsePrefix("2000::/3")
 
-// publicAddr reports whether a is an address on the public internet.
+// publicAddr informa se a é um endereço da internet pública.
 func publicAddr(a netip.Addr) bool {
 	a = a.Unmap()
 	if !a.IsGlobalUnicast() || a.IsPrivate() || a.Zone() != "" {
@@ -58,15 +56,15 @@ func publicAddr(a netip.Addr) bool {
 	return true
 }
 
-// blockedName refuses names only a private network resolves. A dotless name is
-// a private-network short name, never a public site.
+// blockedName recusa nomes que só uma rede privada resolve. Nome sem ponto é nome
+// curto de rede privada, nunca um site público.
 func blockedName(host string) bool {
 	host = strings.TrimSuffix(strings.ToLower(host), ".")
 	return !strings.Contains(host, ".") || strings.HasSuffix(host, ".internal") || strings.HasSuffix(host, ".local")
 }
 
-// blockedRequest fails a page's request early, before it reaches egressProxy,
-// and refuses schemes the proxy never sees.
+// blockedRequest derruba a requisição da página antes de chegar ao egressProxy e
+// recusa esquemas que o proxy nunca vê.
 func blockedRequest(raw string) bool {
 	u, err := url.Parse(raw)
 	if err != nil {

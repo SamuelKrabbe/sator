@@ -35,8 +35,8 @@ const full = (id: string, formOverrides: Partial<FormState> = {}) =>
 
 describe('entryLabel', () => {
   it('names the cultivar and its standard without bracketing the standard', () => {
-    // "Golden" and "Podium" are how the seed is sold; parentheses read as an
-    // aside and kill the name.
+    // "Golden" e "Podium" são como a semente é vendida; parênteses soam como aparte e
+    // matam o nome.
     expect(entryLabel(entry('Marandu', 'Golden'), t)).toBe('Marandu Golden')
     expect(entryLabel(entry('Marandu', 'Podium'), t)).toBe('Marandu Podium')
   })
@@ -49,8 +49,8 @@ describe('entryLabel', () => {
 })
 
 describe('comparisonLabels', () => {
-  // Letters buy nothing when the names already differ, and they cost width in
-  // prose that reads better with the real name.
+  // Letras não ajudam quando os nomes já diferem, e custam largura num texto que lê
+  // melhor com o nome real.
   it('leaves distinct entries unchanged', () => {
     const labels = comparisonLabels(
       [entry('Marandu', 'Revestida'), entry('Humidicola', 'Revestida')],
@@ -113,8 +113,8 @@ describe('comparisonLabels', () => {
     expect(labels[1].detail).toBe(dictionaries.pt.calculator.methodInline)
   })
 
-  // A snapshot written before a field existed carries undefined, and reading it
-  // must not invent a difference that the user never entered.
+  // Um snapshot gravado antes de um campo existir traz undefined, e lê-lo não pode
+  // inventar uma diferença que o usuário nunca digitou.
   it('ignores a field missing from an older snapshot', () => {
     const older = { id: 'a', cultivarName: 'Humidicola', standardName: '' } as unknown as ComparisonEntry
     const labels = comparisonLabels([older, full('b')], t, 'pt')

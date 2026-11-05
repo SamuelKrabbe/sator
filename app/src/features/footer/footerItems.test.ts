@@ -47,7 +47,7 @@ describe('resolveFooterItems', () => {
         expect(shown.map((c) => c.id)).toEqual(['b'])
     })
 
-    // A blank footer shows nobody.
+    // Um rodapé vazio não mostra ninguém.
     it('falls back to the bundled pair when no logo can be had', async () => {
         getLogoDataUrlMock.mockRejectedValue(new Error('offline'))
         expect(await resolveFooterItems([entry({})], 'brand-1')).toBe(BUNDLED_FOOTER_ITEMS)

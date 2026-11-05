@@ -1,6 +1,6 @@
-/* eslint-disable react-refresh/only-export-components -- the provider, the two
-   hooks and PageActions are one unit; splitting them would create three public
-   surfaces for one mechanism. */
+/* eslint-disable react-refresh/only-export-components -- o provider, os dois
+   hooks e PageActions são uma unidade; separá-los criaria três superfícies
+   públicas para um mecanismo só. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { HStack, useBreakpointValue } from '@chakra-ui/react'
@@ -11,11 +11,11 @@ export const PAGE_ACTIONS_SLOT_ID = 'page-actions-slot'
 interface PageHeaderContextValue {
   titleKey: DictKey | null
   setTitleKey: (key: DictKey | null) => void
-  /** A record page's parent list: the phone app bar's back arrow goes there. */
+  /** A lista pai de uma página de registro: para lá vai a seta de voltar da app bar no celular. */
   backTo: string | null
   setBackTo: (path: string | null) => void
-  // One flag here makes "one overlay open at a time" structural: tracking it per
-  // instance let two absolute panels stack on the same row with no winner.
+  // Uma flag aqui torna estrutural o "um overlay aberto por vez": controlar por instância deixava
+  // dois painéis absolutos empilhados na mesma linha sem vencedor.
   openOverlayId: string | null
   openOverlay: (id: string) => void
   closeOverlay: (id: string) => void
@@ -29,15 +29,15 @@ export function PageHeaderProvider({ children }: { children: React.ReactNode }) 
   const [openOverlayId, setOpenOverlayId] = useState<string | null>(null)
 
   const openOverlay = useCallback((id: string) => setOpenOverlayId(id), [])
-  // Clears only if this id still owns the open slot, so a late unmount cannot close
-  // whichever overlay took over.
+  // Só limpa se este id ainda for dono do slot aberto, para um unmount tardio não fechar o
+  // overlay que assumiu.
   const closeOverlay = useCallback(
     (id: string) => setOpenOverlayId((current) => (current === id ? null : current)),
     [],
   )
 
-  // Every routed page consumes this, so an unmemoized literal re-rendered the whole
-  // page whenever one overlay opened.
+  // Toda página roteada consome isto, então um literal sem memo re-renderizava a página inteira
+  // a cada overlay aberto.
   const value = useMemo(
     () => ({ titleKey, setTitleKey, backTo, setBackTo, openOverlayId, openOverlay, closeOverlay }),
     [titleKey, setTitleKey, backTo, setBackTo, openOverlayId, openOverlay, closeOverlay],
@@ -60,15 +60,15 @@ export function usePageHeaderBack(): string | null {
   return usePageHeaderContext().backTo
 }
 
-// Consumed by HeaderActionOverlay (mutual exclusion) and by Header (to
-// `inert` the app name / avatar while any panel covers the bar).
+/** Consumido pelo HeaderActionOverlay (exclusão mútua) e pelo Header (para pôr `inert` no nome do
+    app e no avatar enquanto um painel cobre a barra). */
 export function useHeaderOverlay() {
   const { openOverlayId, openOverlay, closeOverlay } = usePageHeaderContext()
   return { openOverlayId, openOverlay, closeOverlay }
 }
 
-// A DictKey is a string, so it is a stable effect dependency. Actions are JSX
-// and are not, which is why they travel by portal instead.
+/** Uma DictKey é string, então é dependência estável de effect. As ações são JSX e não são, por
+    isso viajam por portal. */
 export function usePageHeader(titleKey: DictKey | null, backTo: string | null = null): void {
   const { setTitleKey, setBackTo } = usePageHeaderContext()
   useEffect(() => {
@@ -81,14 +81,14 @@ export function usePageHeader(titleKey: DictKey | null, backTo: string | null = 
   }, [titleKey, backTo, setTitleKey, setBackTo])
 }
 
-// From md a toolbar above the content, as in Cloud Console, with create last at the
-// end. Below md the 52px app bar holds them as icons, the M3 phone shape.
+/** A partir de md, toolbar acima do conteúdo, como no Cloud Console, com criar no fim. Abaixo de
+    md a app bar de 52px as mostra como ícones, o formato M3 de celular. */
 export function PageActions({ children }: { children: React.ReactNode }) {
   const inToolbar = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false
   const [slot, setSlot] = useState<HTMLElement | null>(null)
 
-  // The slot is not in the DOM during the page's first render, so it resolves in an
-  // effect — a one-shot DOM sync, not a derived-state loop.
+  // O slot não está no DOM no primeiro render da página, então resolve num effect: uma
+  // sincronização única com o DOM, não um loop de estado derivado.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSlot(document.getElementById(PAGE_ACTIONS_SLOT_ID))

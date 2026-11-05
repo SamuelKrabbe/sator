@@ -3,8 +3,8 @@ import { LanguageProvider } from '@/i18n'
 import { render, screen, userEvent, waitFor } from '@/test/utils'
 import { FormSelect } from './FormSelect'
 
-// Same jsdom shims as SPVCalculator.test.tsx / CultivarsProvider.test.tsx —
-// Chakra's Select touches pointer-capture APIs jsdom doesn't implement.
+// Os mesmos shims de jsdom de SPVCalculator.test.tsx e CultivarsProvider.test.tsx:
+// o Select do Chakra usa APIs de pointer capture que o jsdom não implementa.
 if (typeof Element.prototype.scrollTo !== 'function') {
     Element.prototype.scrollTo = vi.fn()
 }

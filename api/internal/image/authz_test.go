@@ -13,8 +13,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// Implements sqlc.Querier via a nil embed: only the two methods a presign touches
-// are real, anything else panics rather than silently returning a zero value.
+// Implementa sqlc.Querier com embed nil: só os dois métodos que um presign usa são
+// reais; qualquer outro gera panic em vez de devolver zero em silêncio.
 type fakeQuerier struct {
 	sqlc.Querier
 	visible      bool
@@ -68,8 +68,8 @@ func TestPresignDownloadURL_BrandCanPresignAVisibleImage(t *testing.T) {
 	}
 }
 
-// Staff run the admin console across every partner, brand and user, so the scoping
-// query must not even run for them.
+// O staff opera o console admin sobre todo parceiro, marca e usuário, então a consulta
+// de escopo nem pode rodar para ele.
 func TestPresignDownloadURL_StaffIsNotScoped(t *testing.T) {
 	q := &fakeQuerier{visible: false}
 	s := NewImageService(q, fakeStorage{})

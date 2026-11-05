@@ -1,11 +1,11 @@
 -- +goose Up
 -- +goose StatementBegin
--- A summary is the plain-text quote shared or copied instead of a PDF. Existing rows are all PDFs;
--- the default is dropped so every insert names the format.
+-- Um resumo é a cotação em texto compartilhada ou copiada em vez de um PDF. As linhas existentes
+-- são todas PDF; o default sai para todo insert informar o formato.
 ALTER TABLE negotiations ADD COLUMN format TEXT NOT NULL DEFAULT 'pdf';
 ALTER TABLE negotiations ALTER COLUMN format DROP DEFAULT;
 
--- 'copied' only exists for a summary and 'downloaded' only for a PDF, so the pair is checked together.
+-- 'copied' só existe para resumo e 'downloaded' só para PDF, então o par é checado junto.
 ALTER TABLE negotiations DROP CONSTRAINT negotiations_delivery_check;
 ALTER TABLE negotiations ADD CONSTRAINT negotiations_format_delivery_check CHECK (
     (format = 'pdf' AND delivery IN ('shared', 'downloaded'))
@@ -15,7 +15,7 @@ ALTER TABLE negotiations ADD CONSTRAINT negotiations_format_delivery_check CHECK
 
 -- +goose Down
 -- +goose StatementBegin
--- The old schema has no summaries, and their 'copied' deliveries would break its check.
+-- O schema antigo não tem resumos, e as entregas 'copied' deles quebrariam o check.
 DELETE FROM negotiations WHERE format <> 'pdf';
 ALTER TABLE negotiations DROP CONSTRAINT negotiations_format_delivery_check;
 ALTER TABLE negotiations ADD CONSTRAINT negotiations_delivery_check CHECK (delivery IN ('shared', 'downloaded'));

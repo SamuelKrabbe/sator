@@ -1,5 +1,5 @@
-// Kept apart from the backend's strings, so a typo mismatches silently: check renames
-// against api/internal/*/service.go and the sse.brandVisibleEntities allowlist.
+// Mantidas à parte das strings do backend, então um erro de digitação diverge em silêncio:
+// confira renomeações em api/internal/*/service.go e na allowlist sse.brandVisibleEntities.
 export const SSE_ENTITIES = {
   cultivars: ["cultivars", "cultivar_details"],
   standards: ["brand_standards"],

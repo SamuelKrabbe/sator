@@ -1,3 +1,5 @@
-// Bump on any material change to PRIVACY_POLICY.*.md or TERMS_OF_USE.*.md, to prompt
-// again. Its own module: in documents.ts it dragged six .md files into the entry chunk.
+/**
+ * Suba a cada mudança material em PRIVACY_POLICY.*.md ou TERMS_OF_USE.*.md, para pedir
+ * o aceite de novo. Módulo próprio: em documents.ts arrastava seis .md ao chunk de entrada.
+ */
 export const LEGAL_VERSION = "2026-10-19.3";

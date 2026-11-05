@@ -3,15 +3,15 @@ import '@testing-library/jest-dom'
 import { afterEach } from 'vitest'
 import { cleanup } from '@testing-library/react'
 
-// zag's focus trap arms a return-focus timer on unmount that kills the worker if it
-// fires after the file ends. Unmount here: Testing Library's later hook would re-arm it.
+// O focus trap do zag arma um timer de devolver foco na desmontagem que mata o worker se disparar
+// após o fim do arquivo. Desmonta aqui: o hook posterior do Testing Library o rearmaria.
 afterEach(async () => {
   cleanup()
   await new Promise((resolve) => setTimeout(resolve, 0))
 })
 
-// No test may reach the network: a rejection landing after its file ends is unhandled
-// and kills the worker. A test that needs a response stubs fetch itself.
+// Nenhum teste pode chegar à rede: uma rejeição que cai após o fim do arquivo fica sem tratamento
+// e mata o worker. Um teste que precisa de resposta faz o próprio stub de fetch.
 globalThis.fetch = (() =>
   Promise.resolve(
     new Response(JSON.stringify({ error: 'network disabled in tests' }), {
@@ -20,8 +20,8 @@ globalThis.fetch = (() =>
     }),
   )) as typeof fetch
 
-// zag calls scroll, pointer-capture and ResizeObserver APIs jsdom lacks. Kept in step
-// with app/'s copy by hand: a missing ResizeObserver killed a CI worker.
+// O zag chama APIs de scroll, pointer-capture e ResizeObserver que o jsdom não tem. Mantido em
+// sincronia com a cópia do app/ à mão: um ResizeObserver ausente matou um worker do CI.
 if (typeof Element.prototype.scrollTo !== 'function') {
   Element.prototype.scrollTo = () => { }
 }

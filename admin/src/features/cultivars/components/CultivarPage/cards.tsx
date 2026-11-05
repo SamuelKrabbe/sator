@@ -45,8 +45,8 @@ export function Value({ value, unit }: { value: string | null; unit?: string }) 
     );
 }
 
-// One hue on purpose: a high requirement is not "good" the way a high tolerance is, so
-// red-to-green would mislead on half the rows.
+/** Uma cor só de propósito: exigência alta não é "boa" como tolerância alta, então vermelho a
+    verde enganaria em metade das linhas. */
 export function ScaleRow({ label, value, stepLabel }: { label: string; value: number | null | undefined; stepLabel: string | null }) {
     return (
         <Grid
@@ -63,14 +63,14 @@ export function ScaleRow({ label, value, stepLabel }: { label: string; value: nu
                     <Box key={step} flex="1" h="6px" borderRadius="full" bg={value != null && step <= value ? "primary" : "border"} />
                 ))}
             </HStack>
-            {/* A fixed column keeps the bars aligned down the card whatever word each row ends on;
-                below md the bars sit on their own line, and at large text sizes the column crowded out the label. */}
+            {/* Uma coluna fixa alinha as barras no card seja qual for a palavra final de cada linha; abaixo
+                 de md as barras vão para linha própria, e em texto grande a coluna espremia o rótulo. */}
             <Text textStyle="body" color={stepLabel ? "text" : "outline"} textAlign="end" minW={{ md: 24 }}>{stepLabel ?? "—"}</Text>
         </Grid>
     );
 }
 
-// Where a value came from, or why a field is in error: one line under the control.
+// De onde veio um valor, ou por que um campo tem erro: uma linha sob o controle.
 function FieldNote({ id, error, note }: { id: string; error?: string | null; note?: string | null }) {
     if (error) return <Text id={id} textStyle="bodySm" color="danger">{error}</Text>;
     if (note) return <Text id={id} textStyle="bodySm" color="primary">{note}</Text>;
@@ -105,7 +105,7 @@ export function SegmentedChoice<T extends string | number>({ label, options, val
                             key={o.value}
                             type="button"
                             aria-pressed={selected}
-                            // Tapping the selected step again clears it: every field is optional.
+                            // Tocar de novo o degrau selecionado o limpa: todo campo é opcional.
                             onClick={() => onChange(selected ? null : o.value)}
                             flex="1"
                             minW={0}
@@ -125,7 +125,7 @@ export function SegmentedChoice<T extends string | number>({ label, options, val
                             _hover={{ bg: selected ? "secondaryContainer" : "border" }}
                             _focusVisible={{ outline: "2px solid", outlineColor: "primary", outlineOffset: "-2px" }}
                         >
-                            {/* A break after the slash lets "Média/baixa" wrap on a phone instead of overflowing. */}
+                            {/* Uma quebra após a barra deixa "Média/baixa" quebrar no celular em vez de transbordar. */}
                             {String(o.label).replace("/", "/\u200b")}
                         </chakra.button>
                     );
@@ -198,12 +198,12 @@ export function RangeInput({ label, value, unit, hint, error, note, onChange, on
     const labelId = useId();
     const noteId = useId();
     const hintId = useId();
-    // Display strings stay local: the form holds the international form the API
-    // takes, and reformatting on every keystroke would eat a typed comma.
+    // O texto exibido fica local: o formulário guarda o formato internacional que a API aceita, e
+    // reformatar a cada tecla comeria uma vírgula digitada.
     const shown = (v: string | null) => (v != null ? toDisplayFormat(v, APP_LOCALE, 0, 3) : "");
     const [lower, setLower] = useState(() => shown(value.lower));
     const [upper, setUpper] = useState(() => shown(value.upper));
-    // A Pasto Certo fill replaces the value from outside; follow it.
+    // Um preenchimento do Pasto Certo troca o valor de fora; acompanhe.
     const [synced, setSynced] = useState(value);
     if (synced !== value) {
         setSynced(value);
@@ -231,8 +231,8 @@ export function RangeInput({ label, value, unit, hint, error, note, onChange, on
     );
 
     return (
-        // Judged once focus leaves the pair: moving from min to max is still typing, so an
-        // unfinished max would read as an inverted range.
+        // Julgado quando o foco sai do par: ir do mínimo ao máximo ainda é digitação, e um máximo
+        // incompleto pareceria faixa invertida.
         <Stack
             gap={1}
             role="group"

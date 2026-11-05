@@ -1,5 +1,4 @@
-// Guarded: `new URL` throws on a value without a scheme, and one bad row
-// would take the whole list down with it.
+/** Protegido: `new URL` lança com valor sem esquema, e uma linha ruim derrubaria a lista toda. */
 export function siteLabel(url: string): string {
     try {
         return new URL(url).hostname.replace(/^www\./, "");

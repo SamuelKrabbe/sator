@@ -67,8 +67,8 @@ func TestRateLimiter_SweepEvictsExpiredEntries(t *testing.T) {
 	}
 	time.Sleep(15 * time.Millisecond)
 
-	// Any Allow call past the window triggers sweepLocked, which should
-	// drop the now-expired entry instead of holding it forever.
+	// Qualquer Allow após a janela dispara sweepLocked, que deve descartar a entrada
+	// expirada em vez de mantê-la para sempre.
 	if err := rl.Allow("5.6.7.8"); err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
@@ -81,8 +81,8 @@ func TestRateLimiter_SweepEvictsExpiredEntries(t *testing.T) {
 	}
 }
 
-// A parallel flood on one key must not exceed maxTries. Run with -race to catch a
-// lost update in the lock/read/write path.
+// Uma enxurrada paralela numa chave não pode passar de maxTries. Rode com -race para
+// pegar uma atualização perdida no caminho trava/lê/escreve.
 func TestRateLimiter_ConcurrentFloodOnSameKeyNeverExceedsMaxTries(t *testing.T) {
 	const maxTries = 5
 	const attackers = 200
@@ -107,8 +107,8 @@ func TestRateLimiter_ConcurrentFloodOnSameKeyNeverExceedsMaxTries(t *testing.T) 
 	}
 }
 
-// Distinct keys get independent budgets, so a rotating-IP flood scales linearly
-// rather than contending on the lock.
+// Chaves distintas têm limites independentes, então uma enxurrada com IPs rotativos
+// escala linearmente em vez de disputar a trava.
 func TestRateLimiter_ConcurrentFloodAcrossManyKeysEachGetsOwnBudget(t *testing.T) {
 	const maxTries = 3
 	const keys = 100
@@ -132,16 +132,16 @@ func TestRateLimiter_ConcurrentFloodAcrossManyKeysEachGetsOwnBudget(t *testing.T
 	}
 	wg.Wait()
 
-	// keys collide onto 26 distinct letters (k%26), so budget is still
-	// maxTries per distinct key, not per iteration.
+	// as chaves colidem em 26 letras (k%26), então o limite continua maxTries por
+	// chave distinta, não por iteração.
 	wantMax := int64(26 * maxTries)
 	if allowed > wantMax {
 		t.Fatalf("expected at most %d successes (maxTries per distinct key), got %d", wantMax, allowed)
 	}
 }
 
-// maxTries=0 is a degenerate but plausible misconfiguration (e.g. a bad env
-// default) — it must fail closed (always block) rather than fail open.
+// maxTries=0 é uma configuração errada plausível (ex.: default de env ruim) e deve
+// falhar fechado (sempre bloquear), nunca aberto.
 func TestRateLimiter_ZeroMaxTriesBlocksImmediately(t *testing.T) {
 	rl := NewRateLimiter(0, time.Minute)
 	if err := rl.Allow("1.2.3.4"); err != myerrors.ErrRateLimitExceeded {
@@ -149,8 +149,8 @@ func TestRateLimiter_ZeroMaxTriesBlocksImmediately(t *testing.T) {
 	}
 }
 
-// Driven against fabricated state: the sweep interval and a fresh entry's expiry
-// are both one window, so a real-time version of this test would be flaky.
+// Usa estado fabricado: o intervalo de varredura e a expiração de uma entrada nova
+// são ambos uma janela, então uma versão em tempo real seria instável.
 func TestRateLimiter_SweepOnlyEvictsExpiredEntries(t *testing.T) {
 	rl := NewRateLimiter(1, time.Minute)
 	now := time.Now()
@@ -158,7 +158,7 @@ func TestRateLimiter_SweepOnlyEvictsExpiredEntries(t *testing.T) {
 	rl.mut.Lock()
 	rl.attempts["expired"] = loginAttempt{count: 1, expiresAt: now.Add(-time.Second)}
 	rl.attempts["active"] = loginAttempt{count: 1, expiresAt: now.Add(time.Hour)}
-	rl.lastSweep = now.Add(-time.Hour) // force sweepLocked to actually run
+	rl.lastSweep = now.Add(-time.Hour) // força sweepLocked a rodar de fato
 	rl.sweepLocked(now)
 	_, expiredStillPresent := rl.attempts["expired"]
 	_, activeStillPresent := rl.attempts["active"]
@@ -172,8 +172,8 @@ func TestRateLimiter_SweepOnlyEvictsExpiredEntries(t *testing.T) {
 	}
 }
 
-// Concurrent Reset+Allow must never panic or corrupt the map; every observed error
-// is nil or ErrRateLimitExceeded.
+// Reset+Allow concorrentes nunca podem gerar panic nem corromper o mapa; todo erro
+// observado é nil ou ErrRateLimitExceeded.
 func TestRateLimiter_ConcurrentResetAndAllowDoNotCorruptState(t *testing.T) {
 	rl := NewRateLimiter(2, time.Minute)
 
@@ -208,7 +208,7 @@ func TestRateLimiter_ExhaustedDoesNotChargeAndExpiresWithTheWindow(t *testing.T)
 		t.Fatal("expected a spent budget to read as exhausted")
 	}
 
-	// Reading must not consume: still exactly one budget spent.
+	// Ler não consome: continua exatamente uma tentativa gasta.
 	if !rl.Exhausted("ip") {
 		t.Fatal("expected Exhausted to be a pure read")
 	}

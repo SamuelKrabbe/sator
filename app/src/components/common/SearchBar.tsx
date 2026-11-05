@@ -10,8 +10,8 @@ interface SearchBarProps {
     placeholder?: string
 }
 
-// Same props as admin/'s SearchBar; the clear control is a real button and the
-// input meets app/'s 48px touch floor.
+// Mesmas props do SearchBar de admin/; o controle de limpar é um botão de verdade e o
+// input respeita o mínimo de toque de 48px do app/.
 export function SearchBar({ value, onChange, placeholder }: SearchBarProps) {
     const { t } = useLanguage()
     const inputRef = useRef<HTMLInputElement | null>(null)
@@ -42,7 +42,7 @@ export function SearchBar({ value, onChange, placeholder }: SearchBarProps) {
                 borderColor="border"
                 bg="surface"
                 color="text"
-                // CloseButton is the clear control; Chrome would draw its own beside it.
+                // O CloseButton é o controle de limpar; o Chrome desenharia o seu ao lado.
                 css={{ '&::-webkit-search-cancel-button': { display: 'none' } }}
             />
         </InputGroup>

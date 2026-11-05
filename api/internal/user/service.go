@@ -31,7 +31,7 @@ type UserService struct {
 	m   *EmailService
 	img *image.ImageService
 	cfg *config.Config
-	// Failed current-password checks per actor: the check is a guessing oracle for a stolen session.
+	// Falhas na checagem da senha atual por ator: a checagem é um oráculo de adivinhação para uma sessão roubada.
 	pwRL *genericauth.RateLimiter
 }
 
@@ -49,8 +49,8 @@ func NewUserService(
 	}
 }
 
-// Rejected rather than ignored, so a misconfigured allowlist surfaces instead of
-// quietly mailing the wrong domain.
+// Rejeitado em vez de ignorado, para uma allowlist mal configurada aparecer em vez de
+// mandar email para o domínio errado em silêncio.
 func (s *UserService) resolveInviteAppURL(appURL string) (string, error) {
 	for _, allowed := range s.cfg.AllowedInviteOrigins {
 		if allowed == appURL {
@@ -96,7 +96,7 @@ func (s *UserService) CreateInvitedUser(
 	inviteToken := uuid.New()
 	inviteExpiry := time.Now().Add(inviteTTL)
 
-	// The lookup compares case-insensitively, so this also refuses a case-only duplicate.
+	// A busca ignora caixa, então isto também recusa uma duplicata que só difere na caixa.
 	_, err = qtx.GetUserByEmail(ctx, email)
 	if err == nil {
 		return UserModel{}, false, myerrors.ErrEmailUnavailable
@@ -122,8 +122,8 @@ func (s *UserService) CreateInvitedUser(
 	return s.finishInviteFlow(tx, qtx, ctx, actorID, "user_created", dbUser, email, inviteToken, inviteExpiry, resolvedAppURL, lang)
 }
 
-// The new token replaces the old one in the same statement, so the earlier link stops
-// working the moment this commits.
+// ResendInvite troca o token antigo pelo novo na mesma instrução, então o link anterior
+// para de funcionar assim que isto commita.
 func (s *UserService) ResendInvite(
 	ctx context.Context,
 	actorID, targetID uuid.UUID,
@@ -167,7 +167,7 @@ func (s *UserService) ResendInvite(
 		InviteTokenExpiresAt: &inviteExpiry,
 	})
 	if err != nil {
-		// Accepted between the read above and this write.
+		// Aceito entre a leitura acima e esta escrita.
 		if errors.Is(err, pgx.ErrNoRows) {
 			return UserModel{}, false, myerrors.ErrUserNotPending
 		}
@@ -183,7 +183,7 @@ func (s *UserService) UpdateUser(
 	req UserUpdateRequest,
 	avatarFile io.Reader,
 ) (UserModel, error) {
-	// Self-service gate first: a wrong guess must not cost a decode, a PNG encode and a bucket put.
+	// Gate de autoatendimento primeiro: um chute errado não pode custar um decode, um encode PNG e um put no bucket.
 	if err := s.authorizeSelfUpdate(ctx, actorID, id, req); err != nil {
 		return UserModel{}, err
 	}
@@ -201,7 +201,7 @@ func (s *UserService) UpdateUser(
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		if newImgModel != nil {
-			_ = s.img.DeleteImage(ctx, newImgModel.ID) // Cleanup on system failure
+			_ = s.img.DeleteImage(ctx, newImgModel.ID) // desfaz o upload numa falha do sistema
 		}
 		return UserModel{}, fmt.Errorf("starting transaction: %w", err)
 	}
@@ -295,7 +295,7 @@ func (s *UserService) UpdateUser(
 
 	s.e.Broadcast(event)
 
-	// Clean up the old avatar file once it is replaced or removed.
+	// Apaga o arquivo do avatar antigo quando é substituído ou removido.
 	if oldAvatarID != nil && (removeAvatar || (avatarFile != nil && (newImgModel == nil || *oldAvatarID != newImgModel.ID))) {
 		_ = s.img.DeleteImage(ctx, *oldAvatarID)
 	}
@@ -318,13 +318,13 @@ func (s *UserService) UpdateUser(
 	return user, nil
 }
 
-// Other staff screens list users by name, email and avatar, so a profile edit must reach them.
+// Outras telas do staff listam usuários por nome, email e avatar, então uma edição de perfil precisa chegar a elas.
 func userUpdatedEvent(actorID uuid.UUID) sqlc.CreateEventParams {
 	return sqlc.CreateEventParams{Type: "user_updated", Entity: "users", CreatedBy: actorID}
 }
 
-// Rows invited before addresses were normalised may hold padding or a display name,
-// so the stored value is normalised before comparing; an unparseable one is trimmed.
+// Linhas convidadas antes da normalização de endereços podem ter espaços ou nome de exibição,
+// então o valor gravado é normalizado antes de comparar; um inválido só é aparado.
 func comparableEmail(raw string) string {
 	if addr, err := normalizeEmail(raw); err == nil {
 		return addr
@@ -332,20 +332,20 @@ func comparableEmail(raw string) string {
 	return strings.TrimSpace(raw)
 }
 
-// Case-sensitive on purpose: the uniqueness query is already case-insensitive, this
-// only skips it when the stored address is untouched.
+// Diferencia caixa de propósito: a query de unicidade já ignora caixa, isto só a pula
+// quando o endereço gravado não mudou.
 func emailChanged(current, next string) bool {
 	return comparableEmail(current) != comparableEmail(next)
 }
 
-// Both a new password and a new email (forgot-password mails it) hand over the account.
+// Tanto senha nova quanto email novo (o esqueci-a-senha manda para ele) entregam a conta.
 func needsCurrentPassword(currentEmail string, req UserUpdateRequest) bool {
 	emailChanged := req.Email != nil && emailChanged(currentEmail, *req.Email)
 	passwordChanged := req.Password != nil && *req.Password != ""
 	return emailChanged || passwordChanged
 }
 
-// Strictly self-service: recovery for someone else goes through forgot-password.
+// Estritamente autoatendimento: recuperar a conta de outra pessoa passa pelo esqueci-a-senha.
 func (s *UserService) authorizeSelfUpdate(ctx context.Context, actorID, id uuid.UUID, req UserUpdateRequest) error {
 	if actorID != id {
 		return myerrors.ErrForbidden
@@ -366,7 +366,7 @@ func (s *UserService) authorizeSelfUpdate(ctx context.Context, actorID, id uuid.
 	return nil
 }
 
-// A stolen session must not be enough to take over the account.
+// Uma sessão roubada não pode bastar para tomar a conta.
 func verifyCurrentPassword(hash string, current *string) error {
 	if current == nil || *current == "" {
 		return myerrors.ErrInvalidCurrentPassword
@@ -382,8 +382,8 @@ const (
 	currentPasswordWindow = 15 * time.Minute
 )
 
-// Only a real wrong guess is charged: an empty field never reaches bcrypt, so it
-// tells an attacker nothing.
+// Só um chute errado de verdade é cobrado: campo vazio nunca chega ao bcrypt, então não
+// diz nada ao atacante.
 func verifyWithBudget(rl *genericauth.RateLimiter, key, hash string, current *string) error {
 	if rl.Exhausted(key) {
 		return myerrors.ErrCurrentPasswordRateLimited
@@ -413,7 +413,7 @@ func (s *UserService) DeleteUser(
 
 	qtx := sqlc.New(tx)
 
-	// Read the row before deleting it, to know whether an avatar needs cleanup.
+	// Lê a linha antes de apagar, para saber se há avatar a limpar.
 	user, err := qtx.GetUserByID(ctx, userID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -443,7 +443,7 @@ func (s *UserService) DeleteUser(
 		return fmt.Errorf("deleting user: %w", err)
 	}
 
-	// No foreign key since migration 00013, so the delete does not cascade to them.
+	// Sem foreign key desde a migration 00013, então o delete não cascateia para eles.
 	if err := qtx.DeleteRefreshTokensBySubject(ctx, sqlc.DeleteRefreshTokensBySubjectParams{
 		SubjectID:   userID,
 		SubjectType: genericauth.StaffSubjectType,
@@ -466,7 +466,7 @@ func (s *UserService) DeleteUser(
 
 	s.e.Broadcast(event)
 
-	// The dedup engine checks for other owners before the file is really removed.
+	// O engine de dedup checa outros donos antes de remover o arquivo de fato.
 	if user.AvatarImageID != nil {
 		_ = s.img.DeleteImage(ctx, *user.AvatarImageID)
 	}
@@ -474,7 +474,7 @@ func (s *UserService) DeleteUser(
 	return nil
 }
 
-// Any superuser may promote anyone who is not already one.
+// PromoteUser deixa qualquer superuser promover quem ainda não é superuser.
 func (s *UserService) PromoteUser(ctx context.Context, actorID, targetID uuid.UUID) (UserModel, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -524,7 +524,7 @@ func (s *UserService) PromoteUser(ctx context.Context, actorID, targetID uuid.UU
 	return FromCreateOrUpdateRow(dbUser), nil
 }
 
-// Self only, and blocked for the last remaining superuser.
+// DemoteUser só rebaixa a si mesmo, e é bloqueado para o último superuser restante.
 func (s *UserService) DemoteUser(ctx context.Context, actorID, targetID uuid.UUID) (UserModel, error) {
 	if actorID != targetID {
 		return UserModel{}, myerrors.ErrForbidden
@@ -653,8 +653,8 @@ func (s *UserService) finishInviteFlow(
 		return UserModel{}, false, fmt.Errorf("committing transaction: %w", err)
 	}
 
-	// The row is already committed, so a failed send cannot roll it back: surface it
-	// so the admin UI can offer a resend.
+	// A linha já foi commitada, então uma falha no envio não a desfaz: expõe a falha para
+	// a UI do admin oferecer reenvio.
 	emailSent := true
 	if emailErr := s.m.SendInvite(email, tokenStr, inviteExpiryInHours, appURL, lang); emailErr != nil {
 		fmt.Printf("warn: failed to send invite email to %s: %v\n", email, emailErr)

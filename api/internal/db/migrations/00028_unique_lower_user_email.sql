@@ -1,9 +1,8 @@
 -- +goose Up
 -- +goose StatementBegin
--- Logins match the address case-insensitively, so two rows that differ only by
--- case would make a lookup ambiguous. A collision already in production must not
--- fail this migration at startup: warn and leave the index off, the service check
--- still refuses new ones.
+-- O login compara o endereço ignorando caixa, então duas linhas que só diferem na caixa tornam
+-- a busca ambígua. Colisão já em produção não pode falhar a migration no boot: avisa e deixa
+-- o índice de fora; a checagem do serviço ainda recusa novas.
 DO $$
 DECLARE
     collisions integer;

@@ -5,12 +5,12 @@ import { sendUsagePing } from '../api/usage'
 const DEVICE_KEY = 'usage-device-id'
 const pingKey = (brandId: string) => `usage-ping:${brandId}`
 
-// Held only when localStorage throws, so the ping still carries one id per session.
+// Usado só quando o localStorage lança, para o ping ainda levar um id por sessão.
 let sessionDeviceId: string | null = null
-// A mount, a brand change and a visibility event can land together: one post per brand.
+// Mount, troca de marca e evento de visibilidade podem chegar juntos: um post por marca.
 const inFlight = new Set<string>()
 
-// The server stamps the Brasília day; gating on the device's own day lost late evenings west of it.
+// O servidor carimba o dia de Brasília; usar o dia do aparelho perdia o fim da noite a oeste.
 const brasiliaDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' })
 
 function deviceId(): string {
@@ -45,18 +45,20 @@ async function ping(brandId: string): Promise<void> {
     try {
       localStorage.setItem(pingKey(brandId), today)
     } catch {
-      // Unwritable storage only means tomorrow's check cannot see today's ping.
+      // Storage sem escrita só faz a checagem de amanhã não ver o ping de hoje.
     }
   } catch (error) {
-    // Dropped on purpose: the next mount or resume tries again, and no seller sees it.
+    // Descartado de propósito: o próximo mount ou retorno tenta de novo, e nenhum vendedor vê.
     console.warn('[usage] daily ping failed', error)
   } finally {
     inFlight.delete(brandId)
   }
 }
 
-// Best-effort and off the render path. Waits on `accepted`: the terms update dialog shows
-// over a mounted app, and nothing is recorded until the current documents are agreed to.
+/**
+ * Best-effort e fora do caminho de render. Espera `accepted`: o diálogo de atualização dos
+ * termos aparece sobre o app montado, e nada é registrado antes do aceite dos documentos atuais.
+ */
 export function useUsagePing(accepted: boolean): void {
   const { brand } = useAuth()
   const sessionBrandId = accepted ? brand?.id ?? '' : ''

@@ -154,8 +154,8 @@ func (s *StandardService) UpdateStandard(
 		if err != nil {
 			return StandardModel{}, fmt.Errorf("counting standards on set: %w", err)
 		}
-		// Only fork when someone else is actually on this set; detaching an
-		// unshared standard would otherwise orphan its old set for nothing.
+		// Só bifurca quando outra marca está de fato neste conjunto; desvincular um padrão não
+		// compartilhado deixaria o conjunto antigo órfão à toa.
 		if count > 1 {
 			set, err := qtx.CreatePmsSet(ctx, actorID)
 			if err != nil {
@@ -234,8 +234,8 @@ func (s *StandardService) DeleteStandard(ctx context.Context, standardID, actorI
 	if err != nil {
 		return fmt.Errorf("counting standards on set: %w", err)
 	}
-	// A set nothing points at is unreachable: the admin UI never lists sets,
-	// so leaving it would accumulate invisible rows forever.
+	// Um conjunto sem referência é inalcançável: o admin nunca lista conjuntos, então
+	// mantê-lo acumularia linhas invisíveis para sempre.
 	if remaining == 0 {
 		if err := qtx.DeletePmsSet(ctx, existing.PmsSetID); err != nil {
 			return fmt.Errorf("deleting orphaned pms set: %w", err)
@@ -259,8 +259,8 @@ func (s *StandardService) DeleteStandard(ctx context.Context, standardID, actorI
 	return nil
 }
 
-// Sharing means two brand_standards rows pointing at one pms_set_id. Exported so
-// create/update responses carry real sharing state instead of assuming none.
+// ListSharingBrandsForStandard existe porque compartilhar é ter duas linhas de brand_standards no
+// mesmo pms_set_id; exportado para create/update devolverem o estado real, não assumirem nenhum.
 func (s *StandardService) ListSharingBrandsForStandard(
 	ctx context.Context,
 	pmsSetID, standardID uuid.UUID,
@@ -427,7 +427,7 @@ func (s *StandardService) ClearPmsValue(
 	return nil
 }
 
-// Cross-brand list for the admin create-dialog's source picker.
+// ListAllStandards alimenta o seletor de origem entre marcas do diálogo de criação do admin.
 func (s *StandardService) ListAllStandards(ctx context.Context) ([]StandardWithBrandModel, error) {
 	rows, err := s.q.ListAllBrandStandards(ctx)
 	if err != nil {
@@ -469,8 +469,8 @@ func (s *StandardService) ListStandardsWithPmsForBrand(
 			byID[r.StandardID] = m
 			order = append(order, r.StandardID)
 		}
-		// LEFT JOIN: a standard with no recorded values yields one row with a
-		// null cultivar_id, which must not become a map entry.
+		// LEFT JOIN: um padrão sem valores gera uma linha com cultivar_id nulo, que não pode
+		// virar entrada no map.
 		if r.CultivarID != nil {
 			if v := NumericToFloat(r.Pms); v != nil {
 				m.Pms[*r.CultivarID] = *v

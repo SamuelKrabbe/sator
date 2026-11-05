@@ -35,8 +35,8 @@ function makeFakeDoc(numPages: number) {
 
 const noop = () => {}
 
-// jsdom has no ResizeObserver, and the case that matters is a phone rotated inside
-// the full-screen viewer.
+// O jsdom não tem ResizeObserver, e o caso que importa é um celular girado dentro do
+// visualizador em tela cheia.
 class ResizeObserverStub {
     static instances: ResizeObserverStub[] = []
     callback: ResizeObserverCallback
@@ -76,13 +76,13 @@ describe('PdfPreviewDialog', () => {
         expect(document.querySelectorAll('canvas')).toHaveLength(0)
         expect(screen.queryByText(/não consegue exibir o pdf aqui/i)).not.toBeInTheDocument()
 
-        // Settle the pending load here: a suspended loader outlives unmount and its stray
-        // import can miss the next test's mock and load the real module.
+        // Resolve o carregamento pendente aqui: um loader suspenso sobrevive ao unmount e seu
+        // import solto pode perder o mock do próximo teste e carregar o módulo real.
         load.resolve(makeFakeDoc(1))
         await waitFor(() => expect(document.querySelectorAll('canvas')).toHaveLength(1))
     })
 
-    // The worker runs in its own realm, so it needs the polyfilled build as much as the page.
+    // O worker roda em outro realm, então precisa do build com polyfill tanto quanto a página.
     it('points the worker at the legacy build', async () => {
         getDocumentMock.mockReturnValue({ promise: Promise.resolve(makeFakeDoc(1)) })
 
@@ -108,8 +108,8 @@ describe('PdfPreviewDialog', () => {
 
         load.resolve(makeFakeDoc(2))
 
-        // Canvases mount before status is ready, so only toBeVisible — which walks the
-        // display:none wrapper — proves the loading state was left.
+        // Os canvases montam antes do status ficar pronto, então só toBeVisible, que percorre o
+        // wrapper display:none, prova que o estado de carregamento acabou.
         await waitFor(() => {
             const canvases = document.querySelectorAll('canvas')
             expect(canvases).toHaveLength(2)
@@ -193,8 +193,8 @@ describe('PdfPreviewDialog', () => {
 
         await waitFor(() => expect(doc.getPage).toHaveBeenCalledTimes(1))
 
-        // jsdom reports clientWidth 0, so the pages were rasterized for 0 —
-        // 20px of scrollbar or chrome is not worth redoing that.
+        // O jsdom informa clientWidth 0, então as páginas foram rasterizadas para 0; 20px de
+        // barra de rolagem ou chrome não valem refazer isso.
         ResizeObserverStub.instances[0].emit(20)
 
         await new Promise((resolve) => setTimeout(resolve, 20))
@@ -219,8 +219,8 @@ describe('PdfPreviewDialog', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
         expect(onCancel).toHaveBeenCalledOnce()
 
-        // onCancel is only a spy, so the component stays mounted with its loader
-        // suspended — settle it before the test ends.
+        // onCancel é só um spy, então o componente segue montado com o loader suspenso;
+        // resolva-o antes de o teste acabar.
         load.resolve(makeFakeDoc(1))
         await waitFor(() => expect(document.querySelectorAll('canvas')).toHaveLength(1))
     })

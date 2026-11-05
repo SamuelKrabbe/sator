@@ -7,14 +7,14 @@ import (
 
 type BrandCreateRequest struct {
 	Name string `json:"name" validate:"required,min=1"`
-	// Validated by image.ResolveLogoPlate, not a tag: the frontends branch on its code.
+	// Validado por image.ResolveLogoPlate, não por tag: os frontends desviam pelo código do erro.
 	LogoPlate         *string `json:"logo_plate"`
 	CanSellBrs        bool    `json:"can_sell_brs"`
 	IsDefaultBrsBrand bool    `json:"is_default_brs_brand"`
 }
 
 type BrandUpdateRequest struct {
-	// A brand changing hands leaves every code that sells it untouched.
+	// Uma marca trocar de dono não altera nenhum código que a vende.
 	PartnerID         *uuid.UUID `json:"partner_id"`
 	Name              *string    `json:"name" validate:"omitempty,min=1"`
 	LogoPlate         *string    `json:"logo_plate"`

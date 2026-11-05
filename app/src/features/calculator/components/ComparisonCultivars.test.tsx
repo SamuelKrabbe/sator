@@ -55,9 +55,9 @@ describe('ComparisonCultivars', () => {
         expect(screen.getByTestId('cultivar-row-drought_tolerance')).toHaveTextContent('Média/baixa')
         expect(screen.getByTestId('cultivar-row-seeding_rate_kg_spv_ha')).toHaveTextContent('3 a 4 kg SPV/ha')
         expect(screen.getByTestId('cultivar-row-seeding_rate_kg_spv_ha')).toHaveTextContent('—')
-        // Neither has a cycle, so the row is left out.
+        // Nenhum tem ciclo, então a linha fica de fora.
         expect(screen.queryByTestId('cultivar-row-growth_cycle')).not.toBeInTheDocument()
-        // One source line when both cite the same.
+        // Uma só linha de fonte quando ambos citam a mesma.
         expect(screen.getAllByText('Fonte: Embrapa – Pasto Certo, consultado em 10/2026')).toHaveLength(1)
     })
 

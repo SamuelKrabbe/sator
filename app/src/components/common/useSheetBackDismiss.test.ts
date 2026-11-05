@@ -42,7 +42,7 @@ describe('useSheetBackDismiss', () => {
     expect(below).not.toHaveBeenCalled()
   })
 
-  // A sheet action that navigates pushes the route first; going back then would undo it.
+  // Uma ação do sheet que navega empilha a rota antes; voltar então a desfaria.
   it('leaves history alone when a navigation already sits above its entry', () => {
     const { rerender } = renderHook(({ open }) => useSheetBackDismiss(open, vi.fn()), { initialProps: { open: true } })
     window.history.pushState({ route: 'next' }, '')

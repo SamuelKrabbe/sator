@@ -28,7 +28,7 @@ describe('getPMS', () => {
     expect(getPMS(cultivar, form, standards, 'pt')).toBe(7);
   });
 
-  // Three decimals are normal for PMS: an English user's "1.125" is 1.125 g, not 1125.
+  // Três casas decimais são normais no PMS: o "1.125" de um usuário em inglês é 1,125 g, não 1125.
   it('reads a typed PMS under the active language', () => {
     const form = { cultivarStandard: 'other', customPMS: '1.125' } as never;
     expect(getPMS(cultivar, form, standards, 'en')).toBe(1.125);
@@ -77,8 +77,8 @@ function baseForm(): FormState {
 }
 
 describe('isFormValid', () => {
-  // Guards the crash where customPMS stayed null across a cultivar change and
-  // validity wrongly passed.
+  // Protege contra o crash em que customPMS ficava null após trocar de cultivar e a
+  // validação passava por engano.
   it('is false after switching to a cultivar with no recorded PMS, while customPMS is still null', () => {
     const form = baseForm();
     expect(form.customPMS).toBeNull();
@@ -90,7 +90,7 @@ describe('isFormValid', () => {
     expect(isFormValid(form, otherCultivar, standards, 'pt')).toBe(true);
   });
 
-  // The inverse: a cultivar with a recorded PMS must not require a stale typed value.
+  // O inverso: uma cultivar com PMS registrado não pode exigir um valor digitado obsoleto.
   it('is true for a cultivar with a recorded PMS even if customPMS is a stale non-null value', () => {
     const form = { ...baseForm(), customPMS: '' };
     expect(isFormValid(form, cultivar, standards, 'pt')).toBe(true);
@@ -118,7 +118,7 @@ describe('resolveQuantity', () => {
   });
 
   it('fills kg/ha from the target in target mode', () => {
-    // PMS 12.5: 30 x 10 / (80 x .99 x .9 x .85) = 4.95, up to 5.
+    // PMS 12.5: 30 x 10 / (80 x .99 x .9 x .85) = 4.95, arredondado para 5.
     const form: FormState = { ...baseForm(), quantityMode: 'target', plantTarget: '30', weightPerHectare: '' };
     expect(resolveQuantity(form, cultivar, standards, 'pt')?.weightPerHectare).toBe('5');
   });
@@ -129,7 +129,7 @@ describe('resolveQuantity', () => {
   });
 });
 
-// 40,4% purity is 40.4 PVS/m2; the old Math.round reported 40 and lost the .4.
+// Pureza de 40,4% dá 40.4 PVS/m2; o antigo Math.round reportava 40 e perdia o .4.
 const fractionalForm = {
   cultivarStandard: 'other',
   customPMS: '10',
@@ -153,8 +153,8 @@ describe('computeRawResults', () => {
     const raw = computeRawResults(fractionalForm, 10, 'pt');
     const result = calculateResults(fractionalForm, cultivar, standards, 'pt');
     expect(Number(result.pureAndViableSeedsPerM2)).toBeCloseTo(raw.pureAndViableSeedsPerM2, 6);
-    // Floating point renders '40.400000000000006': the point is that the .4 survives.
-    // Views round for display only, so downstream percentages run on the full value.
+    // O ponto flutuante dá '40.400000000000006': o que importa é o .4 sobreviver. As views
+    // só arredondam para exibir, então os percentuais seguintes usam o valor cheio.
     expect(result.pureAndViableSeedsPerM2).not.toBe('40');
     expect(Number(result.pureAndViableSeedsPerM2)).toBeCloseTo(40.4, 6);
   });

@@ -26,8 +26,8 @@ const groupedNav = NAV_ITEMS.reduce<Record<string, NavItem[]>>((acc, item) => {
   return acc;
 }, {});
 
-// Blocked site data makes localStorage throw; the preference is a convenience, so the
-// sidebar falls back to the breakpoint default rather than taking the console down.
+// Dados de site bloqueados fazem o localStorage lançar; a preferência é conveniência, então a
+// sidebar cai no padrão do breakpoint em vez de derrubar o console.
 function readStoredCollapsed(): string | null {
     try {
         return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
@@ -50,13 +50,13 @@ export function Sidebar() {
     const { t } = useLanguage();
     const { handleLogout } = useAuth();
 
-    // CSS-hidden below lg but still mounted, so mounting the surface here too would
-    // leave two dialogs on one open state.
+    // Oculta por CSS abaixo de lg mas ainda montada, então montar a superfície aqui também deixaria
+    // dois diálogos num só estado de abertura.
     const isSidebarVisible = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
 
     const isDesktop = useBreakpointValue({ base: false, xl: true });
-    // A stored value is a manual override, so absence has to keep falling
-    // through to the isDesktop default rather than resolving to false.
+    // Um valor gravado é override manual, então a ausência precisa cair no padrão isDesktop em vez
+    // de virar false.
     const [manualOverride, setManualOverride] = useState<boolean | null>(() => {
         const stored = readStoredCollapsed();
         if (stored === "true") return false;
@@ -111,7 +111,6 @@ export function Sidebar() {
                 {isOpen ? <MdChevronLeft size={14} /> : <MdChevronRight size={14} />}
             </IconButton>
 
-            {/* Navigation */}
             <VStack as="nav" aria-label={t('nav.ariaLabel')} gap={0} px={isOpen ? 3 : 2} pt={4} pb={2} align="stretch" flex={1} overflowY="auto">
                 {Object.entries(groupedNav).map(([section, items]) => (
                     <Box key={section} mb={3}>
@@ -155,8 +154,8 @@ export function Sidebar() {
                                     >
                                         <RouterLink
                                             to={item.path}
-                                            // The visible label is dropped when collapsed, so the name
-                                            // has to come from here or the row is an unlabelled icon.
+                                            // O rótulo visível some quando recolhida, então o nome
+                                            // precisa vir daqui ou a linha é um ícone sem rótulo.
                                             aria-label={t(item.labelKey)}
                                             aria-current={navAriaCurrent(match)}
                                             onClick={collapseOnMobile}
@@ -185,7 +184,6 @@ export function Sidebar() {
 
             <Separator borderColor="border" />
 
-            {/* Account footer */}
             <Flex
                 px={isOpen ? 3 : 2}
                 py={3}
@@ -198,8 +196,8 @@ export function Sidebar() {
                         <Box flex={isOpen ? 1 : undefined} minW={0}>
                             <AccountSurface trigger={<AccountFooterRow isOpen={isOpen} />} />
                         </Box>
-                        {/* One click from the row, not only inside the account panel; it cannot sit
-                            inside the row, which is already a button. */}
+                        {/* A um clique da linha, não só dentro do painel de conta; não cabe
+                             dentro da linha, que já é um botão. */}
                         <IconButton
                             aria-label={t('sidebar.signOut')}
                             variant="ghost"
@@ -218,8 +216,8 @@ export function Sidebar() {
     );
 }
 
-// Popover.Trigger asChild passes id, ref and onClick as props: dropping them left
-// the row rendering fine and opening nothing.
+// Popover.Trigger asChild passa id, ref e onClick como props: sem eles a linha renderizava
+// normal e não abria nada.
 function AccountFooterRow({ isOpen, ref, ...props }: { isOpen: boolean } & FlexProps & { ref?: React.Ref<HTMLDivElement> }) {
     const { user } = useAuth();
     const { url: avatarUrl } = useImageURL(user?.avatar_image_id);
@@ -242,7 +240,6 @@ function AccountFooterRow({ isOpen, ref, ...props }: { isOpen: boolean } & FlexP
             transition="all 0.12s ease"
             _hover={{ bg: "surfaceContainer", color: "text" }}
         >
-            {/* Avatar circle */}
             <Flex
                 align="center"
                 justify="center"
@@ -272,8 +269,8 @@ function AccountFooterRow({ isOpen, ref, ...props }: { isOpen: boolean } & FlexP
             </Flex>
 
             {isOpen && (
-                // The row is a <button>, whose UA style centres its text —
-                // the name is short enough to show it.
+                // A linha é um <button>, cujo estilo do UA centraliza o texto;
+                // o nome é curto o bastante para isso aparecer.
                 <Box overflow="hidden" flex={1} textAlign="left">
                     {user?.name && (
                         <Text textStyle="body" fontWeight="section" color="text" lineClamp={1}>

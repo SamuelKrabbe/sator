@@ -64,11 +64,11 @@ function renderPage() {
 }
 
 function rowNames(): string[] {
-    // \D skips the row's position number.
+    // \D pula o número de posição da linha.
     return screen.getAllByRole('listitem').map((li) => within(li).getAllByText(/\D/)[0].textContent ?? '')
 }
 
-// The setup stubs matchMedia to never match, which is the phone layout.
+// O setup fixa matchMedia para nunca casar, que é o layout de celular.
 function atWidthSmAndUp() {
     return vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
         matches: true, media: query, onchange: null,
@@ -173,7 +173,7 @@ describe('FooterPage', () => {
             description: 'A lista mudou em outra sessão e foi recarregada.',
         })))
         expect(rowNames()).toEqual(['Basso', 'MHM'])
-        // Once on mount, once for the fresh list after the mismatch.
+        // Uma vez na montagem, outra pela lista nova após o mismatch.
         expect(getFooterEntriesMock).toHaveBeenCalledTimes(2)
     })
 
@@ -187,7 +187,7 @@ describe('FooterPage', () => {
         await user.click(screen.getByRole('button', { name: 'Adicionar empresa' }))
         const dialog = await screen.findByRole('dialog')
         await user.click(within(dialog).getByRole('combobox'))
-        // The listbox portals outside the dialog, which marks it aria-hidden.
+        // O listbox faz portal para fora do diálogo, que o marca aria-hidden.
         const listbox = await screen.findByRole('listbox', { hidden: true })
         expect(within(listbox).queryByRole('option', { name: 'Basso', hidden: true })).not.toBeInTheDocument()
         await user.click(within(listbox).getByRole('option', { name: 'Acme Seeds', hidden: true }))
@@ -201,11 +201,11 @@ describe('FooterPage', () => {
         const user = renderPage()
 
         await screen.findByText('Nenhuma empresa no rodapé')
-        // The empty state carries its own add button beside the page's create action.
+        // O estado vazio tem o próprio botão de adicionar, ao lado da ação de criar da página.
         const [first] = screen.getAllByRole('button', { name: 'Adicionar empresa' })
         await user.click(first)
         const dialog = await screen.findByRole('dialog')
-        // No partners exist, so the dialog starts on the own-entry form.
+        // Não há parceiros, então o diálogo começa no formulário de entrada própria.
         await user.type(within(dialog).getByPlaceholderText('Nome da empresa'), 'MHM')
         const logo = new File(['logo-bytes'], 'mhm.png', { type: 'image/png' })
         fireEvent.change(within(dialog).getByLabelText('Logo', { selector: 'input' }), { target: { files: [logo] } })

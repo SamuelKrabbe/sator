@@ -10,8 +10,8 @@ import (
 	"strings"
 )
 
-// MaxMind nests the .mmdb in a dated directory. Written via temp file and rename,
-// so a concurrent Lookup never sees a half-written database.
+// A MaxMind aninha o .mmdb num diretório datado. Grava por arquivo temporário e rename,
+// para um Lookup concorrente nunca ver um banco pela metade.
 func extractMmdbToPath(r io.Reader, destPath string) error {
 	gz, err := gzip.NewReader(r)
 	if err != nil {

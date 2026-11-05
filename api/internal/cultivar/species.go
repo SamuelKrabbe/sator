@@ -1,17 +1,17 @@
 package cultivar
 
 type Species struct {
-	// Stored in cultivars.species. The accepted binomial, so the data does not
-	// rot as taxonomy settles. Never shown to a user.
+	// Gravado em cultivars.species. É o binômio aceito, para o dado não apodrecer conforme
+	// a taxonomia se acomoda. Nunca aparece ao usuário.
 	Value string `json:"value"`
-	// Stated per entry, not parsed from the binomial: the seed bag still says
-	// Brachiaria and Panicum, and a header reading "Urochloa" recognises nobody.
+	// Declarado por entrada, não extraído do binômio: o saco de semente ainda diz
+	// Brachiaria e Panicum, e um cabeçalho "Urochloa" ninguém reconhece.
 	Genus string `json:"genus"`
 	Label string `json:"label"`
 }
 
-// Fixed set, not a table: the list of Brazilian forage species is small and
-// stable, and a CRUD screen for it is scope nobody asked for.
+// SpeciesList é um conjunto fixo, não uma tabela: as forrageiras brasileiras são poucas
+// e estáveis, e uma tela de CRUD é escopo que ninguém pediu.
 var SpeciesList = []Species{
 	{"Urochloa brizantha", "Brachiaria", "Brachiaria brizantha"},
 	{"Urochloa decumbens", "Brachiaria", "Brachiaria decumbens"},
@@ -47,8 +47,8 @@ func IsValidSpecies(v string) bool {
 	return ok
 }
 
-// Returns the zero Species when v is unknown, so a row holding a value that was
-// later removed from the list degrades to "unclassified" instead of panicking.
+// LookupSpecies devolve o Species zero para v desconhecido, e uma linha com valor depois
+// removido da lista vira "sem classificação" em vez de panic.
 func LookupSpecies(v string) (Species, bool) {
 	s, ok := speciesByValue[v]
 	return s, ok

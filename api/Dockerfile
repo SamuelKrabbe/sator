@@ -23,7 +23,6 @@ FROM alpine:3.20
 
 RUN apk --no-cache add ca-certificates tzdata
 
-# Create non-root user
 RUN adduser -D appuser
 
 WORKDIR /app
@@ -31,9 +30,8 @@ WORKDIR /app
 COPY --from=builder /app/main .
 COPY --from=builder /app/internal/db/migrations ./internal/db/migrations
 
-# /app belongs to root, so the GeoIP updater — which downloads its database at
-# startup — could not create its directory and every login was recorded with
-# no geo at all. It needs a directory it owns, not write access to /app.
+# /app é do root: sem um diretório próprio, o atualizador do GeoIP não criava o
+# seu na subida e todo login era gravado sem geo.
 RUN mkdir -p /app/geoip && chown appuser:appuser /app/geoip
 
 USER appuser

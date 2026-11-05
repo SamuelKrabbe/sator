@@ -5,26 +5,29 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '@/i18n'
 import { NewBadge, useNewBadge } from '@/features/whatsNew'
 
-// By path, never the barrel: the sheet, its motion and its menu stay out of the entry chunk.
+// Por caminho, nunca pelo barrel: a sheet, sua animação e seu menu ficam fora do chunk de entrada.
 const HistorySheet = lazy(() => import('./HistorySheet').then((module) => ({ default: module.HistorySheet })))
 
 const HISTORY_PARAM = 'history'
 
-// Marks the entry this surface pushed, so a close can pop it instead of pushing a closed one.
+// Marca a entrada que esta superfície empilhou, para fechar com pop em vez de empilhar uma fechada.
 const PUSHED_STATE = { historyPushed: true }
 
 function wasPushedHere(state: unknown) {
   return typeof state === 'object' && state !== null && (state as { historyPushed?: unknown }).historyPushed === true
 }
 
-// The header icon and the sheet it opens, held in ?history so back closes it, as with ?account=.
+/**
+ * O ícone do header e a sheet que ele abre, guardada em ?history para o voltar fechá-la,
+ * como ?account=.
+ */
 export function HistorySurface() {
   const { t } = useLanguage()
   const location = useLocation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const isOpen = searchParams.has(HISTORY_PARAM)
-  // Mounted on first open and kept, so the close animation and a running PDF reshare finish.
+  // Montado na primeira abertura e mantido, para a animação de fechar e um reenvio de PDF terminarem.
   const [wasOpened, setWasOpened] = useState(false)
   if (isOpen && !wasOpened) setWasOpened(true)
   const { markUsed } = useNewBadge('history')
@@ -32,14 +35,15 @@ export function HistorySurface() {
     if (isOpen) markUsed()
   }, [isOpen, markUsed])
 
-  // A pop lands a tick later, so a second close in between would pop the page beneath too.
+  // O pop chega um tick depois, então um segundo fechamento nesse intervalo
+  // desempilharia também a página de baixo.
   const poppingFromKeyRef = useRef<string | null>(null)
   useEffect(() => {
     poppingFromKeyRef.current = null
   }, [location.key])
 
-  // Closing pops the entry opening pushed, so Android back afterwards leaves the page rather
-  // than reopening the sheet. A cold load pushed nothing: replace, or close would leave the app.
+  // Fechar desempilha a entrada que abrir empilhou, para o voltar do Android sair da página em vez
+  // de reabrir a sheet. Um cold load não empilhou nada: substitui, ou fechar sairia do app.
   const setOpen = (next: boolean) => {
     if (next === isOpen) return
     if (next) {

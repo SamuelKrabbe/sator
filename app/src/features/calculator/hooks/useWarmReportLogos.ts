@@ -3,8 +3,10 @@ import { useAuth } from '@/features/auth';
 import { getLogoDataUrl } from '@/features/images';
 import { getBrsBrand } from '@/features/brs';
 
-// Right after sign-in, while the seller is most likely online: the first report
-// usually comes later, in a field with no signal, and a missing BRS logo refuses it.
+/**
+ * Logo após o login, quando o vendedor mais provavelmente está online: o primeiro relatório
+ * costuma vir depois, num campo sem sinal, e um logo BRS ausente o recusa.
+ */
 export function useWarmReportLogos() {
     const { brand, partner } = useAuth();
     const brandId = brand?.id;

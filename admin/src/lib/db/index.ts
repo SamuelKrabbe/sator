@@ -1,7 +1,7 @@
 declare const __APP_NAME__: string;
 
-// Namespaced by app: app/ and admin/ share an origin on localhost, and a shared
-// name would collide their DB_VERSIONs into a VersionError.
+// Com namespace por app: app/ e admin/ dividem uma origem no localhost, e um nome comum faria
+// os DB_VERSIONs colidirem num VersionError.
 const DB_NAME = `${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}_db`;
 const DB_VERSION = 4;
 
@@ -28,7 +28,7 @@ export function openDB(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains("users")) {
         db.createObjectStore("users", { keyPath: "id" });
       }
-      // Before v4 this store held products; it now holds codes, a different shape.
+      // Antes da v4 este store guardava produtos; agora guarda códigos, outro formato.
       if (e.oldVersion < 4 && db.objectStoreNames.contains("partner_brands")) {
         db.deleteObjectStore("partner_brands");
       }
@@ -41,8 +41,8 @@ export function openDB(): Promise<IDBDatabase> {
     };
     req.onsuccess = () => {
       const db = req.result;
-      // Closing lets another tab's upgrade through; clearing dbPromise stops
-      // later callers reusing the closed connection (InvalidStateError).
+      // Fechar deixa passar o upgrade de outra aba; limpar dbPromise impede que chamadas seguintes
+      // reusem a conexão fechada (InvalidStateError).
       db.onversionchange = () => {
         db.close();
         dbPromise = null;
@@ -53,8 +53,8 @@ export function openDB(): Promise<IDBDatabase> {
       dbPromise = null;
       reject(req.error);
     };
-    // Without this, a blocked open settles neither way and every await openDB() hangs
-    // forever instead of erroring.
+    // Sem isto, um open bloqueado não assenta de jeito nenhum e todo await openDB() trava para
+    // sempre em vez de dar erro.
     req.onblocked = () => {
       dbPromise = null;
       reject(new Error('IndexedDB upgrade blocked by another open connection — close other tabs and reload.'));

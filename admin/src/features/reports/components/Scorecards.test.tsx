@@ -33,7 +33,7 @@ describe('Scorecards', () => {
     describe('long values', () => {
         afterEach(() => vi.restoreAllMocks())
 
-        // jsdom has no layout: the card reports the widths a 360px phone would: natural text width, then box width.
+        // O jsdom não tem layout: o card informa as larguras de um celular de 360px, a do texto natural e a da caixa.
         function fakeLayout(natural: number, box: number) {
             vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(natural)
             vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(box)

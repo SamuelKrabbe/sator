@@ -35,8 +35,8 @@ export function PdfPreviewDialog({
     const [renderWidth, setRenderWidth] = useState(0);
     const docRef = useRef<PDFDocumentProxy | null>(null);
     const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
-    // State-backed callback ref: Ark portals the content a commit after open flips, so
-    // an effect keyed on open finds the ref still null and never reruns.
+    // Callback ref com estado: o Ark porta o conteúdo um commit depois de open mudar, então
+    // um efeito dependente de open acha o ref ainda null e nunca roda de novo.
     const [container, setContainer] = useState<HTMLDivElement | null>(null);
 
     useEffect(() => {
@@ -54,8 +54,8 @@ export function PdfPreviewDialog({
 
         (async () => {
             try {
-                // The modern build calls Map.getOrInsertComputed and friends natively, so older
-                // WebViews ended in the fallback; legacy polyfills them, in the worker too.
+                // O build moderno usa Map.getOrInsertComputed e afins nativamente, e WebViews antigos
+                // caíam no fallback; o legacy faz polyfill, no worker também.
                 const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
                 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
                     'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
@@ -64,8 +64,7 @@ export function PdfPreviewDialog({
 
                 const doc = await pdfjsLib.getDocument(blobUrl).promise;
                 if (cancelled) {
-                    // The cleanup already ran and found nothing, so this proxy leaks unless destroyed
-                    // here.
+                    // O cleanup já rodou e não achou nada; sem destruir aqui, este proxy vaza.
                     doc.destroy();
                     return;
                 }
@@ -86,8 +85,8 @@ export function PdfPreviewDialog({
         };
     }, [open, blobUrl]);
 
-    // A rotation changes the width pages were rasterized for, and a canvas cannot
-    // rescale without redrawing. Sub-32px changes are not worth it.
+    // Uma rotação muda a largura para a qual as páginas foram rasterizadas, e um canvas não
+    // reescala sem redesenhar. Mudanças abaixo de 32px não valem a pena.
     useEffect(() => {
         if (!open || !container || typeof ResizeObserver === 'undefined') return;
 
@@ -100,15 +99,15 @@ export function PdfPreviewDialog({
         return () => observer.disconnect();
     }, [open, container]);
 
-    // Canvases are always rendered to the DOM (even if hidden) so they can be
-    // rendered to while status is still 'loading', then shown when ready.
+    // Os canvases sempre estão no DOM (mesmo ocultos) para receber o desenho enquanto o status
+    // ainda é 'loading', e aparecem quando fica pronto.
     useEffect(() => {
         if (pageCount === 0 || !docRef.current) return;
 
         let cancelled = false;
         const doc = docRef.current;
-        // A painting task keeps going after teardown, and a resize clears the canvas under
-        // it — half-painted pages. Only the task itself can be stopped.
+        // Uma tarefa de pintura continua após o teardown, e um resize limpa o canvas sob ela:
+        // páginas pela metade. Só a própria tarefa pode ser parada.
         let activeRender: { cancel: () => void } | null = null;
 
         (async () => {
@@ -142,7 +141,7 @@ export function PdfPreviewDialog({
 
                 if (!cancelled) setStatus('ready');
             } catch (error) {
-                // A cancelled task rejects; that is this effect's own doing.
+                // Uma tarefa cancelada rejeita; isso é obra deste próprio efeito.
                 if (cancelled) return;
                 console.error(error);
                 setStatus('error');
@@ -155,8 +154,8 @@ export function PdfPreviewDialog({
         };
     }, [pageCount, renderWidth, container]);
 
-    // Full screen, not a window: the document is the whole point of this
-    // surface, and a salesperson hands the phone over at this moment.
+    // Tela cheia, não janela: o documento é o motivo desta superfície, e o vendedor entrega o
+    // celular ao cliente neste momento.
     return (
         <Dialog.Root
             motionPreset="slide-in-bottom"
@@ -166,8 +165,8 @@ export function PdfPreviewDialog({
         >
             <Portal>
                 <Dialog.Backdrop />
-                {/* size="full" loses to the recipe's inset and height cap, so the full-bleed
-                    geometry is set here. */}
+                {/* size="full" perde para o inset e o limite de altura do recipe, então a geometria
+                    de ponta a ponta é definida aqui. */}
                 <Dialog.Positioner p={0} alignItems="stretch">
                     <Dialog.Content
                         bg="surfaceContainer.low"
@@ -180,11 +179,11 @@ export function PdfPreviewDialog({
                         m={0}
                         borderRadius="0"
                     >
-                        {/* Three bare glyphs read as the browser's PDF chrome, so share carries its
-                            word; only download, the guessable one, stays a glyph. */}
+                        {/* Três glifos soltos parecem o chrome de PDF do navegador, então compartilhar
+                            leva a palavra; só baixar, o adivinhável, fica como glifo. */}
                         <Dialog.Header
-                            // M3's app bar tints only once content passes under it, so it separates from the
-                            // document only when there is something to separate from.
+                            // A app bar do M3 só ganha tom quando o conteúdo passa por baixo dela, então só se
+                            // separa do documento quando há do que se separar.
                             bg={isScrolled ? 'surfaceContainer' : 'transparent'}
                             borderBottomWidth={isScrolled ? '1px' : '0'}
                             borderColor="border"
@@ -197,8 +196,8 @@ export function PdfPreviewDialog({
                             py={3}
                             pt={`calc(var(--chakra-spacing-3) + env(safe-area-inset-top))`}
                         >
-                            {/* Not CloseTrigger, which the recipe pins top right, where this X must
-                                not be. Escape and the backdrop route here too. */}
+                            {/* Não é CloseTrigger, que o recipe fixa no canto superior direito, onde
+                                este X não pode ficar. Escape e o backdrop também chegam aqui. */}
                             <CloseButton
                                 size="md"
                                 variant="ghost"
@@ -219,8 +218,7 @@ export function PdfPreviewDialog({
                                 )}
                             </Dialog.Title>
 
-                            {/* The close button already cancels, so there is no second cancel at
-                                the bottom. */}
+                            {/* O botão de fechar já cancela, então não há outro cancelar embaixo. */}
                             <HStack gap={1} flexShrink={0}>
                                 <IconButton
                                     variant="ghost"
@@ -233,8 +231,8 @@ export function PdfPreviewDialog({
                                     <MdOutlineFileDownload />
                                 </IconButton>
 
-                                {/* Sharing is what this screen is for: the only tinted control, and
-                                    the only one that spells out what it does. */}
+                                {/* Compartilhar é o propósito desta tela: o único controle com tom
+                                    e o único que diz o que faz. */}
                                 <Button
                                     size="sm"
                                     bg="primary"
@@ -255,11 +253,11 @@ export function PdfPreviewDialog({
                             p={0}
                             flex="1"
                             onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 0)}
-                            // The home indicator sits over the last page.
+                            // O indicador de início do sistema fica sobre a última página.
                             pb={`calc(var(--chakra-spacing-4) + env(safe-area-inset-bottom))`}
                         >
-                            {/* The canvases fill this box, so the cap is what
-                                stops an A4 page from stretching across a desktop. */}
+                            {/* Os canvases preenchem esta caixa, então é o limite que
+                                impede uma página A4 de se esticar pelo desktop. */}
                             <Box ref={setContainer} w="full" maxW="820px" mx="auto" px={{ base: 0, md: 4 }} py={{ base: 0, md: 4 }}>
                                 {status === 'loading' && (
                                     <Box minH="70dvh" p={4}>
@@ -274,8 +272,8 @@ export function PdfPreviewDialog({
                                 )}
 
                                 <div style={{ display: status === 'ready' ? 'block' : 'none' }}>
-                                    {/* Pages abut invisibly without this — two white
-                                        sheets in a row read as one long document. */}
+                                    {/* Sem isto as páginas se encostam invisíveis: duas
+                                        folhas brancas seguidas parecem um documento comprido. */}
                                     {Array.from({ length: pageCount }).map((_, index) => (
                                         <Box key={index} mb={{ base: 2, md: 4 }} boxShadow="sm">
                                             <canvas

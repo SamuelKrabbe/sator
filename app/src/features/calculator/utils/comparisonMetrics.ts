@@ -22,7 +22,7 @@ export interface Indicator {
   a: number
   b: number
   winner: Winner
-  /** Magnitude of the winner's advantage, in percent. */
+  /** Magnitude da vantagem do vencedor, em porcentagem. */
   deltaPercent: number | null
   higherIsBetter: boolean
 }
@@ -32,18 +32,18 @@ export interface ComparisonMetrics {
   plantsPerHectareDifference: number | null
   overallWinner: Winner
   basis: 'm2' | 'm2+linear'
-  /** True only when the two entries used different plantation methods. */
+  /** Verdadeiro só quando as duas entradas usaram métodos de plantio diferentes. */
   methodsDiffer: boolean
 }
 
-// The verdict rests on stand per hectare and its cost. Advantage rows restate the
-// same two numbers, so they stay out of the tally.
+// O veredito se apoia no estande por hectare e no custo dele. As linhas de vantagem
+// repetem esses dois números, então ficam fora da contagem.
 const VERDICT_KEYS: IndicatorKey[] = ['plantsPerHectare', 'costPerThousandPlants', 'efficiencyIndex']
 
 const usable = (n: number) => Number.isFinite(n) && n > 0
 
-// Below this a delta reads "0,0%" on screen: a win nobody can see, which float noise
-// from the same ratio computed two ways would otherwise crown.
+// Abaixo disto o delta aparece como "0,0%": uma vitória invisível, que o ruído de float
+// da mesma razão calculada de dois jeitos coroaria.
 const TIE_DELTA_PERCENT = 0.05
 
 function indicator(key: IndicatorKey, a: number, b: number, higherIsBetter: boolean): Indicator {
@@ -52,8 +52,8 @@ function indicator(key: IndicatorKey, a: number, b: number, higherIsBetter: bool
 
   const [high, low] = a > b ? [a, b] : [b, a]
 
-  // Both read as the winner's advantage over the loser, but a cost advantage is
-  // a saving off the higher price — no purchase is ever 488% cheaper.
+  // Ambos leem como a vantagem do vencedor sobre o perdedor, mas vantagem de custo é
+  // economia sobre o preço maior: nenhuma compra sai 488% mais barata.
   const deltaPercent = higherIsBetter
     ? ((high - low) / low) * 100
     : ((high - low) / high) * 100
@@ -70,8 +70,8 @@ function indicator(key: IndicatorKey, a: number, b: number, higherIsBetter: bool
   }
 }
 
-// A stored snapshot can predate a field and must not throw in render: an unusable
-// PMS yields NaN, which every indicator reports as no winner.
+// Um snapshot guardado pode ser anterior a um campo e não pode lançar no render: um PMS
+// inutilizável dá NaN, que todo indicador reporta como sem vencedor.
 function rawOf(entry: ComparisonEntry, language: Language): RawResult {
   const pms = parseCalculatedNumber(entry.result?.pms)
   if (!usable(pms)) {
@@ -112,8 +112,8 @@ export function computeComparisonMetrics(a: ComparisonEntry, b: ComparisonEntry,
     indicator('plantsAdvantage', rawA.establishedPlantsPerM2, rawB.establishedPlantsPerM2, true),
   ]
 
-  // Per-m2 figures ignore line spacing, so methods stay comparable; per-metre ones
-  // exist only when both sides are inline.
+  // Valores por m² ignoram o espaçamento entre linhas, então os métodos seguem comparáveis;
+  // os por metro só existem quando os dois lados são em linha.
   const bothInline = a.form?.plantationMethod === 'inline' && b.form?.plantationMethod === 'inline'
   if (bothInline) {
     indicators.push(
@@ -144,8 +144,10 @@ export interface AreaProjection {
   morePlantsSide: Winner
 }
 
-// Money on the buyer's farm, not percentages. Multiplied from the same deltas, so
-// the projection cannot disagree with the table.
+/**
+ * Dinheiro na fazenda do comprador, não porcentagens. Multiplicado dos mesmos deltas,
+ * então a projeção não pode discordar da tabela.
+ */
 export function projectOverArea(metrics: ComparisonMetrics, areaHa: number): AreaProjection | null {
   if (!usable(areaHa)) return null
 
@@ -163,8 +165,10 @@ export function projectOverArea(metrics: ComparisonMetrics, areaHa: number): Are
   }
 }
 
-// The price per kg at which the side that lost on cost per 1 000 established
-// plants would tie — the arithmetic answer to "but the other one is cheaper".
+/**
+ * O preço por kg em que o lado que perdeu no custo por 1 000 plantas estabelecidas
+ * empataria: a resposta aritmética a "mas o outro é mais barato".
+ */
 export function breakEvenPricePerKg(
   a: ComparisonEntry,
   b: ComparisonEntry,

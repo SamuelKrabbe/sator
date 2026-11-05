@@ -1,5 +1,5 @@
-// localStorage, not IndexedDB: the age is read synchronously by the header while the
-// stores may not be open yet, and losing it costs only the "updated at" half-sentence.
+// localStorage, não IndexedDB: o cabeçalho lê a idade de forma síncrona com os stores
+// talvez ainda fechados, e perdê-la só custa a meia frase "atualizado em".
 const STORAGE_KEY = 'sator-sync-stamps'
 
 export type SyncKind = 'cultivars' | 'standards'
@@ -26,7 +26,7 @@ export function stampSync(kind: SyncKind, sessionBrandId: string, at: number = D
   if (!sessionBrandId) return
   try {
     const held = readStamps()
-    // Another brand's stamps are dropped, or the older of the two could be theirs.
+    // Carimbos de outra marca são descartados, senão o mais antigo dos dois poderia ser dela.
     const base: Stamps = held?.brandId === sessionBrandId ? held : { brandId: sessionBrandId }
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...base, [kind]: at }))
   } catch (err) {
@@ -34,8 +34,8 @@ export function stampSync(kind: SyncKind, sessionBrandId: string, at: number = D
   }
 }
 
-// The Date header is when the server answered, which a cached answer keeps: the page
-// cannot tell that from a fresh one, and "now" would pass old data off as new.
+// O header Date é quando o servidor respondeu, e uma resposta em cache o mantém: a página
+// não distingue isso de uma nova, e "agora" faria dado velho passar por novo.
 export function servedAt(res: Response): number {
   const now = Date.now()
   const parsed = Date.parse(res.headers.get('Date') ?? '')

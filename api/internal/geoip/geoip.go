@@ -15,11 +15,11 @@ import (
 
 const refreshInterval = 7 * 24 * time.Hour
 
-// RFC 6598 carrier-grade NAT: resolves to the carrier's regional hub, which is a
-// confident wrong answer rather than a useful one.
+// CGNAT da RFC 6598: resolve para o hub regional da operadora, uma resposta errada
+// com confiança, não útil.
 var cgnat = netip.MustParsePrefix("100.64.0.0/10")
 
-// Updater holds the current GeoLite2-City reader and keeps it refreshed.
+// Updater guarda o leitor GeoLite2-City atual e o mantém atualizado.
 type Updater struct {
 	cfg    *config.Config
 	logger *slog.Logger
@@ -30,8 +30,8 @@ type Updater struct {
 	stop chan struct{}
 }
 
-// Missing MaxMind credentials degrade lookups to "unavailable" rather than failing
-// startup, which is the normal shape for local dev.
+// NewUpdater sem credenciais da MaxMind deixa as buscas "unavailable" em vez de
+// derrubar a inicialização, o caso normal no dev local.
 func NewUpdater(cfg *config.Config, logger *slog.Logger) *Updater {
 	u := &Updater{cfg: cfg, logger: logger, stop: make(chan struct{})}
 
@@ -43,7 +43,7 @@ func NewUpdater(cfg *config.Config, logger *slog.Logger) *Updater {
 		}
 	}
 
-	// Say plainly which state we ended in: every later failure is a silent empty string.
+	// Diz claramente em que estado terminamos: toda falha seguinte é uma string vazia silenciosa.
 	if r, err := geoip2.Open(cfg.GeoIPDBPath); err != nil {
 		logger.Warn("geoip: database unavailable, geo lookup disabled", "path", cfg.GeoIPDBPath, "error", err)
 	} else {
@@ -55,7 +55,7 @@ func NewUpdater(cfg *config.Config, logger *slog.Logger) *Updater {
 	return u
 }
 
-// Test-only: opens a given .mmdb directly, skipping download and config.
+// Só para teste: abre um .mmdb direto, sem download nem config.
 func newUpdaterFromFile(path string) (*Updater, error) {
 	r, err := geoip2.Open(path)
 	if err != nil {
@@ -95,7 +95,7 @@ func (u *Updater) refreshLoop() {
 	}
 }
 
-// MaxMind wants HTTP Basic auth, account ID as user and license key as password.
+// A MaxMind exige HTTP Basic auth: account ID como usuário e license key como senha.
 func (u *Updater) download(ctx context.Context) error {
 	const downloadURL = "https://download.maxmind.com/geoip/databases/GeoLite2-City/download?suffix=tar.gz"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
@@ -123,8 +123,8 @@ func (e *downloadError) Error() string {
 	return "geoip: MaxMind download returned " + e.status
 }
 
-// Unavailable database or a private/reserved IP returns empty strings, not an error:
-// dev and internal traffic hit this constantly and must not spam the error log.
+// Lookup devolve strings vazias, não erro, sem banco ou com IP privado/reservado: dev e
+// tráfego interno caem nisso o tempo todo e não podem lotar o log de erros.
 func (u *Updater) Lookup(ip string) (city, state, country string, err error) {
 	addr, parseErr := netip.ParseAddr(ip)
 	if parseErr != nil {
@@ -148,14 +148,14 @@ func (u *Updater) Lookup(ip string) (city, state, country string, err error) {
 		return "", "", "", nil
 	}
 
-	// Subdivisions run largest first, so entry zero is the state, not the municipality.
+	// As subdivisões vêm da maior para a menor, então a entrada zero é o estado, não o município.
 	if len(record.Subdivisions) > 0 {
 		state = name(record.Subdivisions[0].Names)
 	}
 	return name(record.City.Names), state, name(record.Country.Names), nil
 }
 
-// English is the only label MaxMind fills for every entity; pt-BR covers a subset.
+// Inglês é o único rótulo que a MaxMind preenche para toda entidade; pt-BR cobre parte.
 func name(n geoip2.Names) string {
 	if n.English != "" {
 		return n.English

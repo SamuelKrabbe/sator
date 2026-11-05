@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
-// The boot overlay continues the OS splash, so it fades out after React's first commit.
-// Render it under Provider, so the app's surface is already painted beneath the fade.
+// O overlay de boot continua o splash do SO, então some depois do primeiro commit do React.
+// Fica sob o Provider para a superfície do app já estar pintada por baixo do fade.
 export function BootHandoff() {
     useEffect(() => {
         const boot = document.getElementById('boot')
@@ -12,8 +12,8 @@ export function BootHandoff() {
         }
         const done = () => boot.remove()
         boot.addEventListener('transitionend', done, { once: true })
-        // transitionend never fires on a backgrounded tab; without this the overlay
-        // would sit over a working app forever.
+        // transitionend nunca dispara numa aba em segundo plano; sem isto o overlay
+        // ficaria para sempre sobre um app funcionando.
         const fallback = window.setTimeout(done, 600)
         requestAnimationFrame(() => boot.setAttribute('data-leaving', 'true'))
         return () => window.clearTimeout(fallback)

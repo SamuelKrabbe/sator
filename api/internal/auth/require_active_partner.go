@@ -12,15 +12,15 @@ import (
 	myerrors "github.com/SamuelKrabbe/calculadora-spv/back/internal/my_errors"
 )
 
-// Wire contract, not prose: app/ branches on this to force a sign-out. Renaming
-// it silently breaks that branch — the two literals are separately maintained.
+// CodePartnerInactive é contrato de wire, não texto: app/ desvia nele para forçar o logout.
+// Renomear quebra esse desvio em silêncio — os dois literais são mantidos à parte.
 const CodePartnerInactive = "partner_inactive"
 
-// Same wire contract as CodePartnerInactive, for the sign-out staff triggered.
+// CodeSessionsRevoked é o mesmo contrato de CodePartnerInactive, para o logout disparado pelo staff.
 const CodeSessionsRevoked = "sessions_revoked"
 
-// The SSE frame reaches only live streams; this ends a backgrounded or offline session
-// by refusing any access token minted before the revoke. A missing iat fails closed.
+// O frame SSE só chega a streams vivos; isto encerra uma sessão em segundo plano ou offline
+// recusando todo access token emitido antes da revogação. Sem iat, falha fechado.
 func tokenPredatesRevoke(issuedAt *jwt.NumericDate, revokedAt *time.Time) bool {
 	if revokedAt == nil {
 		return false
@@ -28,13 +28,13 @@ func tokenPredatesRevoke(issuedAt *jwt.NumericDate, revokedAt *time.Time) bool {
 	if issuedAt == nil {
 		return true
 	}
-	// Both sides are second-precision — the column is written truncated — so a
-	// sign-in inside the revoke's own second is kept, not killed.
+	// Os dois lados têm precisão de segundo — a coluna é gravada truncada —, então um login
+	// no mesmo segundo da revogação é mantido.
 	return issuedAt.Time.Before(*revokedAt)
 }
 
-// Composed rather than folded into RequireAuth, which is cookie-generic and has no
-// DB access — the staff path never needs this query.
+// RequireActivePartner é composto à parte, não embutido em RequireAuth, que é genérico
+// de cookie e não acessa o banco — o caminho de staff nunca precisa desta consulta.
 func RequireActivePartner(q sqlc.Querier) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -44,7 +44,7 @@ func RequireActivePartner(q sqlc.Querier) func(http.Handler) http.Handler {
 				return
 			}
 
-			// `protected` admits staff sessions too, and they have no partner.
+			// `protected` também admite sessões de staff, e elas não têm parceiro.
 			if claims.SubjectType != PartnerBrandSubjectType {
 				next.ServeHTTP(w, r)
 				return
@@ -58,7 +58,7 @@ func RequireActivePartner(q sqlc.Querier) func(http.Handler) http.Handler {
 
 			guard, err := q.GetBrandSessionGuardByID(r.Context(), brandID)
 			if err != nil {
-				// The brand behind a valid token no longer resolves — fail closed.
+				// A marca por trás de um token válido não resolve mais — falha fechado.
 				helpers.WriteErrorCode(w, http.StatusForbidden, myerrors.ErrPartnerInactive, CodePartnerInactive)
 				return
 			}

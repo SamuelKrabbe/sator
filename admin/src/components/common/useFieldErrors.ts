@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// Google's timing: an error shows once its field is left or the form is submitted, then
-// follows every keystroke so it clears the moment the value is fixed.
+/** O tempo do Google: o erro aparece quando o campo é deixado ou o formulário é enviado, e
+    depois segue cada tecla, sumindo assim que o valor é corrigido. */
 export function useFieldErrors<K extends string>(errors: Record<K, string | null>) {
     const [touched, setTouched] = useState<ReadonlySet<K>>(() => new Set());
     const [submitted, setSubmitted] = useState(false);
@@ -17,7 +17,7 @@ export function useFieldErrors<K extends string>(errors: Record<K, string | null
         setTouched(new Set());
         setSubmitted(false);
     }, []);
-    // Reveals every error at once; FormDialog then moves focus to the first one.
+    // Revela todos os erros de uma vez; o FormDialog então move o foco para o primeiro.
     const validate = () => {
         setSubmitted(true);
         return isValid;
@@ -26,8 +26,8 @@ export function useFieldErrors<K extends string>(errors: Record<K, string | null
     return { errorFor, touch, reset, validate, isValid };
 }
 
-// M3: a failed submit moves focus to the first field in error. The focus waits for the commit
-// that renders the errors, or no field is marked invalid yet.
+/** M3: um envio falho leva o foco ao primeiro campo com erro. O foco espera o commit que renderiza
+    os erros, senão nenhum campo está marcado como inválido ainda. */
 export function useFocusFirstInvalid<T extends HTMLElement = HTMLFormElement>() {
     const containerRef = useRef<T>(null);
     const [failures, setFailures] = useState(0);

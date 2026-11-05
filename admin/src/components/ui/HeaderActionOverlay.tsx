@@ -10,20 +10,19 @@ export interface HeaderActionOverlayProps {
   children: ReactNode;
 }
 
-// Below md the controls collapse to an icon over a full-width panel; from md the
-// toolbar has room. One shared openOverlayId keeps two panels off one row.
+/** Abaixo de md os controles viram um ícone sobre um painel de largura total; a partir de md a
+    toolbar tem espaço. Um openOverlayId compartilhado impede dois painéis na mesma linha. */
 export function HeaderActionOverlay({ icon, label, closeLabel, children }: HeaderActionOverlayProps) {
   const id = useId();
   const { openOverlayId, openOverlay, closeOverlay } = useHeaderOverlay();
   const expanded = openOverlayId === id;
-  // Another instance's panel is open and covers this trigger — it must not
-  // stay in the tab order underneath a panel it's invisible behind.
+  // O painel de outra instância está aberto e cobre este trigger: ele não pode ficar na ordem de
+  // Tab por baixo de um painel atrás do qual está invisível.
   const coveredByOther = openOverlayId !== null && !expanded;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Branch in JS: a CSS toggle would leave the inline and overlay copies both
-  // mounted and reactive.
+  // Ramifica em JS: um toggle de CSS deixaria a cópia inline e a do overlay montadas e reativas.
   const isWide = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
 
   useEffect(() => {
@@ -34,8 +33,8 @@ export function HeaderActionOverlay({ icon, label, closeLabel, children }: Heade
     focusable?.focus();
   }, [expanded]);
 
-  // Navigating away without close() would strand openOverlayId on an id nothing can
-  // present again, inerting the rest of the header. Clearing is a safe no-op.
+  // Sair da página sem close() deixaria openOverlayId preso num id que nada mostra de novo,
+  // pondo inert no resto do header. Limpar é um no-op seguro.
   useEffect(() => {
     return () => closeOverlay(id);
   }, [id, closeOverlay]);
@@ -57,8 +56,8 @@ export function HeaderActionOverlay({ icon, label, closeLabel, children }: Heade
         color="muted"
         boxSize="44px"
         minW="44px"
-        // inert removes it from the tab order and the a11y tree; aria-hidden is the
-        // fallback for AT that only honours that attribute.
+        // inert tira da ordem de Tab e da árvore de acessibilidade; aria-hidden é o fallback para a
+        // tecnologia assistiva que só respeita esse atributo.
         inert={coveredByOther}
         aria-hidden={coveredByOther || undefined}
         onClick={() => openOverlay(id)}
@@ -78,7 +77,7 @@ export function HeaderActionOverlay({ icon, label, closeLabel, children }: Heade
           px={4}
           zIndex="1"
           onKeyDown={(e) => {
-            // React bubbles keys out of portals: an open select's Escape is its own, not the panel's.
+            // O React propaga teclas para fora dos portais: o Escape de um select aberto é dele, não do painel.
             if (e.key === "Escape" && panelRef.current?.contains(e.target as Node)) close();
           }}
         >

@@ -14,7 +14,7 @@ WHERE lower(email) = lower(sqlc.arg(email))
 RETURNING *;
 
 -- name: ReissueUserInvite :one
--- Guarded on a live invite so an accepted account can never get a fresh link.
+-- Exige convite vivo, para uma conta já aceita nunca ganhar link novo.
 UPDATE users
 SET
     invite_token            = $2,

@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Nil embed: any unstubbed method panics loudly. Only ListSharingBrands is stubbed.
+// Embed nil: qualquer método sem stub dá panic explícito. Só ListSharingBrands tem stub.
 type fakeStandardQuerier struct {
 	sqlc.Querier
 	sharing []sqlc.ListSharingBrandsRow
@@ -97,7 +97,7 @@ func TestNumericToFloat_InvalidIsNil(t *testing.T) {
 	}
 }
 
-// Guards the bug where create/update always reported shared_with as empty.
+// Protege contra o bug em que create/update sempre devolviam shared_with vazio.
 func TestListSharingBrandsForStandard(t *testing.T) {
 	otherBrandID := uuid.New()
 	q := &fakeStandardQuerier{sharing: []sqlc.ListSharingBrandsRow{

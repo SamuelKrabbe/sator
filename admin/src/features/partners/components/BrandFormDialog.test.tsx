@@ -4,8 +4,8 @@ import { BrandFormDialog } from './BrandFormDialog'
 import { clearImageCache } from '@/lib/imageCache'
 import type { Brand, PartnerResponse } from '@/features/partners'
 
-// Edit mode resolves the stored logo through a presigned URL; the global stub
-// answers 503, and without a URL there is no artwork and so no plate field.
+// A edição resolve o logo gravado por URL pré-assinada; o stub global responde 503, e sem URL não
+// há arte e portanto nem campo de placa.
 function stubImageURL() {
     globalThis.fetch = vi.fn(() =>
         Promise.resolve(
@@ -70,8 +70,8 @@ function logoFile() {
 }
 
 describe('BrandFormDialog logo plate', () => {
-    // Nothing to judge before a file is picked, and a light/dark choice with no
-    // artwork on screen is the blind guess this panel exists to remove.
+    // Nada a julgar antes de escolher o arquivo, e escolher claro/escuro sem arte na tela é o chute
+    // às cegas que este painel existe para eliminar.
     it('offers no plate choice until there is a logo to look at', async () => {
         setup()
 
@@ -101,8 +101,8 @@ describe('BrandFormDialog logo plate', () => {
         )
     })
 
-    // An edit opens on the brand's own plate, or saving an unrelated field would
-    // quietly reset it to light.
+    // A edição abre na placa da própria marca, senão salvar um campo não relacionado a voltaria para
+    // clara em silêncio.
     it('opens an existing brand on the plate it already uses', async () => {
         stubImageURL()
         setup({ brand: BRAND })
@@ -120,7 +120,7 @@ describe('BrandFormDialog fields', () => {
         expect(screen.queryByPlaceholderText('0000')).toBeNull()
     })
 
-    // A brand can change hands; every code that sells it stays as it is.
+    // Uma marca pode mudar de dono; todo código que a vende fica como está.
     it('lets staff move an existing brand to another owner', async () => {
         stubImageURL()
         const { onSubmit, user } = setup({
@@ -138,8 +138,8 @@ describe('BrandFormDialog fields', () => {
     })
 })
 
-// The dialog's snapshot is stale by submit time; a flag it did not touch must stay
-// out of the payload or it overwrites another admin's change.
+// O snapshot do diálogo está velho na hora do envio; uma flag que ele não tocou fica fora do
+// payload, senão sobrescreve a mudança de outro admin.
 describe('BrandFormDialog BRS flags on edit', () => {
     const LICENSED = { ...BRAND, can_sell_brs: true, is_default_brs_brand: true }
 
@@ -187,8 +187,8 @@ describe('BrandFormDialog BRS flags on edit', () => {
 })
 
 describe('BrandFormDialog failed save', () => {
-    // The grid has already toasted and rethrows; a rejection the dialog does not
-    // catch reaches the window as an unhandled rejection.
+    // O grid já mostrou o toast e relança; uma rejeição que o diálogo não captura chega à window
+    // como rejeição não tratada.
     it('stays open with the input intact when the save rejects', async () => {
         const onSubmit = vi.fn().mockRejectedValue(new Error('boom'))
         const { onClose, onChange, user } = setupWithSpies({ brand: BRAND, onSubmit })

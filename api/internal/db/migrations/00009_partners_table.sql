@@ -13,13 +13,10 @@ CREATE TABLE partners (
     metadata JSONB,
     CHECK (slug ~ '^[a-z0-9-]+$')
 );
--- Unique constraint for slug
 CREATE UNIQUE INDEX partners_slug_unique
   ON partners(slug);
--- Lookup index for fast queries by slug
 CREATE INDEX idx_partners_slug
   ON partners(slug);
--- Partial index for soft deletes
 CREATE INDEX idx_partners_not_deleted
   ON partners(deleted_at)
   WHERE deleted_at IS NULL;

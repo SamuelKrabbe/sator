@@ -31,8 +31,8 @@ function renderSidebar(route = '/partners') {
 describe('Sidebar', () => {
   beforeEach(() => {
     window.localStorage.clear()
-    // matchMedia is stubbed to matches:false in the test setup, so the sidebar
-    // would default to collapsed; seed the expanded state for label assertions.
+    // O setup fixa matchMedia em matches:false, então a sidebar começaria recolhida; o estado
+    // expandido é semeado para as verificações de rótulo.
     window.localStorage.setItem(COLLAPSED_KEY, 'false')
   })
 
@@ -79,8 +79,8 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Parceiros' })).toBeInTheDocument()
   })
 
-  // The trigger must be absent in JS below lg, not merely CSS-hidden, so these need
-  // the lg query to match.
+  // O trigger precisa estar ausente em JS abaixo de lg, não só oculto por CSS, então estes testes
+  // precisam que a query de lg case.
   function stubDesktopMediaQuery() {
     const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
       matches: true,
@@ -112,7 +112,7 @@ describe('Sidebar', () => {
 
   it('falls back to the breakpoint default when no state is stored', () => {
     window.localStorage.removeItem(COLLAPSED_KEY)
-    // Stub a match: only then does a wrong false fallback show up as collapsed.
+    // Simula um match: só assim um fallback false errado aparece como recolhido.
     const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
       matches: true,
       media: query,

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import userEvent from '@testing-library/user-event'
-// render() from @/test/utils already wraps Provider (Chakra) and
-// LanguageProvider — wrapping again would mount two dictionaries.
+// O render() de @/test/utils já envolve Provider (Chakra) e LanguageProvider;
+// envolver de novo montaria dois dicionários.
 import { render, screen } from '@/test/utils'
 import { CalculationTrace } from './CalculationTrace'
 import { comparisonLabelsById } from '../utils/entryLabel'
@@ -48,8 +48,7 @@ describe('CalculationTrace', () => {
         const columnA = await screen.findByTestId('trace-a')
         const columnB = await screen.findByTestId('trace-b')
 
-        // The letter alone is meaningless here: the sheet covers the legend that
-        // maps it back to a price.
+        // A letra sozinha não diz nada aqui: a folha cobre a legenda que a liga a um preço.
         expect(columnA.textContent).toContain('A')
         expect(columnA.textContent).toContain('Decumbens Basilisk')
         expect(columnA.textContent).toContain('24,00')

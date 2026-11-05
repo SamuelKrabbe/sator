@@ -19,8 +19,8 @@ func TestResolveLogoPlate(t *testing.T) {
 		{"light requested", "dark", ptr("light"), "light", nil},
 		{"dark requested", "light", ptr("dark"), "dark", nil},
 		{"unknown value rejected", "light", ptr("purple"), "", myerrors.ErrInvalidLogoPlate},
-		// An explicit empty string is a malformed request, not an omitted field —
-		// only a nil pointer means "leave it alone".
+		// String vazia explícita é request malformado, não campo omitido — só ponteiro nil
+		// significa "deixe como está".
 		{"empty string rejected", "light", ptr(""), "", myerrors.ErrInvalidLogoPlate},
 	}
 

@@ -4,8 +4,8 @@ import { MdVerifiedUser, MdDeleteOutline, MdForwardToInbox, MdAccountCircle, MdG
 import { type CardAction, CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, SearchBar, TablePagination } from "@/components/common";
 import { ApiError } from "@/lib/api";
 import { HeaderActionOverlay, toaster } from "@/components/ui";
-// Direct path: the barrel re-exports AccountSurface, which reaches this file again,
-// and the cycle only resolves because every binding is a hoisted function.
+// Caminho direto: o barrel reexporta AccountSurface, que chega a este arquivo de novo, e o ciclo
+// só resolve porque todo binding é função com hoisting.
 import { usePageHeader, PageActions } from "@/components/layout/PageHeaderContext";
 import { CreateAction } from "@/components/layout/CreateAction";
 import { useAuth } from "@/features/auth";
@@ -95,7 +95,7 @@ export function UsersTable() {
     );
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    // A delete or a sync can empty the last page under the reader.
+    // Uma exclusão ou sincronização pode esvaziar a última página sob quem lê.
     const currentPage = Math.min(page, totalPages);
     const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
     const { urls: avatarUrls } = useImageURLs(paginated.map((u) => u.avatar_image_id));
@@ -170,7 +170,7 @@ export function UsersTable() {
                 duration: 4000,
                 closable: true,
             });
-            // The row is stale: the invite was accepted under us.
+            // A linha está velha: o convite foi aceito enquanto isso.
             if (accepted) void refetch();
         } finally {
             setResendingId(null);
@@ -233,7 +233,7 @@ export function UsersTable() {
         }
     };
 
-    // An invite not yet accepted has no name, so its address is the only thing to call it by.
+    // Um convite ainda não aceito não tem nome, então o endereço é a única forma de chamá-lo.
     const titleOf = (user: UserResponse) => user.name ?? user.email;
     const clearSearch = () => { setSearch(""); setPage(1); };
 
@@ -254,7 +254,7 @@ export function UsersTable() {
         actions.push({ key: 'delete', label: t('users.deleteAria'), icon: <MdDeleteOutline />, destructive: true, onSelect: () => setDeletingUser(user) });
         return actions;
     };
-    // A row with nothing to offer gets no menu rather than an empty one.
+    // Uma linha sem nada a oferecer fica sem menu em vez de um vazio.
     const menu = (user: UserResponse) => {
         const actions = menuActions(user);
         return actions.length > 0 ? <CardActions actions={actions} /> : null;
@@ -274,7 +274,7 @@ export function UsersTable() {
         </Box>
     );
 
-    // Phone cards carry the status under the name: beside it, "Convite pendente" left an address ten characters wide.
+    // Os cards no celular levam o status sob o nome: ao lado dele, "Convite pendente" deixava o endereço com dez caracteres.
     const identity = (user: UserResponse, withStatus = false) => (
         <HStack gap={3} minW={0}>
             <UserAvatar name={user.name} email={user.email} url={avatarUrls[user.avatar_image_id ?? ""]} />
@@ -339,7 +339,7 @@ export function UsersTable() {
                                 </Table.Header>
                                 <Table.Body>
                                     {paginated.map((user) => (
-                                        // The signed-in account's own row is tinted, as the old card was.
+                                        // A linha da própria conta logada é tingida, como era o card antigo.
                                         <Table.Row key={user.id} bg={isMe(user) ? "primaryContainer/40" : undefined}>
                                             <Table.Cell px={4} py={2}>{identity(user)}</Table.Cell>
                                             <Table.Cell px={4} py={2}><StatusChip userId={user.id} pending={user.pending} /></Table.Cell>

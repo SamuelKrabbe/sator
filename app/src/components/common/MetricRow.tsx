@@ -4,7 +4,7 @@ export interface MetricRowProps {
     label: string;
     value: string;
     unit?: string;
-    /** Marks the row as the answer. Carried by the type step, never colour. */
+    /** Marca a linha como a resposta. Indicado pelo passo tipográfico, nunca pela cor. */
     emphasis?: boolean;
 }
 

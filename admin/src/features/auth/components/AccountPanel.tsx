@@ -47,7 +47,7 @@ interface RowProps {
   value?: string
   icon?: React.ElementType
   onClick: () => void
-  /** The chevron promises another pane or page; an action that just happens has none. */
+  /** O chevron promete outro painel ou página; uma ação que só acontece não tem. */
   trailing?: boolean
 }
 
@@ -164,8 +164,8 @@ function LinkRow({ to, label, icon, onClick }: { to: string; label: string; icon
   )
 }
 
-// One tonal card for who is signed in, as Google's account sheet, with the
-// profile behind the pill where Google puts "Manage your account".
+// Um card tonal para quem está logado, como a folha de conta do Google, com o perfil atrás da
+// pílula onde o Google põe "Gerenciar sua conta".
 function UserIdentity({ onClose }: { onClose: () => void }) {
   const { user } = useAuth()
   const { t } = useLanguage()
@@ -227,7 +227,7 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
   const { t, language, setLanguage } = useLanguage()
   const { handleLogout } = useAuth()
   const { themePreference, setThemePreference } = useThemePreference()
-  // Below lg the bottom bar drops users and footer entries to stay at five; the sidebar carries them from lg up.
+  // Abaixo de lg a barra inferior deixa de fora usuários e rodapé para ficar em cinco; a sidebar os mostra a partir de lg.
   const showOffBarRows = useBreakpointValue({ base: true, lg: false }, { ssr: false }) ?? false
 
   if (pane === 'theme') {
@@ -280,7 +280,7 @@ export function AccountPanel({ pane, onPaneChange, onClose }: AccountPanelProps)
       </Box>
       <Separator borderColor="border" my={2} />
       <Box px={2}>
-        {/* Neutral, as Google's is: signing out loses nothing, so it is not a danger. */}
+        {/* Neutro, como o do Google: sair não perde nada, então não é perigo. */}
         <Row label={t('sidebar.signOut')} icon={MdLogout} trailing={false} onClick={handleLogout} />
       </Box>
       <VStack gap={1} px={4} pt={3}>

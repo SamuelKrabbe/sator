@@ -11,8 +11,8 @@ import (
 	"github.com/srwiley/rasterx"
 )
 
-// SVG has no magic number and a prologue (BOM, declaration, DOCTYPE, comments) can
-// precede its root tag, so sniffing searches a window rather than a prefix.
+// SVG não tem número mágico e um prólogo (BOM, declaração, DOCTYPE, comentários) pode
+// vir antes da tag raiz, então a detecção busca numa janela, não num prefixo.
 const svgSniffWindow = 1024
 
 var svgRoot = []byte("<svg")
@@ -25,8 +25,8 @@ func isSVG(data []byte) bool {
 	return bytes.Contains(window, svgRoot) || bytes.Contains(window, []byte("<SVG"))
 }
 
-// At maxDim, not the viewBox, so a vector 24x24 icon still uploads full size. oksvg
-// silently drops <text>: a logo with live text must ship it as outlines or a raster.
+// Em maxDim, não no viewBox, para um ícone vetorial 24x24 subir em tamanho cheio. O oksvg
+// descarta <text> em silêncio: logo com texto vivo vai em contornos ou raster.
 func rasterizeSVG(data []byte, maxDim int) (image.Image, error) {
 	icon, err := oksvg.ReadIconStream(bytes.NewReader(data))
 	if err != nil {

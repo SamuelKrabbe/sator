@@ -13,7 +13,7 @@ dist-ssr
 *.local
 stats.html
 
-# Editor directories and files
+# Diretórios e arquivos de editor
 .vscode/*
 !.vscode/extensions.json
 .idea

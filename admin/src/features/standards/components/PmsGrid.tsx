@@ -24,7 +24,7 @@ interface Props {
     onDetached?: (standard: StandardResponse) => void;
 }
 
-// The API refuses a value it would have to round or could not store; name the limit.
+// A API recusa um valor que teria de arredondar ou não conseguiria guardar; nomeia o limite.
 function pmsSaveErrorKey(err: unknown) {
     if (err instanceof ApiError && err.code === 'pms_too_precise') return 'standards.pmsTooPreciseError' as const;
     if (err instanceof ApiError && err.code === 'pms_out_of_range') return 'standards.pmsOutOfRangeError' as const;
@@ -33,7 +33,7 @@ function pmsSaveErrorKey(err: unknown) {
 
 export function PmsGrid({ standard, onClose, onDetached }: Props) {
     const { t, language } = useLanguage();
-    // en writes 2.5; pt and South American es write 2,5, where 2.5 reads as thousands.
+    // en escreve 2.5; pt e o es sul-americano escrevem 2,5, onde 2.5 se lê como milhares.
     const decimalComma = language !== "en";
     const isMountedRef = useRef(false);
     const open = !!standard;
@@ -55,7 +55,7 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
         };
     }, []);
 
-    // A sync refetch keeps the rows mounted: the skeleton would drop focus and any draft.
+    // Um refetch de sincronização mantém as linhas montadas: o skeleton perderia o foco e qualquer rascunho.
     const load = useCallback(async (id: string, quiet = false) => {
         if (!quiet) setIsLoading(true);
         try {
@@ -78,8 +78,8 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
         void load(standardId);
     }, [standardId, load]);
 
-    // PMS values have no offline cache, so without this re-sync an edit made from
-    // another grid on the same shared standard stays invisible until reopen.
+    // Valores de PMS não têm cache offline, então sem esta ressincronização uma edição de outro grid
+    // no mesmo padrão compartilhado fica invisível até reabrir.
     useEntitySync(SSE_ENTITIES.standards, () => {
         if (!standardId || !open) return;
         void load(standardId, true);
@@ -89,11 +89,11 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
         v.cultivar_name?.toLowerCase().includes(search.toLowerCase())
     );
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    // A delete or a sync can empty the last page under the reader.
+    // Uma exclusão ou sincronização pode esvaziar a última página sob quem lê.
     const currentPage = Math.min(page, totalPages);
     const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-    // Resolves to the error to show under the field, or null once the value is stored.
+    // Resolve para o erro a mostrar sob o campo, ou null quando o valor foi guardado.
     const handleCommit = useCallback(async (cultivarId: string, raw: string): Promise<string | null> => {
         if (!standardId) return t('standards.pmsSaveError');
         const trimmed = raw.trim();
@@ -105,8 +105,8 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
                 return null;
             }
 
-            // Comma-aware: pt-BR decimals are the expected input, and a type="number" input
-            // already blanks what Number() would reject — indistinguishable from clearing.
+            // Entende vírgula: decimais pt-BR são o input esperado, e um input type="number" já apaga o que
+            // Number() rejeitaria, indistinguível de limpar.
             const parsed = parseNumber(trimmed);
             if (!Number.isFinite(parsed) || parsed <= 0) return t('standards.pmsInvalidError');
 
@@ -156,7 +156,7 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
         if (!next) onClose();
     };
 
-    // Escape in a field with an unsaved edit drops the edit, not the dialog.
+    // Escape num campo com edição não salva descarta a edição, não o diálogo.
     const handleEscape = (e: KeyboardEvent) => {
         if (e.target instanceof HTMLElement && e.target.hasAttribute("data-pms-edited")) e.preventDefault();
     };
@@ -182,7 +182,7 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
                         size="xs"
                         variant="outline"
                         flexShrink={0}
-                        // A thumb target below md; the dense desktop row keeps the xs height.
+                        // Alvo para o polegar abaixo de md; a linha densa do desktop mantém a altura xs.
                         minH={{ base: 12, md: "auto" }}
                         borderColor="primary"
                         color="primary"
@@ -246,12 +246,12 @@ export function PmsGrid({ standard, onClose, onDetached }: Props) {
         </Stack>
     );
 
-    // Values save as each field is left, so neither layout carries a save action.
+    // Os valores salvam ao sair de cada campo, então nenhum layout tem ação de salvar.
     if (compact) {
         return (
             <Dialog.Root open={open} onOpenChange={handleOpenChange} onEscapeKeyDown={handleEscape} motionPreset="slide-in-bottom">
                 <Portal>
-                    {/* Geometry on positioner and content both: the recipe base outranks size="full". */}
+                    {/* Geometria no positioner e no content: o base da recipe vence size="full". */}
                     <Dialog.Positioner p={0} pt={0} pb={0} px={0} alignItems="stretch" overflow="hidden">
                         <Dialog.Backdrop />
                         <Dialog.Content w="100vw" maxW="100vw" h="100dvh" maxH="100dvh" m={0} borderRadius="none" boxShadow="none">
@@ -319,8 +319,8 @@ function PmsRow({
     const [rowError, setRowError] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
 
-    // Reset from props during render, per React's guidance, when the confirmed value
-    // changes after a commit or refetch.
+    // Reinicia a partir das props durante o render, como o React orienta, quando o valor confirmado
+    // muda após um commit ou refetch.
     if (prevPms !== value.pms) {
         setPrevPms(value.pms);
         setDraft(confirmed);
@@ -330,10 +330,10 @@ function PmsRow({
     const edited = draft !== confirmed || rowError !== null;
 
     const commit = () => {
-        // Enter then Tab would otherwise send the same value twice.
+        // Senão Enter seguido de Tab enviaria o mesmo valor duas vezes.
         if (isSaving) return;
         const trimmed = draft.trim();
-        // Same number typed another way ("250,0") is no change either; snap the text back.
+        // O mesmo número digitado de outro jeito ("250,0") também não é mudança; o texto volta.
         if (trimmed === confirmed || (trimmed !== "" && parseNumber(trimmed) === value.pms)) {
             setDraft(confirmed);
             setRowError(null);
@@ -372,7 +372,7 @@ function PmsRow({
                                 }
                             }}
                             data-pms-edited={edited ? "" : undefined}
-                            // Read-only, not disabled: disabling would drop focus mid-save.
+                            // readOnly, não disabled: desabilitar perderia o foco no meio do salvamento.
                             readOnly={isSaving}
                             w={{ base: "88px", sm: "100px" }}
                         />

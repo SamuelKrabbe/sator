@@ -20,7 +20,7 @@ func ToAuthBrandResponse(b AuthBrandModel) AuthBrandResponse {
 	}
 }
 
-// FromBrandSessionByCodeRow handles GetBrandSessionByCode's joined row (used at login).
+// FromBrandSessionByCodeRow trata a linha com joins de GetBrandSessionByCode (usada no login).
 func FromBrandSessionByCodeRow(row sqlc.GetBrandSessionByCodeRow) AuthBrandModel {
 	return AuthBrandModel{
 		ID:          row.ID,
@@ -39,7 +39,7 @@ func FromBrandSessionByCodeRow(row sqlc.GetBrandSessionByCodeRow) AuthBrandModel
 	}
 }
 
-// FromBrandSessionByIDRow handles GetBrandSessionByID's joined row (used by /auth/me).
+// FromBrandSessionByIDRow trata a linha com joins de GetBrandSessionByID (usada por /auth/me).
 func FromBrandSessionByIDRow(row sqlc.GetBrandSessionByIDRow) AuthBrandModel {
 	return AuthBrandModel{
 		ID:          row.ID,

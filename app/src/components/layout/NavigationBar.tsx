@@ -22,8 +22,8 @@ export function NavigationBar({ items, activePath }: NavigationVariantProps) {
       left="0"
       right="0"
       height={NAV_BAR_HEIGHT}
-      // Fixed elements ignore ancestor padding, so the bar carries the inset itself;
-      // content-box keeps it adding to the height rather than eating into it.
+      // Elementos fixos ignoram o padding dos ancestrais, então a barra leva o inset;
+      // content-box faz ele somar à altura em vez de comê-la.
       pb="env(safe-area-inset-bottom)"
       boxSizing="content-box"
       bg="surfaceContainer"
@@ -54,7 +54,7 @@ export function NavigationBar({ items, activePath }: NavigationVariantProps) {
                 {isActive && <NavigationIndicator radius="indicator" />}
                 <Icon as={isActive ? item.iconActive : item.icon} boxSize="24px" position="relative" />
               </Box>
-              {/* Truncated, not wrapped: the bar's height is fixed, and at 200% text the labels ran into each other. */}
+              {/* Truncado, não quebrado: a altura da barra é fixa, e com texto a 200% os rótulos se sobrepunham. */}
               <Text textStyle="label" fontWeight={isActive ? 'label' : 'normal'} lineHeight="1" maxW="full" px={1} truncate>
                 {t(item.labelKey)}
               </Text>

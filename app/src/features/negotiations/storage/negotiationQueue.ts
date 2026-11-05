@@ -11,7 +11,7 @@ function done(tx: IDBTransaction): Promise<void> {
   })
 }
 
-// Not cleared on sign-out: a send queued under one brand must still reach that brand.
+/** Não é limpa no sign-out: um envio enfileirado numa marca ainda precisa chegar a essa marca. */
 export async function enqueueNegotiation(
   payload: NegotiationPayload,
   sessionBrandId: string,
@@ -48,7 +48,7 @@ export async function pruneQueuedNegotiations(now: Date = new Date()): Promise<v
   const req = store.getAll()
   req.onsuccess = () => {
     for (const item of req.result as QueuedNegotiation[]) {
-      // An unparseable stamp is treated as expired: nothing could ever age it out otherwise.
+      // Carimbo ilegível conta como expirado: senão nada jamais o tiraria da fila.
       if (!(Date.parse(item.queuedAt) >= cutoff)) store.delete(item.id)
     }
   }

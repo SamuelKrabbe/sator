@@ -19,10 +19,10 @@ describe('formatCount', () => {
   })
 
   it('lets the row scale decide, so neighbours never round differently', () => {
-    // 8,4 beside 240 read as two different measurements of one row.
+    // 8,4 ao lado de 240 parecia duas medidas diferentes da mesma linha.
     expect(formatCount(8.4, 'pt-BR', 240)).toBe('8')
     expect(formatCount(240, 'pt-BR', 240)).toBe('240')
-    // Small row: the whole number keeps the tenth its neighbour needs.
+    // Linha pequena: o número inteiro mantém o décimo de que o vizinho precisa.
     expect(formatCount(8, 'pt-BR', 9.4)).toBe('8,0')
     expect(formatCount(9.4, 'pt-BR', 9.4)).toBe('9,4')
   })
@@ -30,7 +30,7 @@ describe('formatCount', () => {
   it('never prints NaN or Infinity', () => {
     expect(formatCount(NaN, 'pt-BR')).toBe('-')
     expect(formatCount(Infinity, 'pt-BR')).toBe('-')
-    // A broken neighbour must not turn a good number into a dash.
+    // Um vizinho quebrado não pode transformar um número bom em traço.
     expect(formatCount(8.4, 'pt-BR', NaN)).toBe('8')
   })
 })
@@ -71,8 +71,8 @@ describe('formatValue', () => {
   })
 })
 
-// A history sheet formats a few numbers per row; building a formatter for each cost
-// 160 ms on open and 230 ms over three search keys at 6x CPU.
+// O sheet do histórico formata alguns números por linha; criar um formatter para cada
+// custava 160 ms ao abrir e 230 ms em três teclas de busca a 6x CPU.
 describe('formatter reuse', () => {
   it('builds one Intl.NumberFormat per locale and options, however many numbers it formats', () => {
     const Original = Intl.NumberFormat
@@ -86,7 +86,7 @@ describe('formatter reuse', () => {
         formatMass(i + 0.5, 'de-AT')
         formatCurrency(i + 0.5, 'pt')
       }
-      // Five distinct combinations: value, whole count, one-decimal count, small mass, currency.
+      // Cinco combinações distintas: valor, contagem inteira, contagem com uma casa, massa pequena, moeda.
       expect(construct.mock.calls.length).toBeLessThanOrEqual(5)
     } finally {
       construct.mockRestore()

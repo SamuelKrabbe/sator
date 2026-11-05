@@ -111,21 +111,21 @@ func TestParseReportQuery_SpanIsCappedAtThreeYearsPerRange(t *testing.T) {
 }
 
 func TestParseReportQuery_RangesMayDifferInLength(t *testing.T) {
-	// Last month against the one before it: 30 days against 31.
+	// O mês passado contra o anterior: 30 dias contra 31.
 	if _, err := Parse(query(
 		"from", "2026-09-01", "to", "2026-09-30",
 		"compare_from", "2026-08-01", "compare_to", "2026-08-31",
 	)); err != nil {
 		t.Fatalf("30 against 31 days must be accepted: %v", err)
 	}
-	// Leap-year February against January.
+	// Fevereiro de ano bissexto contra janeiro.
 	if _, err := Parse(query(
 		"from", "2024-02-01", "to", "2024-02-29",
 		"compare_from", "2024-01-01", "compare_to", "2024-01-31",
 	)); err != nil {
 		t.Fatalf("a leap-year range must be accepted: %v", err)
 	}
-	// Year-to-date against the same days of a leap year.
+	// O ano até hoje contra os mesmos dias de um ano bissexto.
 	if _, err := Parse(query(
 		"from", "2025-01-01", "to", "2025-03-01",
 		"compare_from", "2024-01-01", "compare_to", "2024-03-01",

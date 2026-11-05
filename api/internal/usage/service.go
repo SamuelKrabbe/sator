@@ -23,8 +23,8 @@ func NewService(q sqlc.Querier, geo loginanalytics.GeoLookuper, logger *slog.Log
 	return &Service{q: q, geo: geo, logger: logger}
 }
 
-// One statement, so no transaction: a ping changes no entity, so there is no event to commit
-// with it and nothing to broadcast. The lookups run first so the write is as short as it can be.
+// Ping é uma instrução só, sem transação: o ping não muda entidade, então não há evento para commitar
+// nem broadcast. As consultas vêm antes para a escrita ser a mais curta possível.
 func (s *Service) Ping(ctx context.Context, partnerBrandID, deviceID uuid.UUID, ip, userAgent string) error {
 	if deviceID == uuid.Nil {
 		return fmt.Errorf("%w: device_id is required", myerrors.ErrInvalidUsagePing)
@@ -68,7 +68,7 @@ func optString(s string) *string {
 	return &s
 }
 
-// The two stores a range reads from; either is nil when the range has no day in it.
+// Os dois stores que um intervalo lê; qualquer um é nil quando o intervalo não tem dia nele.
 type plan struct{ roll, raw *reportquery.DateRange }
 
 func (p plan) hasRollup() bool { return p.roll != nil }
@@ -104,7 +104,7 @@ func (s *Service) aggregate(
 	return rows, nil
 }
 
-// The same filters as the usage report, so the scorecard links to a matching negotiation list.
+// Os mesmos filtros do relatório de uso, para o scorecard linkar uma lista de negociações equivalente.
 func (s *Service) deliveriesSent(
 	ctx context.Context, r reportquery.DateRange, q reportquery.Query,
 ) (pdfs, summaries int64, err error) {
@@ -185,7 +185,7 @@ func (s *Service) Summary(ctx context.Context, q reportquery.Query) (SummaryResp
 	if err != nil {
 		return SummaryResponse{}, err
 	}
-	// Rollup rows are monthly, so a range that touches them cannot be drawn by day.
+	// Linhas consolidadas são mensais, então um intervalo que as alcança não pode ser desenhado por dia.
 	granularity := q.Granularity
 	if primary.hasRollup() {
 		granularity = reportquery.GranularityMon
@@ -205,7 +205,7 @@ func (s *Service) Summary(ctx context.Context, q reportquery.Query) (SummaryResp
 	if resp.CompareTotals, resp.CompareRollup, err = s.totals(ctx, q.Compare, q); err != nil {
 		return SummaryResponse{}, err
 	}
-	// A daily line cannot be drawn from monthly rollups; the totals above still compare.
+	// Uma linha diária não se desenha com consolidações mensais; os totais acima ainda comparam.
 	if granularity == reportquery.GranularityDay && resp.CompareRollup {
 		return resp, nil
 	}

@@ -14,7 +14,7 @@ export interface Totals {
   value_brl: number;
   value_usd: number;
   no_area: number;
-  /** Null for anyone but a superuser: it counts client names. */
+  /** Null para quem não é superuser: conta nomes de clientes. */
   clients: number | null;
 }
 
@@ -81,7 +81,7 @@ export interface ListRow {
   volume_kg: number;
   value: number;
   currency: "BRL" | "USD";
-  /** Deliveries of this quote; `delivered_at` is the first one. */
+  /** Envios deste orçamento; `delivered_at` é o primeiro. */
   sends: number;
   last_delivered_at: string;
 }
@@ -132,7 +132,7 @@ export interface NegotiationDetail {
   received_at: string;
   anonymized_at: string | null;
   sends: number;
-  /** Ascending by date. */
+  /** Em ordem crescente de data. */
   deliveries: NegotiationSend[];
   items: DetailItem[];
 }

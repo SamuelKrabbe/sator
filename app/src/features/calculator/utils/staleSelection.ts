@@ -4,8 +4,10 @@ import type { FormState } from "../types";
 
 export type StaleSelection = "cultivar" | "standard" | null;
 
-// Silent while a list may not have arrived yet: a false positive wipes a form still
-// being filled in, which is worse than a stale name for one more sync.
+/**
+ * Silencioso enquanto uma lista pode não ter chegado: um falso positivo apaga um form ainda
+ * em preenchimento, o que é pior que um nome obsoleto por mais uma sincronização.
+ */
 export function findStaleSelection(
   form: Pick<FormState, "cultivarName" | "cultivarStandard">,
   cultivars: CultivarResponse[],

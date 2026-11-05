@@ -22,8 +22,8 @@ func (r *recordedSignals) RevokeSessions(_ string, id string, _ string) {
 func (r *recordedSignals) RefreshSessions(_ string, id string) { r.refreshed = append(r.refreshed, id) }
 func (r *recordedSignals) RefreshAllSessions(string)           {}
 
-// Review Focus 3: Sempre's 1010 moving to the real Nova Safra keeps every device
-// signed in and tells the open apps to refetch.
+// Review Focus 3: o 1010 da Sempre indo para a Nova Safra real mantém todo aparelho
+// logado e manda os apps abertos rebuscarem.
 func TestUpdatePartnerBrand_MovingBrandKeepsSessionsAndRefreshes(t *testing.T) {
 	f := setupRevocation(t)
 	rec := &recordedSignals{}
@@ -56,7 +56,7 @@ func countEntity(entities []string, want string) int {
 	return n
 }
 
-// The app reloads standards only on a brand_standards event, not on session_refresh.
+// O app recarrega padrões só num evento brand_standards, não em session_refresh.
 func TestUpdatePartnerBrand_MovingBrandBroadcastsStandards(t *testing.T) {
 	f := setupRevocation(t)
 	rec := &recordedSignals{}

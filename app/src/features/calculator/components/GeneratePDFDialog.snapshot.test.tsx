@@ -5,8 +5,8 @@ import { LanguageProvider } from '@/i18n'
 import { render, screen, userEvent, waitFor } from '@/test/utils'
 import { GeneratePdfDialog } from './GeneratePDFDialog'
 
-// Mirrors the shims in GeneratePDFDialog.test.tsx; zag's dialog touches DOM APIs
-// jsdom does not ship.
+// Espelha os shims de GeneratePDFDialog.test.tsx; o diálogo do zag usa APIs do DOM
+// que o jsdom não traz.
 if (typeof Element.prototype.scrollTo !== 'function') {
     Element.prototype.scrollTo = vi.fn()
 }
@@ -25,8 +25,8 @@ const { cultivarsState, getBrsBrandMock, buildPdfDocumentMock, getCachedDetailsM
     getCachedDetailsMock: vi.fn(),
 }))
 
-// The barrel, not the api module: this file is about what the component reads from
-// the live list, so the provider is out of the picture.
+// O barrel, não o módulo de api: este arquivo trata do que o componente lê da lista
+// viva, então o provider fica fora.
 vi.mock('@/features/cultivars', () => ({
     useCultivars: () => ({ cultivars: cultivarsState.cultivars }),
 }))
@@ -99,17 +99,17 @@ function renderDialog() {
 beforeEach(() => {
     vi.clearAllMocks()
     cultivarsState.cultivars = [cultivarNamed('BRS Piatã', true)]
-    // Never resolves, so the BRS box stays in its loading state for the whole test
-    // and its presence alone tells us which branch the component is on.
+    // Nunca resolve, então a caixa BRS fica carregando o teste inteiro e só a presença
+    // dela já diz em que ramo o componente está.
     getBrsBrandMock.mockReturnValue(new Promise(() => {}))
     getCachedDetailsMock.mockResolvedValue(null)
-    // Null is the builder's own "could not build"; the dialog stops there, which is all this file needs.
+    // null é o "não consegui montar" do próprio builder; o diálogo para aí, e é só disso que este arquivo precisa.
     buildPdfDocumentMock.mockResolvedValue(null)
 })
 
 describe('GeneratePdfDialog live-data snapshot', () => {
-    // An SSE sync landing while the user fills in the client fields used to flip
-    // is_brs under an open dialog, which changes the watermark the report carries.
+    // Um sync SSE chegando enquanto o usuário preenchia os dados do cliente virava
+    // is_brs com o diálogo aberto, o que troca a marca d'água do relatório.
     it('keeps the BRS branch it opened with when the cultivar list changes underneath', async () => {
         const { rerender } = renderDialog()
         const user = userEvent.setup()
@@ -127,8 +127,8 @@ describe('GeneratePdfDialog live-data snapshot', () => {
         expect(screen.getByText('Cultivar restrita')).toBeInTheDocument()
     })
 
-    // The freeze must not outlive the dialog, or the pre-flight resolution that the
-    // warning and the disabled Generate button depend on would go stale.
+    // O congelamento não pode sobreviver ao diálogo, ou a resolução prévia de que dependem
+    // o aviso e o botão Gerar desabilitado ficaria velha.
     it('follows the live list again once the dialog is closed', async () => {
         const { rerender } = renderDialog()
         const user = userEvent.setup()
@@ -138,8 +138,8 @@ describe('GeneratePdfDialog live-data snapshot', () => {
         await user.click(screen.getByRole('button', { name: 'Cancelar' }))
         await waitFor(() => expect(screen.queryByText('Cultivar restrita')).not.toBeInTheDocument())
 
-        // The rerender is what the real context change would cause; a bare mutation
-        // is invisible to React, so the reopen would still read the old list.
+        // O rerender é o que a mudança real de contexto causaria; uma mutação pura é
+        // invisível ao React, e a reabertura ainda leria a lista antiga.
         cultivarsState.cultivars = [cultivarNamed('BRS Piatã', false)]
         rerender(
             <LanguageProvider>

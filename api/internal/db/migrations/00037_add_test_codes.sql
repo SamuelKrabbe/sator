@@ -1,11 +1,11 @@
 -- +goose Up
 -- +goose StatementBegin
--- Staff test with real codes; reports leave a test code out at read time, so marking one hides
--- its past too, and unmarking brings it back.
+-- O staff testa com códigos reais; relatórios excluem código de teste na leitura, então
+-- marcar esconde o passado também, e desmarcar o traz de volta.
 ALTER TABLE partner_brands ADD COLUMN is_test BOOLEAN NOT NULL DEFAULT false;
 
--- Every report store keeps a deleted code's rows unlinked, where the flag no longer reaches
--- them. A test code's rows go with it instead. BEFORE, so the rows are still linked.
+-- Todo store de relatório guarda as linhas de um código apagado desvinculadas, fora do alcance da
+-- flag. As de código de teste vão junto. BEFORE, para as linhas ainda estarem vinculadas.
 CREATE OR REPLACE FUNCTION purge_test_code_history()
 RETURNS trigger AS $$
 BEGIN

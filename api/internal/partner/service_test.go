@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Nil embed: any unstubbed method panics loudly. Only the read paths are stubbed.
+// Embed nil: qualquer método sem stub entra em panic. Só os caminhos de leitura têm stub.
 type fakePartnerQuerier struct {
 	sqlc.Querier
 	byID map[uuid.UUID]sqlc.GetPartnerByIDRow

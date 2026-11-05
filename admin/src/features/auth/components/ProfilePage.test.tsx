@@ -26,12 +26,12 @@ const {
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     login: loginMock,
-    // getMe runs on mount and on every route change, so this must stay resolvable.
+    // getMe roda na montagem e a cada troca de rota, então precisa continuar resolvível.
     getMe: getMeMock,
 }))
 
-// All three providers bootstrap as soon as isAuthenticated flips, whatever route
-// is rendered, so every authenticated render needs all three mocked.
+// Os três providers fazem bootstrap assim que isAuthenticated vira, em qualquer rota, então todo
+// render autenticado precisa dos três mockados.
 vi.mock('@/features/partners/api', () => ({
     getPartners: getPartnersMock,
     getAllPartnerBrands: vi.fn().mockResolvedValue([]),
@@ -55,8 +55,8 @@ vi.mock('@/features/users/api', () => ({
     updateUser: updateUserMock,
 }))
 
-// UserResponse is a superset of AuthUserResponse, so one fixture serves as both
-// the identity and a table row.
+// UserResponse é superconjunto de AuthUserResponse, então uma fixture serve de identidade e de
+// linha da tabela.
 function owner(): UserResponse {
     return {
         id: 'user-1',
@@ -90,8 +90,8 @@ beforeEach(() => {
     getUsersMock.mockResolvedValue([])
 })
 
-// Reaches /profile through the account panel. Below lg only Header's trigger
-// mounts a surface; Sidebar's is unmounted, not merely hidden.
+// Chega a /profile pelo painel de conta. Abaixo de lg só o trigger do Header monta superfície;
+// o da Sidebar está desmontado, não só oculto.
 async function loginAndGoToProfile(identity: UserResponse) {
     loginMock.mockResolvedValue(identity)
     getMeMock.mockResolvedValueOnce(null)

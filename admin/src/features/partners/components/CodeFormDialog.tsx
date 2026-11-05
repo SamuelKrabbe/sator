@@ -38,7 +38,7 @@ export function CodeFormDialog({ open, code, partners, brands, defaultPartnerId,
     const [value, setValue] = useState("");
     const [codeError, setCodeError] = useState<string | null>(null);
     const [isSuggesting, setIsSuggesting] = useState(false);
-    // Defaults to revoking: a code rotated because it leaked must not keep its sessions.
+    // Revogar é o padrão: um código trocado por ter vazado não pode manter suas sessões.
     const [revoke, setRevoke] = useState(true);
     const [isTest, setIsTest] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -85,7 +85,7 @@ export function CodeFormDialog({ open, code, partners, brands, defaultPartnerId,
         setCodeError(null);
     };
 
-    // Only an actual rotation raises the question; retyping the same code is not one.
+    // Só uma troca real levanta a pergunta; redigitar o mesmo código não é uma.
     const codeIsChanging = isEdit && value.length === 4 && value !== code.code;
     const handleSubmit = async () => {
         if (!validate()) return false;
@@ -100,7 +100,7 @@ export function CodeFormDialog({ open, code, partners, brands, defaultPartnerId,
             });
             onClose();
         } catch {
-            // The grid has already shown the toast; the dialog stays open to correct.
+            // O grid já mostrou o toast; o diálogo fica aberto para corrigir.
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }
@@ -151,7 +151,7 @@ export function CodeFormDialog({ open, code, partners, brands, defaultPartnerId,
                             inputMode="numeric" maxLength={4} fontFamily="mono" autoComplete="off" />
                     </FormField>
                 </Box>
-                {/* Aligned with the input, past the label above it. */}
+                {/* Alinhado com o input, depois do rótulo acima dele. */}
                 <IconButton aria-label={t('codeFormDialog.codeGenerateAria')} variant="ghost" size="sm"
                     {...touchTarget("sm")} borderRadius="full" mt={6}
                     onClick={suggest} loading={isSuggesting} color="primary" _hover={{ bg: "primaryContainer" }}>

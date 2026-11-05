@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	// A cold profile renders an empty page until the site's own IndexedDB sync
-	// finishes, and only a reload shows the cultivar after it.
+	// Perfil frio mostra página vazia até o site terminar a sincronia do IndexedDB,
+	// e só um reload mostra a cultivar depois dela.
 	reloadEvery = 8 * time.Second
 	pollEvery   = 250 * time.Millisecond
 	tabSettle   = 3 * time.Second
@@ -28,17 +28,17 @@ type rawPair struct {
 	Value string `json:"value"`
 }
 
-// One window item per tab, in tab order; each renders on its first click and stays.
+// Um window item por aba, na ordem das abas; cada um renderiza no primeiro clique e fica.
 const pairsScript = `(i => Array.from(document.querySelectorAll('.v-window-item')[i]?.querySelectorAll('[id^="varitem_"]') ?? []).map(c => ({
 	label: (c.querySelector('.text-subtitle-1')?.textContent ?? '').trim(),
 	value: (c.querySelector('.subheading')?.textContent ?? '').trim(),
 })).filter(p => p.label !== ''))`
 
-// A script click, not a pointer one: the site's survey dialog covers the tabs.
+// Clique por script, não por ponteiro: o diálogo de pesquisa do site cobre as abas.
 const clickTabScript = `(i => { const t = document.querySelectorAll('.v-tab')[i]; if (t) t.click(); return t ? t.innerText.trim() : ''; })`
 
 func (chromeReader) Read(ctx context.Context, pageURL string) ([]Pair, error) {
-	// One proxy per read, so whatever the page left open dies with its browser.
+	// Um proxy por leitura, para que o que a página deixou aberto morra com o navegador.
 	proxy := newEgressProxy()
 	proxyAddr, err := proxy.start(ctx)
 	if err != nil {
@@ -48,8 +48,8 @@ func (chromeReader) Read(ctx context.Context, pageURL string) ([]Pair, error) {
 	opts := append(chromedp.DefaultExecAllocatorOptions[:],
 		chromedp.Flag("lang", "pt-BR"),
 		chromedp.Flag("blink-settings", "imagesEnabled=false"),
-		// The sandbox needs user namespaces Railway's containers lack; the only
-		// page this browser opens is the allowlisted one.
+		// O sandbox exige user namespaces que os contêineres do Railway não têm; este
+		// navegador só abre a página da allowlist.
 		chromedp.NoSandbox,
 	)
 	for name, value := range egressFlags(proxyAddr) {
@@ -96,8 +96,8 @@ func navigateError(err error) error {
 	return fmt.Errorf("navigate: %w", err)
 }
 
-// guardRequests pauses the page's requests, redirects included, and fails the ones
-// blockedRequest refuses. It never sees WebSocket handshakes; egressProxy does.
+// guardRequests pausa as requisições da página, redirects inclusive, e derruba as que
+// blockedRequest recusa. Handshakes de WebSocket ele nunca vê; o egressProxy vê.
 func guardRequests(ctx context.Context) error {
 	paused := chromedp.Events(ctx, fetch.RequestPaused)
 	enable := func(ctx context.Context, t *chromedp.Target) (chromedp.Void, error) {
@@ -154,8 +154,8 @@ func waitForTabs(ctx context.Context) (int, error) {
 	}
 }
 
-// waitForPairs gives a freshly opened tab time to render; a tab with no
-// variables for this cultivar legitimately comes back empty.
+// waitForPairs dá tempo para a aba recém-aberta renderizar; aba sem variáveis para
+// esta cultivar volta vazia de verdade.
 func waitForPairs(ctx context.Context, tab int) ([]rawPair, error) {
 	deadline := time.Now().Add(tabSettle)
 	for {

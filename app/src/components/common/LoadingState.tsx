@@ -5,7 +5,7 @@ import { density } from "@/theme/density";
 export interface LoadingStateProps {
     rows?: number;
     rowHeight?: string;
-    /** Column widths, so the skeleton has the geometry of the real result. */
+    /** Larguras de coluna, para o skeleton ter a geometria do resultado real. */
     columns?: string[];
     label?: string;
 }
@@ -27,7 +27,7 @@ export function LoadingState({
                             width={width}
                             height="60%"
                             borderRadius="control"
-                            // The brief's floor: anything faster reads as agitation.
+                            // O piso do brief: mais rápido que isso parece agitação.
                             css={{ animationDuration: "1.5s" }}
                         />
                     ))}

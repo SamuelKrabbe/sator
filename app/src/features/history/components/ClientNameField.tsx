@@ -39,8 +39,10 @@ function useClientSuggestions(brandId: string | undefined): ClientSuggestion[] {
     return brandId ? clients : []
 }
 
-// A free-text field first: unlike the cultivar list it accepts any name, and the
-// suggestions only save typing the ones this device has already seen.
+/**
+ * Texto livre antes de tudo: ao contrário da lista de cultivares, aceita qualquer nome, e as
+ * sugestões só poupam digitar os que este aparelho já viu.
+ */
 export function ClientNameField({ value, onChange, onPick, disabled = false }: ClientNameFieldProps) {
     const { t } = useLanguage()
     const { brand } = useAuth()
@@ -57,8 +59,8 @@ export function ClientNameField({ value, onChange, onPick, disabled = false }: C
 
     const combobox = useCombobox({
         collection,
-        // Controlled and always empty: a pick fills the field but never marks an item chosen,
-        // so the same suggestion can be picked again after the text is edited.
+        // Controlado e sempre vazio: escolher preenche o campo mas nunca marca o item, então a
+        // mesma sugestão pode ser escolhida de novo depois de editar o texto.
         value: [],
         inputValue: value,
         onInputValueChange: (e) => onChange(e.inputValue),
@@ -116,7 +118,7 @@ export function ClientNameField({ value, onChange, onPick, disabled = false }: C
                                                     size="sm"
                                                     variant="ghost"
                                                     color="muted"
-                                                    // The item selects on press and on click; neither may see this one.
+                                                    // O item seleciona no press e no click; nenhum dos dois pode ver este.
                                                     onPointerDown={(e) => { e.preventDefault(); e.stopPropagation() }}
                                                     onClick={(e) => {
                                                         e.stopPropagation()

@@ -126,8 +126,8 @@ beforeEach(() => {
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
 
-    // Stub matchMedia wide so the filter renders inline; the compact layout is
-    // HeaderActionOverlay's own test.
+    // matchMedia largo para o filtro renderizar em linha; o layout compacto é teste do próprio
+    // HeaderActionOverlay.
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
         matches: true,
         media: query,
@@ -140,8 +140,7 @@ beforeEach(() => {
     }))
 })
 
-// Navigates by href; the lookup retries because MobileNav is not mounted the
-// instant loginAs resolves.
+// Navega por href; a busca repete porque o MobileNav não está montado no instante em que loginAs resolve.
 async function loginAndGoToStandards() {
     loginMock.mockResolvedValue(authUser())
     getMeMock.mockResolvedValueOnce(null)
@@ -157,8 +156,8 @@ async function loginAndGoToStandards() {
     })
     fireEvent.click(standardsLink)
 
-    // The page title lives in the app bar as text, so scope to the banner — the same
-    // word is also a nav link label.
+    // O título da página fica na app bar como texto, então restringe ao banner: a mesma palavra
+    // também é rótulo de link da navegação.
     await waitFor(() =>
         expect(within(screen.getByRole('banner')).getByText('Padrões')).toBeInTheDocument(),
     )
@@ -191,7 +190,7 @@ describe('StandardsPage flow', () => {
             { id: 'std-1', brand_id: 'brand-1', name: 'Revestida', brand_name: 'Nova Safra' },
             { id: 'std-2', brand_id: 'brand-2', name: 'Grafitada', brand_name: 'Ponto Alto' },
         ])
-        // The cross-brand list carries no sharing, so the row resolves its own record first.
+        // A lista entre marcas não traz compartilhamento, então a linha resolve o próprio registro antes.
         getStandardsMock.mockResolvedValue([
             { id: 'std-1', brand_id: 'brand-1', name: 'Revestida', shared_with: [], created_at: '', updated_at: '' },
         ])
@@ -207,7 +206,7 @@ describe('StandardsPage flow', () => {
         expect(within(dialog).getByText('Revestida')).toBeInTheDocument()
         await waitFor(() => expect(getPmsValuesMock).toHaveBeenCalledWith('std-1'))
         expect(getStandardsMock).toHaveBeenCalledWith('brand-1')
-        // Still the cross-brand list: the row did not apply the brand filter.
+        // Ainda a lista entre marcas: a linha não aplicou o filtro de marca.
         expect(screen.getByText('Grafitada')).toBeInTheDocument()
         expect(screen.queryByText('Adicionar padrão')).not.toBeInTheDocument()
     })
@@ -285,7 +284,7 @@ describe('StandardsPage flow', () => {
         const brandSelect = container.querySelector('select') as HTMLSelectElement
         fireEvent.change(brandSelect, { target: { value: 'brand-1' } })
 
-        // Both the toolbar button and the empty state offer it.
+        // O botão da barra e o estado vazio oferecem os dois.
         expect(await screen.findAllByText('Adicionar padrão')).not.toHaveLength(0)
         expect(screen.queryByText('Nenhum padrão cadastrado ainda.')).not.toBeInTheDocument()
         await waitFor(() => expect(getStandardsMock).toHaveBeenCalledWith('brand-1'))
@@ -295,8 +294,8 @@ describe('StandardsPage flow', () => {
         acceptLegalTerms()
         serverPartners = [partner()]
         serverBrands = [brand()]
-        // Left unresolved so the component stays in its loading state for
-        // the assertion, same technique the flake-prone spinner check needs.
+        // Fica sem resolver para o componente seguir carregando durante a asserção, a mesma técnica de
+        // que a checagem instável do spinner precisa.
         getAllStandardsMock.mockImplementation(() => new Promise(() => {}))
 
         await loginAndGoToStandards()
@@ -317,8 +316,8 @@ describe('StandardsPage flow', () => {
 
         await screen.findByText('Nenhum padrão cadastrado ainda.')
 
-        // The brands arrive from a different request than the one the empty state waits
-        // on, so reading the options once raced it under load.
+        // As marcas chegam por outra requisição que não a que o estado vazio espera, então ler as opções
+        // uma vez corria contra ela sob carga.
         await waitFor(() => {
             const brandSelect = container.querySelector('select') as HTMLSelectElement
             const optionLabels = Array.from(brandSelect.options).map((option) => option.textContent)

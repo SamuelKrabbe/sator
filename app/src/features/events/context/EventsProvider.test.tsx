@@ -6,8 +6,8 @@ import { useEvents } from './EventsContext'
 import { refreshSession } from '@/features/auth/api/auth'
 import { getLastEventID } from '@/features/events/storage'
 
-// jsdom has no EventSource; this stub records the instance so a test can fire a
-// named frame at it the way the server would.
+// O jsdom não tem EventSource; este stub guarda a instância para um teste disparar
+// nela um frame nomeado como o servidor faria.
 class FakeEventSource {
     static last: FakeEventSource | null = null
     static opened = 0
@@ -39,7 +39,7 @@ vi.mock('@/features/auth/api/auth', () => ({
     refreshSession: vi.fn().mockResolvedValue(true),
 }))
 
-// What AuthProvider does: the stream follows whichever brand is signed in.
+// O que o AuthProvider faz: o stream segue a marca que estiver logada.
 function Session({ id, children }: { id: string | null; children?: ReactNode }) {
     const { bindSession } = useEvents()
     useEffect(() => bindSession(id), [bindSession, id])
@@ -69,7 +69,7 @@ describe('EventsProvider session_refresh', () => {
         await waitFor(() => expect(getByTestId('refresh').textContent).not.toBe('0'))
         const first = getByTestId('refresh').textContent
 
-        // A counter, not a boolean: the second flip must still be observable.
+        // Contador, não booleano: a segunda mudança ainda precisa ser observável.
         FakeEventSource.last!.emit('session_refresh')
         await waitFor(() => expect(getByTestId('refresh').textContent).not.toBe(first))
     })
@@ -88,7 +88,7 @@ describe('EventsProvider session_revoked', () => {
         FakeEventSource.last!.emit('session_revoked', '{"reason":"partner_inactive"}')
         await waitFor(() => expect(getByTestId('revoke').textContent).toBe('partner_inactive'))
 
-        // What an API older than the reason sends.
+        // O que uma API anterior ao motivo envia.
         FakeEventSource.last!.emit('session_revoked', '{}')
         await waitFor(() => expect(getByTestId('revoke').textContent).toBe('sessions_revoked'))
     })
@@ -106,8 +106,8 @@ describe('EventsProvider reconnect', () => {
         act(() => dropped.onerror!())
         await vi.advanceTimersByTimeAsync(3000)
 
-        // An expired access cookie is the common reason the stream 401s, and
-        // EventSource cannot renew one by itself.
+        // Um cookie de acesso expirado é o motivo comum de o stream levar 401, e o
+        // EventSource não consegue renová-lo sozinho.
         expect(refreshSession).toHaveBeenCalledTimes(1)
         expect(FakeEventSource.last).not.toBe(dropped)
     })
@@ -143,8 +143,8 @@ describe('EventsProvider reconnect', () => {
         expect(FakeEventSource.opened).toBe(3)
     })
 
-    // useOffline restarts its confirm timer whenever the error clears, so a clear at
-    // the start of a retry that then fails hides the offline icon for another 5s.
+    // useOffline reinicia o timer de confirmação sempre que o erro some, então limpar no início
+    // de uma tentativa que depois falha esconde o ícone offline por mais 5s.
     it('keeps the error across a reconnect attempt until a stream opens', async () => {
         const seen: (Error | null)[] = []
         function ErrorProbe() {
@@ -176,8 +176,8 @@ describe('EventsProvider session binding', () => {
         expect(FakeEventSource.opened).toBe(0)
     })
 
-    // A stream authenticated as the previous brand would carry its revoke into the
-    // next session and miss the new brand's own frames.
+    // Um stream autenticado como a marca anterior levaria a revogação dela para a
+    // próxima sessão e perderia os frames da nova marca.
     it('reopens the stream for the next brand and closes it on sign-out', async () => {
         const { rerender } = render(<EventsProvider><Session id="brand-a" /></EventsProvider>)
         await waitFor(() => expect(FakeEventSource.opened).toBe(1))

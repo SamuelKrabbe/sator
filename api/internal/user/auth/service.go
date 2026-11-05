@@ -19,8 +19,8 @@ import (
 
 const SubjectType = genericauth.StaffSubjectType
 
-// Distinct from the brand cookie names: both apps talk to one API host in dev,
-// so shared names would overwrite each other.
+// Diferentes dos nomes de cookie da marca: em dev os dois apps falam com um só host
+// da API, e nomes iguais se sobrescreveriam.
 const (
 	AuthCookieName    = "user_auth_token"
 	RefreshCookieName = "user_refresh_token"
@@ -40,8 +40,8 @@ func NewUserAuthService(a *genericauth.AuthService, q sqlc.Querier, cfg *config.
 		a:       a,
 		q:       q,
 		cfg:     cfg,
-		rl:      genericauth.NewRateLimiter(5, 15*time.Minute), // 5 attempts per 15 minutes, per IP
-		rlReset: genericauth.NewRateLimiter(5, 15*time.Minute), // separate budget: distinct abuse surface from login
+		rl:      genericauth.NewRateLimiter(5, 15*time.Minute), // 5 tentativas a cada 15 minutos, por IP
+		rlReset: genericauth.NewRateLimiter(5, 15*time.Minute), // cota separada: superfície de abuso distinta do login
 		emailer: emailer,
 	}
 }
@@ -55,8 +55,8 @@ func (s *UserAuthService) resolveAppURL(appURL string) (string, error) {
 	return "", myerrors.ErrInviteOriginNotAllowed
 }
 
-// No HTTP route: InitializeSystem calls this once at boot for the superuser.
-// Public self-registration is out of scope.
+// Register não tem rota HTTP: InitializeSystem o chama uma vez no boot para o superuser.
+// Cadastro público está fora do escopo.
 func (s *UserAuthService) Register(ctx context.Context, email, password string) (AuthUserModel, error) {
 	if email == "" {
 		return AuthUserModel{}, myerrors.ErrEmailRequired
@@ -189,16 +189,16 @@ func (s *UserAuthService) RequestPasswordReset(
 
 	dbUser, err := s.q.GetUserByEmail(ctx, email)
 	if err != nil {
-		// Unknown email returns nil, not an error: the handler answers 202 either way,
-		// so a second error path would leak whether the address has an account.
+		// Email desconhecido devolve nil, não erro: o handler responde 202 de qualquer forma,
+		// então um segundo caminho de erro revelaria se o endereço tem conta.
 		if !errors.Is(err, pgx.ErrNoRows) {
 			fmt.Printf("warn: failed to look up user by email %s: %v\n", email, err)
 		}
 		return nil
 	}
 
-	// Backgrounded so timing cannot tell a known email from an unknown; ctx dies with the
-	// 202. The stored address: the lookup ignores case, a mailbox may not.
+	// Em background para o tempo de resposta não distinguir email conhecido de desconhecido; o ctx
+	// morre com o 202. Usa o endereço gravado: a busca ignora caixa, uma caixa postal pode não ignorar.
 	go s.sendPasswordResetAsync(dbUser.ID, dbUser.Email, resolvedAppURL, lang)
 
 	return nil
@@ -248,8 +248,8 @@ func (s *UserAuthService) ResetPassword(ctx context.Context, token, password str
 		return myerrors.ErrPasswordHash
 	}
 
-	// Revoke first: the reset spends the token, so a failure after it could not be
-	// retried, and a new password beside live old sessions keeps an intruder in.
+	// Revoga primeiro: o reset gasta o token, então uma falha depois não teria retry, e senha
+	// nova com sessões antigas vivas mantém um invasor dentro.
 	if err := s.a.RevokeAllRefreshTokensBySubject(ctx, dbUser.ID.String(), SubjectType); err != nil {
 		return fmt.Errorf("revoking sessions before password reset: %w", err)
 	}

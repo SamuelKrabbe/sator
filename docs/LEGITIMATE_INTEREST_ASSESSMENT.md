@@ -1,59 +1,63 @@
-# Legitimate interest assessment: negotiation records
+# Avaliação de legítimo interesse: registros de negociação
 
-Controller's record under LGPD art. 10 §3. Controller: ALEXANDRE AULER KRABBE LTDA
-(CNPJ 35.340.897/0001-87). Date of this assessment and next review: 2026-10-19. Review
-it again when what a negotiation stores changes, or at the latest in a year.
+Registro do controlador conforme a LGPD, art. 10, §3º. Controlador: ALEXANDRE AULER KRABBE
+LTDA (CNPJ 35.340.897/0001-87). Data desta avaliação e da próxima revisão: 2026-10-19.
+Revisar novamente quando mudar o que uma negociação armazena ou, no máximo, em um ano.
 
-## Purpose
+## Finalidade
 
-When a seller shares or downloads a PDF report, Sator records that a report was sent:
-which cultivar, how much volume, in which city and state, by which code, partner and
-brand, and the client and farm names the seller typed. The legitimate interest (art. 7,
-IX) is commercial follow-up: partners and brands, and Sator's owner, see how the tool is
-used in the field, which cultivars are offered where, and which sellers are active. A
-record shows that a report left the app, not that a sale happened.
+Quando um vendedor compartilha ou baixa um relatório em PDF, o Sator registra que um
+relatório foi enviado: qual cultivar, qual volume, em qual cidade e estado, por qual
+código, parceiro e marca, e os nomes do cliente e da fazenda que o vendedor digitou. O
+legítimo interesse (art. 7º, IX) é o acompanhamento comercial: parceiros e marcas, e o
+proprietário do Sator, veem como a ferramenta é usada em campo, quais cultivares são ofertadas
+onde e quais vendedores estão ativos. Um registro mostra que um relatório saiu do app, não
+que uma venda aconteceu.
 
-## Necessity
+## Necessidade
 
-Collected: client name and farm name (both optional, as typed), the calculation's
-inputs and results, volume and value, share or download, the seller's code with the
-partner and brand names at that date, approximate city, state and country, and the
-delivery and receipt timestamps. The client name is what lets the owner see repeat
-negotiations with the same client; it is the only data that identifies a person.
+Coletado: nome do cliente e nome da fazenda (ambos opcionais, como digitados), as entradas
+e os resultados do cálculo, volume e valor, compartilhamento ou download, o código do
+vendedor com os nomes do parceiro e da marca naquela data, cidade, estado e país
+aproximados, e os horários de entrega e de recebimento. O nome do cliente é o que permite
+ao proprietário ver negociações repetidas com o mesmo cliente; é o único dado que identifica uma
+pessoa.
 
-Not collected: any IP address (the location is derived from the IP when the record
-arrives and only the city, state and country are kept), a client's phone, e-mail,
-document number or address, or the report file itself. Totals and breakdowns work without
-names, so names are visible to superusers only. Without the record the owner has no view of
-field use at all, and no less intrusive data answers "who is this being sent to"; where
-the client's identity is not needed, it is not shown.
+Não coletado: nenhum endereço IP (a localização é derivada do IP quando o registro chega e
+só cidade, estado e país são mantidos), telefone, e-mail, número de documento ou endereço
+do cliente, nem o próprio arquivo do relatório. Totais e detalhamentos funcionam sem
+nomes, então os nomes são visíveis apenas a superusuários. Sem o registro o proprietário não
+tem visão nenhuma do uso em campo, e nenhum dado menos intrusivo responde "para quem isto
+está sendo enviado"; onde a identidade do cliente não é necessária, ela não é exibida.
 
-## Balancing
+## Ponderação
 
-A client who receives a report from a seller expects the seller to keep their name
-for the deal. Sator keeping a copy, visible to the owner, is less expected, so the PDF
-tells the client: when a client or farm name is present, its footer carries "Nome e
-fazenda registrados no Sator" with the privacy contact, and the policy (sections 3.2, 5,
-7, 9) describes the record. The data is low in sensitivity: a business contact's name and
-a farm, tied to a seed quote. It is not a special category under art. 5, II. There is no
-profiling of the client, no automated decision, no advertising, no sale and no transfer to
-third parties for their own purposes. The effect on the client is limited to the owner
-being able to read that a report was sent to them. The seller's side is covered by the
-same record: the code and location are the seller's, shown to staff who already manage
-those codes. The balance favours the processing, given the safeguards below.
+Um cliente que recebe um relatório de um vendedor espera que o vendedor guarde seu nome
+para o negócio. O Sator guardar uma cópia, visível ao proprietário, é menos esperado, então o
+PDF informa o cliente: quando há nome de cliente ou de fazenda, o rodapé traz "Nome e
+fazenda registrados no Sator" com o contato de privacidade, e a política (seções 3.2, 5, 7
+e 9) descreve o registro. O dado é de baixa sensibilidade: o nome de um contato comercial
+e uma fazenda, ligados a uma cotação de sementes. Não é categoria especial nos termos do
+art. 5º, II. Não há perfilamento do cliente, decisão automatizada, publicidade, venda nem
+transferência a terceiros para fins próprios. O efeito sobre o cliente se limita a que o
+proprietário possa ler que um relatório lhe foi enviado. O lado do vendedor é coberto pelo
+mesmo registro: o código e a localização são do vendedor, exibidos à equipe que já
+administra esses códigos. A ponderação favorece o tratamento, dadas as salvaguardas
+abaixo.
 
-## Safeguards
+## Salvaguardas
 
-- Client and farm names are readable only by superusers, a status the API re-reads from
-  the database on every request, so removing it takes effect at once.
-- Any client can ask, through the policy's contact channel, for their name and farm
-  to be anonymised in every negotiation; the console can anonymise one record or all of a
-  client's. The rest of the record, which identifies no one, is kept.
-- Retention is 5 years from receipt, then the row is deleted by a database trigger.
-  Records waiting on a seller's device are dropped after 30 days.
-- No IP is stored; location is city-level only.
-- The CSV export is superuser-only and guards against spreadsheet formula injection.
-- Processing follows the policy's section 6: hosting and storage providers are listed
-  there, including the international transfer basis (art. 33, II).
-- Data subjects may ask for this assessment through the channel in section 16 of the
-  policy.
+- Nomes de cliente e de fazenda só podem ser lidos por superusuários, condição que a API
+  relê do banco a cada requisição, de modo que retirá-la tem efeito imediato.
+- Qualquer cliente pode pedir, pelo canal de contato da política, que seu nome e sua
+  fazenda sejam anonimizados em todas as negociações; o console pode anonimizar um
+  registro ou todos os de um cliente. O restante do registro, que não identifica ninguém,
+  é mantido.
+- A retenção é de 5 anos a partir do recebimento; depois a linha é apagada por um trigger
+  do banco. Registros aguardando no aparelho de um vendedor são descartados após 30 dias.
+- Nenhum IP é armazenado; a localização é só no nível de cidade.
+- A exportação CSV é exclusiva de superusuários e protege contra injeção de fórmula em
+  planilha.
+- O tratamento segue a seção 6 da política: os provedores de hospedagem e armazenamento
+  estão listados ali, incluindo a base para a transferência internacional (art. 33, II).
+- Os titulares dos dados podem pedir esta avaliação pelo canal da seção 16 da política.

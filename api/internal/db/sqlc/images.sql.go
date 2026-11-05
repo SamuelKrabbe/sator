@@ -176,9 +176,8 @@ type IsImageVisibleToBrandParams struct {
 	ImageID uuid.UUID `json:"image_id"`
 }
 
-// A brand session (brand_id is its partner_brands id) may resolve its seller's logo
-// and its brand's, plus the default BRS brand's logo and its owner's, plus every
-// footer entry's logo: the footer shows the same footer entries to every session.
+// Uma sessão de marca (brand_id é o id em partner_brands) resolve o logo do vendedor, o da marca,
+// o da marca BRS padrão e do dono dela, e o de toda entrada do rodapé, que é igual para todas as sessões.
 func (q *Queries) IsImageVisibleToBrand(ctx context.Context, arg IsImageVisibleToBrandParams) (bool, error) {
 	row := q.db.QueryRow(ctx, isImageVisibleToBrand, arg.BrandID, arg.ImageID)
 	var visible bool

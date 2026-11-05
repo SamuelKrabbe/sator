@@ -13,8 +13,8 @@ export interface PartnerResponse {
   slug: string;
   logo_image_id: string;
   logo_image?: ImageSummary;
-  // Which plate the logo is painted on. Absent on records cached before the
-  // field existed, which is exactly the light default.
+  /** Em qual placa o logo é pintado. Ausente em registros em cache anteriores ao campo, o que é
+      exatamente o padrão claro. */
   logo_plate?: LogoPlate;
   website_url?: string;
   description?: string;

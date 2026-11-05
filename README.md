@@ -1,106 +1,97 @@
 # Sator
 
-Sator calculates **SPV — Sementes Puras Viáveis** (pure viable seeds) for forage
-seed buyers in Brazilian agriculture: a fast, accurate and standardised answer to
-what a seed lot actually delivers per square metre and what a hectare costs.
+O Sator calcula **SPV (Sementes Puras Viáveis)** para compradores de sementes forrageiras:
+uma resposta rápida, precisa e padronizada sobre o que um lote entrega por metro quadrado
+e quanto custa um hectare.
 
-There is a customer application and an administrative one, over a shared backend.
+Há uma aplicação para o cliente e uma administrativa, sobre um backend comum.
 
-> **Status:** first production deploy 2026-08-28. Active development continues on
-> `development`, which merges into `main`.
+**Estado:** em produção desde 2026-08-28. O trabalho entra em `main`; `development` é o
+que o ambiente de dev publica e recebe fast-forward de `main`.
 
-## Layout
+## Estrutura
 
 ```text
-admin/            # staff console (React + Vite)
-api/              # REST API and business rules (Go)
-app/              # customer application (React + Vite)
-docs/             # HANDOFF.md, STATUS.md, legal documents, specs and plans
-reader/           # reads Pasto Certo pages in headless Chromium for api/ (Go)
-run               # brings up Postgres, api/, app/ and admin/ together
-bump-version.sh   # propagates the root version to every component
-VERSION           # current version
+admin/            # console da equipe (React + Vite)
+api/              # API REST e regras de negócio (Go)
+app/              # aplicação do cliente (React + Vite)
+docs/             # HANDOFF.md, STATUS.md, documentos legais
+reader/           # lê páginas do Pasto Certo em Chromium headless para a api/ (Go)
+run               # sobe Postgres, api/, app/ e admin/ juntos
+bump-version.sh   # copia a versão da raiz para cada componente
+VERSION           # versão atual
 ```
 
-Each component is independent. There is no shared package between `app/` and
-`admin/` — the conventions are parallel, not common, and that is deliberate.
+Cada componente é independente. Não há pacote compartilhado entre `app/` e `admin/`: as
+convenções são paralelas, não comuns, de propósito.
 
-## The components
+## Componentes
 
-**`api/`** — Go, Postgres, JWT, SSE. The source of truth for every business rule;
-the two frontends mirror rules for the sake of the interface but never own one.
+- **`api/`**: Go, Postgres, JWT, SSE. Fonte da verdade de toda regra de negócio; os
+  frontends espelham regras pela interface, nunca são donos de uma.
+- **`app/`**: o que o cliente usa. Calculadora de SPV, catálogo de cultivares, comparação
+  de dois cálculos e relatórios PDF. Instalável, offline, celular primeiro.
+- **`admin/`**: o que a equipe usa. Cultivares e detalhes agronômicos, parceiros e
+  marcas, padrões de PMS por marca, usuários, papéis e logos.
+- **`reader/`**: serviço interno que a API chama para ler uma página do Pasto Certo da
+  Embrapa, que só um navegador renderiza. Não tem regra de negócio.
 
-**`app/`** — what customers use: the SPV calculator, the cultivar catalogue, a
-side-by-side comparison of two calculations, and PDF reports. Installable,
-offline-capable, phone-first.
-
-**`admin/`** — what staff use: cultivars and their agronomic details, partners and
-their brands, per-brand PMS standards, users, roles, and brand logo management.
-
-**`reader/`** — a small internal service the API calls to read an Embrapa Pasto
-Certo page, which only a browser can render. No business rules live there.
-
-## Running it
+## Rodando
 
 ```sh
 ./run           # Postgres + api/ + app/ + admin/
-./run down      # stop everything; port 8080 stays squatted otherwise
+./run down      # para tudo; senão a porta 8080 fica ocupada
 ```
 
-Each component also runs alone — `api/run.sh`, and `npm run dev` in `app/` and
-`admin/`. See the README in each folder.
+Cada componente também roda sozinho: `api/run.sh`, e `npm run dev` em `app/` e `admin/`.
+Veja o README de cada pasta.
 
-Versions come from the root `VERSION` file:
+A versão vem do arquivo `VERSION` da raiz:
 
 ```sh
-./bump-version.sh patch    # or minor | major, and the negative forms
+./bump-version.sh patch    # ou minor | major, e as formas negativas
 ```
 
-An API major changes the route prefix (`/api/v{major}`), so it is breaking and
-forces a frontend redeploy.
+A major da API muda o prefixo de rota (`/api/v{major}`): quebra a compatibilidade e força
+redeploy dos frontends.
 
 ## Stack
 
-React 19, TypeScript, Vite and Chakra UI 3 on the frontends; Go, PostgreSQL,
-sqlc, Goose and JWT on the backend. Deployed to Railway (API and database) and
-Vercel (both frontends), with Cloudflare R2 for images, Resend for email and
-MaxMind for geolocation. A small Go service with headless Chromium (`reader/`)
-reads Embrapa's Pasto Certo pages for the admin's cultivar form.
+React 19, TypeScript, Vite e Chakra UI 3 nos frontends; Go, PostgreSQL, sqlc, Goose e JWT
+no backend. Deploy no Railway (API, banco e `reader/`) e na Vercel (os dois frontends),
+com Cloudflare R2 para imagens, Resend para e-mail e MaxMind para geolocalização.
 
-## Documentation
+## Documentação
 
-Engineering documentation is in English; product and legal text is Portuguese.
+Documentação em português do Brasil, conforme `docs/COMMENTS.md`.
 
-* **`docs/HANDOFF.md` — the whole system.** Business rules, the two auth systems,
-  the event model, deployment and the operational runbook, written for someone
-  arriving with no context. Start here.
-* `api/README.md`, `app/README.md`, `admin/README.md` — commands, configuration
-  and the traps specific to each component.
-* `docs/STATUS.md` — branch state, open debt and parked plans.
-* `docs/COMMENTS.md` — the comment rule the whole codebase follows.
-* `docs/relatorio-tecnico-sator.md` — stakeholder-facing technical report, in
-  Portuguese.
-* `docs/superpowers/{specs,plans}/` — historical design specs and implementation
-  plans.
-* `CLAUDE.md` — repository conventions and standing rules.
+- **`docs/HANDOFF.md`: o sistema inteiro.** Regras de negócio, os dois sistemas de auth,
+  eventos, deploy e runbook, para quem chega sem contexto. Comece aqui.
+- `api/README.md`, `app/README.md`, `admin/README.md`, `reader/README.md`: comandos,
+  configuração e armadilhas de cada componente.
+- `docs/STATUS.md`: estado das branches, dívida aberta e planos estacionados.
+- `docs/COMMENTS.md`: a regra de comentários e documentação do código todo.
+- `docs/relatorio-tecnico-sator.md`: relatório técnico para os interessados.
+- `CLAUDE.md`: convenções e regras permanentes do repositório.
 
-## Security
+Specs e planos já entregues não ficam no repositório; o histórico está no git.
 
-To report a vulnerability, email
-**[suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)**.
-Please do not disclose publicly before it has been reviewed. Details in
-`docs/SECURITY.md`.
+## Segurança
 
-## Licence
+Para reportar uma vulnerabilidade, escreva para
+**[suporte.calculadoraspv@gmail.com](mailto:suporte.calculadoraspv@gmail.com)**. Não
+divulgue antes da análise. Detalhes em `docs/SECURITY.md`.
 
-Proprietary — see [`LICENSE`](LICENSE). All rights in the source code,
-documentation, visual identity and database schema are reserved to the copyright
-holder; no licence is granted except by separate written agreement. Reproduction,
-modification and distribution without prior authorisation are prohibited.
+## Licença
 
-Third-party components remain under their own licences, listed with their
-copyright notices in [`docs/THIRD_PARTY_LICENSES.md`](docs/THIRD_PARTY_LICENSES.md).
-That file is generated — run `node scripts/gen-third-party-licenses.mjs` after
-any dependency change.
+Proprietária; veja [`LICENSE`](LICENSE). Todos os direitos sobre código-fonte,
+documentação, identidade visual e schema do banco são reservados ao titular; nenhuma
+licença é concedida sem acordo escrito à parte. Reprodução, modificação e distribuição
+sem autorização prévia são proibidas.
 
-© 2026 Samuel Krabbe. All rights reserved.
+Componentes de terceiros seguem as próprias licenças, listadas com seus avisos de
+copyright em [`docs/THIRD_PARTY_LICENSES.md`](docs/THIRD_PARTY_LICENSES.md). Esse arquivo
+é gerado: rode `node scripts/gen-third-party-licenses.mjs` após qualquer mudança de
+dependência.
+
+© 2026 Samuel Krabbe. Todos os direitos reservados.

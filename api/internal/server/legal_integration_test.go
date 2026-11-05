@@ -28,7 +28,7 @@ func TestLegalAcceptance_StoresTheDocumentHash(t *testing.T) {
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("accepting: %d %s", resp.StatusCode, body.Error)
 	}
-	// The first acceptance is the record: a later hash for the same version does not replace it.
+	// A primeira aceitação é o registro: um hash posterior da mesma versão não a substitui.
 	resp, _ = e.doJSON(t, owner, http.MethodPost, "/legal/acceptance",
 		map[string]any{"document_version": "2026-10-19", "document_hash": strings.Repeat("cd", 32)})
 	if resp.StatusCode != http.StatusNoContent {

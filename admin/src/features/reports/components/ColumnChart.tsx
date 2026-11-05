@@ -17,7 +17,7 @@ const SvgText = chakra("text");
 const Path = chakra("path");
 const Group = chakra("g");
 
-// Any series with a date and a numeric field per metric: negotiations and usage both draw here.
+/** Qualquer série com data e um campo numérico por métrica: negociações e uso desenham aqui. */
 export type ChartBucket<K extends string> = { date: string } & Record<K, number>;
 
 export interface ColumnChartProps<K extends string> {
@@ -26,7 +26,7 @@ export interface ColumnChartProps<K extends string> {
   granularity: Granularity;
   metric: K;
   formatValue: (value: number) => string;
-  /** The metric's name, for the accessible label and the legend. */
+  /** O nome da métrica, para o rótulo acessível e a legenda. */
   metricLabel: string;
 }
 
@@ -44,7 +44,7 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- measuring the DOM after mount
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mede o DOM depois do mount
     setWidth(el.clientWidth || FALLBACK_WIDTH);
     const observer = new ResizeObserver(() => setWidth(el.clientWidth || FALLBACK_WIDTH));
     observer.observe(el);

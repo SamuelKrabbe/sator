@@ -19,7 +19,7 @@ export interface ResultShareInput {
   locale: string
 }
 
-// Plain lines, no link: the text lands in chats and notes where markup shows as noise.
+/** Linhas simples, sem link: o texto cai em chats e notas, onde marcação vira ruído. */
 export function buildResultShareText({ form, result, standardName, areaHa, t, language, locale }: ResultShareInput): string {
   const isThrow = form.plantationMethod === 'throw'
   const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
@@ -98,7 +98,7 @@ export function buildComparisonShareText({ a, b, metrics, labels, t, language, l
 const methodPhrase = (method: FormState['plantationMethod'], t: Translate) =>
   t(method === 'throw' ? 'pdf.methodPhraseThrow' : 'pdf.methodPhraseInline')
 
-// The caption a shared PDF carries, then the same summary "Enviar resumo" sends.
+/** A legenda que acompanha um PDF compartilhado, seguida do mesmo resumo de "Enviar resumo". */
 export function buildResultPdfMessage(input: ResultShareInput & { clientName: string }): string {
   const { form, t, clientName } = input
   const params = { client: clientName.trim(), cultivar: form.cultivarName, method: methodPhrase(form.plantationMethod, t) }
@@ -108,7 +108,7 @@ export function buildResultPdfMessage(input: ResultShareInput & { clientName: st
 
 export function buildComparisonPdfMessage(input: ComparisonShareInput & { b: ComparisonEntry; clientName: string }): string {
   const { a, b, t, clientName } = input
-  // One method phrase cannot describe two entries planted differently.
+  // Uma só frase de método não descreve duas entradas plantadas de jeitos diferentes.
   const sameMethod = a.form.plantationMethod === b.form.plantationMethod
   const params = {
     client: clientName.trim(),

@@ -20,11 +20,11 @@ import { NegotiationSyncProvider } from "@/features/negotiations";
 import { LanguageProvider } from "@/i18n"
 import { settleFirstRun } from "@/features/whatsNew"
 
-// Outside React on purpose: a new build is applied while the boot screen is still
-// up, and nothing about it belongs in the UI.
+// Fora do React de propósito: um build novo é aplicado com a tela de boot ainda no ar,
+// e nada disso pertence à UI.
 registerServiceWorker()
 reloadOnStaleChunk()
-// Before the terms gate: afterwards every seller looks like one who predates the changelog.
+// Antes do gate de termos: depois dele todo vendedor parece anterior ao changelog.
 settleFirstRun()
 
 createRoot(document.getElementById('root')!).render(

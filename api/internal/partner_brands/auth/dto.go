@@ -8,7 +8,7 @@ import (
 
 type LoginRequest struct {
 	Code string `json:"code"`
-	// Browser IANA zone, cross-checked against the IP-geo guess. Optional.
+	// Fuso IANA do navegador, conferido com o palpite do geo por IP. Opcional.
 	ClientTimezone string `json:"client_timezone,omitempty"`
 }
 

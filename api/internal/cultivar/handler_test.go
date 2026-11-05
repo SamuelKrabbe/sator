@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// ServeMux prefers the more specific pattern, so /cultivars/species must beat
-// /cultivars/{id}; registered {id} first so a regression shows up here.
+// ServeMux prefere o padrão mais específico, então /cultivars/species deve vencer
+// /cultivars/{id}; {id} é registrado primeiro para uma regressão aparecer aqui.
 func TestListSpeciesRouteBeatsCultivarByIDPattern(t *testing.T) {
 	h := NewCultivarHandler(nil)
 

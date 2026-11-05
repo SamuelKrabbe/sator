@@ -49,15 +49,14 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
     const [isLoading, setIsLoading] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
 
-    // Resolves the already-persisted logo (edit mode) via a presigned URL;
-    // a newly selected but unsubmitted file is previewed locally instead.
+    // Resolve por URL pré-assinada o logo já gravado (edição); um arquivo recém-escolhido e não
+    // enviado tem prévia local.
     const { url: existingLogoUrl } = useImageURL(partner?.logo_image_id);
 
     const displayUrl = previewUrl ?? existingLogoUrl ?? null;
     const logoFacts = useLogoFacts(displayUrl);
 
-    // A name of only symbols or emoji derives an empty slug though the field is
-    // non-empty — catch it before the server does.
+    // Um nome só de símbolos ou emoji gera slug vazio com o campo preenchido; pega isso antes do servidor.
     const slugError =
         !isEdit && form.name.trim() !== "" && form.slug.trim() === ""
             ? t('partnersDialog.slugError')
@@ -96,8 +95,8 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
         }
     }, [partner, open, reset]);
 
-    // Local object URL preview for the newly selected file; revoked whenever
-    // it's replaced or cleared so it doesn't leak.
+    // Object URL local para a prévia do arquivo escolhido, revogada sempre que é trocada ou limpa,
+    // para não vazar.
     useEffect(() => {
         if (!logoFile) {
             setPreviewUrl(null);
@@ -121,7 +120,7 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
             setForm((prev) => ({
                 ...prev,
                 name,
-                // In edit mode keep the original slug to avoid breaking existing references
+                // Na edição mantém o slug original para não quebrar referências existentes.
                 ...(!isEdit && { slug: toSlug(name) }),
             }));
         },
@@ -135,7 +134,7 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
             await onSubmit({ ...form, website_url: form.website_url.trim(), logo: logoFile ?? undefined, logo_plate: logoPlate });
             onClose();
         } catch {
-            // The grid has already toasted; the dialog stays open so the input survives.
+            // O grid já mostrou o toast; o diálogo fica aberto para o que foi digitado sobreviver.
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }
@@ -169,8 +168,8 @@ export function PartnerDialog({ open, onClose, onSubmit, partner }: Props) {
                 onReject={setUploadError}
             />
 
-            {/* Only once there is artwork: a plate over nothing is a guess. A
-                local file is same-origin, so no bucket CORS. */}
+            {/* Só quando há arte: placa sobre nada é chute. Um arquivo
+                 local é same-origin, então sem CORS do bucket. */}
             {displayUrl && (
                 <Stack gap={4}>
                     <LogoPlateField

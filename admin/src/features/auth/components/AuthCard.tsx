@@ -7,16 +7,16 @@ export interface AuthCardProps {
     title: string;
     subtitle?: string;
     children: ReactNode;
-    /** Rendered under the card, outside its surface — the "already have an account?" line. */
+    /** Renderizado sob o card, fora da superfície: a linha "já tem conta?". */
     footer?: ReactNode;
-    /** Widen the column for a screen whose content is denser than a form. */
+    /** Alarga a coluna para uma tela com conteúdo mais denso que um formulário. */
     maxW?: string;
 }
 
 export function AuthCard({ icon: IconComponent, title, subtitle, children, footer, maxW = "400px" }: AuthCardProps): ReactElement {
     return (
-        // Every consumer renders full-screen outside the shell, so nothing
-        // above it reserves the notch or the home-indicator bar.
+        // Todo consumidor renderiza em tela cheia fora da casca, então nada
+        // acima reserva o notch ou a barra do indicador de início.
         <Flex
             as="main"
             data-testid="auth-card-shell"
@@ -33,8 +33,8 @@ export function AuthCard({ icon: IconComponent, title, subtitle, children, foote
                 inset={0}
                 zIndex={0}
                 bgGradient="to-br"
-                // primaryContainer's light step is one step darker than the pasture.50 it replaces
-                // — a token gap, not a screen decision.
+                // O degrau claro de primaryContainer é um mais escuro que o pasture.50 que ele substitui:
+                // lacuna de token, não decisão de tela.
                 gradientFrom="primaryContainer"
                 gradientTo="bg"
                 opacity={0.6}
@@ -65,8 +65,8 @@ export function AuthCard({ icon: IconComponent, title, subtitle, children, foote
                                 <IconComponent size={24} />
                             </Flex>
                             <VStack gap={1} align="center">
-                                {/* The stack centres the block, not its text: a wrapping title sat
-                                    left-aligned under a centred subtitle. */}
+                                {/* A pilha centraliza o bloco, não o texto: um título que quebrava ficava
+                                     alinhado à esquerda sob um subtítulo centralizado. */}
                                 <Heading as="h1" textStyle="pageTitle" color="text" textAlign="center">
                                     {title}
                                 </Heading>

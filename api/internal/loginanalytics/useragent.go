@@ -2,8 +2,8 @@ package loginanalytics
 
 import "github.com/mileusna/useragent"
 
-// Best-effort telemetry, not a security check: an unparseable header yields empty
-// fields and device_type "unknown".
+// ParseUserAgent é telemetria de melhor esforço, não checagem de segurança: um header
+// ilegível rende campos vazios e device_type "unknown".
 func ParseUserAgent(ua string) (browser, os, deviceType string) {
 	if ua == "" {
 		return "", "", "unknown"

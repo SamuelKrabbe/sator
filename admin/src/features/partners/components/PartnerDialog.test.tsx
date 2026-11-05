@@ -15,7 +15,7 @@ const PARTNER: PartnerResponse = {
 }
 
 describe('PartnerDialog', () => {
-    // A trailing space passes the form's own check but the API's httpurl rule answers an uncoded 400.
+    // Um espaço no fim passa na checagem do formulário, mas a regra httpurl da API responde um 400 sem código.
     it('submits the website without the spaces around it', async () => {
         const onSubmit = vi.fn().mockResolvedValue(undefined)
         const user = userEvent.setup()

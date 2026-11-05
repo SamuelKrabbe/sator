@@ -1,7 +1,7 @@
 declare const __APP_NAME__: string;
 
-// Namespaced by app: app/ and admin/ share an origin on localhost, and a shared
-// name would collide their DB_VERSIONs into a VersionError.
+// Separado por app: app/ e admin/ dividem origem no localhost, e um nome comum
+// colidiria os DB_VERSIONs num VersionError.
 const DB_NAME = `${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}_db`;
 const DB_VERSION = 9;
 
@@ -43,8 +43,8 @@ export function openDB(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains("footer_entries")) {
         db.createObjectStore("footer_entries", { keyPath: "id" });
       }
-      // v9 renamed the store. Rows move rather than drop: an offline device would
-      // otherwise draw the bundled footer until it next reaches the API.
+      // A v9 renomeou o store. As linhas migram em vez de cair: senão um aparelho offline
+      // desenharia o rodapé embutido até falar de novo com a API.
       if (db.objectStoreNames.contains("credits")) {
         const tx = (e.target as IDBOpenDBRequest).transaction!;
         const old = tx.objectStore("credits").getAll();
@@ -57,8 +57,8 @@ export function openDB(): Promise<IDBDatabase> {
     };
     req.onsuccess = () => {
       const db = req.result;
-      // Closing lets another tab's upgrade through; clearing dbPromise stops
-      // later callers reusing the closed connection (InvalidStateError).
+      // Fechar deixa passar o upgrade de outra aba; limpar dbPromise impede chamadas
+      // seguintes de reusar a conexão fechada (InvalidStateError).
       db.onversionchange = () => {
         db.close();
         dbPromise = null;
@@ -69,8 +69,8 @@ export function openDB(): Promise<IDBDatabase> {
       dbPromise = null;
       reject(req.error);
     };
-    // Without this, a blocked open settles neither way and every await openDB() hangs
-    // forever instead of erroring.
+    // Sem isto, um open bloqueado não resolve nem rejeita, e todo await openDB() trava
+    // para sempre em vez de dar erro.
     req.onblocked = () => {
       dbPromise = null;
       reject(new Error('IndexedDB upgrade blocked by another open connection — close other tabs and reload.'));

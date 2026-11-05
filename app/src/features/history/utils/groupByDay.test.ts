@@ -5,7 +5,7 @@ import type { HistoryEntry } from '../types'
 import { groupByDay } from './groupByDay'
 
 const labels = { today: 'Hoje', yesterday: 'Ontem' }
-// Local noon, so the test does not depend on the runner's timezone offset.
+// Meio-dia local, para o teste não depender do fuso do runner.
 const now = new Date(2026, 9, 18, 12, 0).getTime()
 
 const entry = (id: string, at: number): HistoryEntry => ({

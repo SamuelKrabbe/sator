@@ -3,7 +3,7 @@ import { openDB } from './index'
 
 declare const __APP_NAME__: string
 
-// Duplicates the unexported one-line derivation rather than exporting it for a test.
+// Duplica a derivação de uma linha não exportada em vez de exportá-la para um teste.
 const DB_NAME = `${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}_db`
 
 describe('openDB', () => {
@@ -14,11 +14,11 @@ describe('openDB', () => {
         staleConnection = null
     })
 
-    // Guards the blocked open: without an onblocked handler the promise never settles
-    // and every await openDB() hangs.
+    // Guarda o open bloqueado: sem handler onblocked a promise nunca resolve e todo
+    // await openDB() trava.
     it('rejects instead of hanging when a stale lower-version connection blocks the upgrade', async () => {
-        // An old unpatched tab: open below the current version, with no versionchange
-        // handler of its own.
+        // Uma aba antiga sem correção: abre abaixo da versão atual, sem handler de
+        // versionchange próprio.
         staleConnection = await new Promise<IDBDatabase>((resolve, reject) => {
             const req = indexedDB.open(DB_NAME, 5)
             req.onupgradeneeded = () => {}
@@ -29,13 +29,13 @@ describe('openDB', () => {
         await expect(openDB()).rejects.toThrow(/blocked/i)
     })
 
-    // Regression: onversionchange closed the connection but left dbPromise
-    // memoized to it, so every later openDB() handed back a closed handle.
+    // Regressão: onversionchange fechava a conexão mas deixava o dbPromise memoizado nela,
+    // e todo openDB() seguinte devolvia um handle fechado.
     it('reopens after another connection closes ours via versionchange', async () => {
         const db = await openDB()
 
-        // deleteDatabase fires `versionchange` on open connections, same as a
-        // newer build's DB_VERSION bump in another tab would.
+        // deleteDatabase dispara `versionchange` nas conexões abertas, como faria o bump de
+        // DB_VERSION de um build novo em outra aba.
         await new Promise<void>((resolve, reject) => {
             const req = indexedDB.deleteDatabase(DB_NAME)
             req.onsuccess = () => resolve()
@@ -48,8 +48,8 @@ describe('openDB', () => {
         expect(() => reopened.transaction('standards', 'readonly')).not.toThrow()
     })
 
-    // A v6 install has no logo store; the bump is what creates it, and what an
-    // existing queue survives.
+    // Uma instalação v6 não tem store de logos; o bump é o que o cria, e é a ele que uma
+    // fila existente sobrevive.
     it('upgrades a v6 database by adding logo_images and keeping existing rows', async () => {
         await openDB()
         await new Promise<void>((resolve, reject) => {
@@ -81,7 +81,7 @@ describe('openDB', () => {
         expect(kept).toEqual({ id: 'keep' })
     })
 
-    // The footer store arrived in v8; a cached logo must outlive the upgrade.
+    // O store do rodapé chegou na v8; um logo em cache tem de sobreviver ao upgrade.
     it('upgrades a v7 database by adding footer entries and keeping cached logos', async () => {
         await openDB()
         await new Promise<void>((resolve, reject) => {
@@ -139,7 +139,7 @@ describe('openDB', () => {
         expect(db.objectStoreNames.contains('credits')).toBe(false)
         expect(db.objectStoreNames.contains('footer_entries')).toBe(true)
         expect(db.objectStoreNames.contains('logo_images')).toBe(true)
-        // An offline device must keep its footer across the rename, not fall back to the bundled pair.
+        // Um aparelho offline tem de manter o rodapé ao renomear, sem cair no par embutido.
         const moved = await new Promise((resolve, reject) => {
             const req = db.transaction('footer_entries', 'readonly').objectStore('footer_entries').get('old')
             req.onsuccess = () => resolve(req.result)

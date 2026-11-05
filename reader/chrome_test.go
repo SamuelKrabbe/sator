@@ -15,7 +15,7 @@ func TestNavigateError(t *testing.T) {
 	}{
 		{&chromedp.LoadError{ErrorText: "net::ERR_TUNNEL_CONNECTION_FAILED"}, true},
 		{fmt.Errorf("wrapped: %w", &chromedp.LoadError{ErrorText: "net::ERR_NAME_NOT_RESOLVED"}), true},
-		// Our own guard refused it; the site said nothing.
+		// Quem recusou foi a nossa guarda; o site não respondeu nada.
 		{&chromedp.LoadError{ErrorText: "net::ERR_BLOCKED_BY_CLIENT"}, false},
 		{errors.New("websocket closed"), false},
 	}

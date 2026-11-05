@@ -21,7 +21,7 @@ function setup(props: Partial<React.ComponentProps<typeof CodeFormDialog>> = {})
         <CodeFormDialog open code={null} partners={partners} brands={brands} onClose={vi.fn()}
             onSubmit={onSubmit} onSuggestCode={vi.fn().mockResolvedValue('5678')} {...props} />,
     )
-    // The partner picker comes first in the dialog, the brand picker second.
+    // O seletor de parceiro vem primeiro no diálogo, o de marca em segundo.
     const selects = () => {
         const all = within(screen.getByRole('dialog')).getAllByRole('combobox')
         return { partner: all[0], brand: all[1] }
@@ -35,7 +35,7 @@ describe('CodeFormDialog', () => {
         expect(await screen.findByDisplayValue('5678')).toBeInTheDocument()
     })
 
-    // A code given to the wrong store is deleted, so sessions never move between stores.
+    // Código dado à loja errada é excluído, então sessões nunca passam de uma loja para outra.
     it('never lets an existing code change seller', async () => {
         const { selects } = setup({ code: existing })
         await screen.findByDisplayValue('4321')

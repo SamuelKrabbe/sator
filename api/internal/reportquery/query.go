@@ -1,5 +1,5 @@
-// Package reportquery parses the date-range and filter query string that every staff
-// report endpoint (negotiations, usage) shares.
+// Package reportquery interpreta a query string de período e filtros que todo endpoint
+// de relatório do staff (negotiations, usage) compartilha.
 package reportquery
 
 import (
@@ -24,7 +24,8 @@ const (
 	maxRangeYears   = 3
 )
 
-// Both ends are inclusive calendar dates in America/Sao_Paulo, held as UTC midnights.
+// DateRange tem as duas pontas inclusivas: datas de calendário em America/Sao_Paulo,
+// guardadas como meias-noites UTC.
 type DateRange struct{ From, To time.Time }
 
 type Query struct {
@@ -114,7 +115,7 @@ func ParsePage(v url.Values) (int, error) {
 	return page, nil
 }
 
-// The dates a dense series runs over: every day, or every month keyed by its first day.
+// BucketDates devolve as datas de uma série densa: todo dia, ou todo mês com a chave no primeiro dia.
 func BucketDates(r DateRange, granularity string) []string {
 	var out []string
 	if granularity == GranularityMon {

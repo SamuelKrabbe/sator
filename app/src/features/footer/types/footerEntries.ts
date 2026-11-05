@@ -1,7 +1,9 @@
 import type { LogoPlate } from "@/utils/logoPlate";
 
-// GET /footer-entries, already resolved: a partner entry carries its partner's live name,
-// logo, plate and site.
+/**
+ * GET /footer-entries já resolvido: uma entrada de parceiro traz nome, logo, placa e site
+ * atuais do parceiro.
+ */
 export interface FooterEntry {
   id: string;
   position: number;
@@ -12,14 +14,14 @@ export interface FooterEntry {
   website_url: string | null;
 }
 
-// One logo in the footer, on screen and in the PDF.
+/** Um logo no rodapé, na tela e no PDF. */
 export interface FooterItem {
   id: string;
   name: string;
-  // A data url from the logo cache, or a bundled PNG path.
+  /** Data URL do cache de logos, ou o caminho de um PNG embutido. */
   logo: string;
   plate: LogoPlate;
   link?: string;
-  // The /logos folder of a bundled entry, whose responsive SVGs the screen uses instead.
+  /** A pasta /logos de uma entrada embutida, cujos SVGs responsivos a tela usa no lugar. */
   bundled?: "basso" | "mhm";
 }

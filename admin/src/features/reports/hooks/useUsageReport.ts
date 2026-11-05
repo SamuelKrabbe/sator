@@ -5,10 +5,10 @@ import type { UsageDimension, UsageSummaryResponse } from "../types/usage";
 import { isRawOnlyDimension } from "../utils/usageParams";
 import { useReportResource, type ReportResource } from "./useReportResource";
 
-// A ping broadcasts no event, so there is no useEntitySync here: the page refetches on
-// range and filter changes and on retry.
+/** Um ping não transmite evento, então não há useEntitySync aqui: a página busca de novo ao
+    mudar período e filtro e ao repetir. */
 export function useUsageReport(query: ReportQuery, requested: UsageDimension, page: number) {
-  // Tagged with its query: the resource keeps the last range's data while a new one loads.
+  // Marcado com a consulta: o resource mantém os dados do período anterior enquanto um novo carrega.
   const tagged = useReportResource(
     useCallback(async () => ({ query, data: await getUsageSummary(query) }), [query]),
   );
@@ -18,9 +18,9 @@ export function useUsageReport(query: ReportQuery, requested: UsageDimension, pa
   );
   const current = tagged.data?.query === query;
   const rollup = tagged.data?.data.rollup ?? false;
-  // Device type and OS exist only in raw rows; a range reaching past them would be a 400.
+  // Tipo de dispositivo e SO só existem em linhas brutas; um período que passe delas daria 400.
   const dimension: UsageDimension = isRawOnlyDimension(requested) && rollup ? "code" : requested;
-  // A raw-only dimension waits for this range's summary: the last range's may say no rollup.
+  // Uma dimensão só bruta espera o resumo deste período: o do anterior pode dizer que não há rollup.
   const breakdown = useReportResource(
     useCallback(() => getUsageBreakdown(query, dimension, page), [query, dimension, page]),
     !isRawOnlyDimension(dimension) || current,

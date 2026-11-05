@@ -30,12 +30,12 @@ const {
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     login: loginMock,
-    // getMe runs on mount and on every route change, so this must stay resolvable.
+    // getMe roda na montagem e a cada troca de rota, então precisa continuar resolvível.
     getMe: getMeMock,
 }))
 
-// All three providers bootstrap as soon as isAuthenticated flips, whatever route
-// is rendered, so every authenticated render needs all three mocked.
+// Os três providers fazem bootstrap assim que isAuthenticated vira, em qualquer rota, então todo
+// render autenticado precisa dos três mockados.
 vi.mock('@/features/partners/api', () => ({
     getPartners: getPartnersMock,
     getAllPartnerBrands: vi.fn().mockResolvedValue([]),
@@ -97,8 +97,8 @@ beforeEach(() => {
     getCultivarSpeciesMock.mockResolvedValue([])
 })
 
-// matchMedia is stubbed narrow, where the overlay hides these controls behind an
-// icon — force the wide branch or the filter and search never mount.
+// matchMedia está fixado estreito, onde o overlay esconde estes controles atrás de um ícone:
+// force o ramo largo ou o filtro e a busca nunca montam.
 function mockWide() {
     return vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
         matches: true,
@@ -112,8 +112,8 @@ function mockWide() {
     } as unknown as MediaQueryList))
 }
 
-// Navigates by href because MobileNav's links are anchors; the lookup retries
-// since MobileNav is not mounted the instant loginAs resolves.
+// Navega por href porque os links do MobileNav são âncoras; a busca tenta de novo porque o
+// MobileNav não está montado no instante em que loginAs resolve.
 async function loginAndGoToCultivars() {
     loginMock.mockResolvedValue(authUser())
     getMeMock.mockResolvedValueOnce(null)
@@ -129,8 +129,8 @@ async function loginAndGoToCultivars() {
     })
     fireEvent.click(cultivarsLink)
 
-    // The page title lives in the app bar as text, so scope to the banner — the same
-    // word is also a nav link label.
+    // O título da página fica na app bar como texto, então a busca se limita ao banner: a mesma
+    // palavra também é rótulo de link de navegação.
     await waitFor(() =>
         expect(within(screen.getByRole('banner')).getByText('Cultivares')).toBeInTheDocument(),
     )
@@ -138,9 +138,9 @@ async function loginAndGoToCultivars() {
     return { container, testUser }
 }
 
-// The BRS info tip is a popover with role="dialog" too, and both portal to body.
+// A dica de BRS é um popover com role="dialog" também, e os dois fazem portal para o body.
 async function findFormDialog(): Promise<HTMLElement> {
-    // A row action opens its dialog once the menu has finished closing.
+    // A ação de linha abre o diálogo só depois que o menu termina de fechar.
     return waitFor(() => {
         const dialog = screen.getAllByRole('dialog', { hidden: true }).find((el) => el.dataset.scope === 'dialog')
         if (!dialog) throw new Error('form dialog not rendered')
@@ -152,7 +152,7 @@ function getTable() {
     return screen.getByRole('table', { hidden: true })
 }
 
-// Edit and Delete live behind each row's kebab: open it, then pick the named item.
+// Editar e Excluir ficam no menu ⋮ de cada linha: abre-o e escolhe o item pelo nome.
 async function pickRowAction(
     testUser: ReturnType<typeof userEvent.setup>,
     scope: HTMLElement,
@@ -163,7 +163,7 @@ async function pickRowAction(
 }
 
 describe('CultivarsTable flow', () => {
-    // The list is one layout at a time: wide renders the table.
+    // A lista tem um layout por vez: o largo renderiza a tabela.
     let matchMediaSpy: ReturnType<typeof mockWide>
 
     beforeEach(() => {
@@ -180,8 +180,8 @@ describe('CultivarsTable flow', () => {
 
         await loginAndGoToCultivars()
 
-        // The header title arrives before the fetch resolves, so it no longer implies the
-        // skeleton has been replaced.
+        // O título do header chega antes de o fetch resolver, então não indica mais que o skeleton
+        // foi substituído.
         const table = await waitFor(() => getTable())
         await waitFor(() => expect(within(table).getByText('Xaraes')).toBeInTheDocument())
     })
@@ -216,8 +216,8 @@ describe('CultivarsTable flow', () => {
 
         await loginAndGoToCultivars()
 
-        // The header title arrives before the fetch resolves, and the empty state renders
-        // no table to scope queries to.
+        // O título do header chega antes de o fetch resolver, e o estado vazio não renderiza tabela
+        // para limitar as buscas.
         await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
     })
 
@@ -229,15 +229,14 @@ describe('CultivarsTable flow', () => {
         expect(await screen.findAllByText(pt.cultivars.emptyState)).toHaveLength(1)
     })
 
-    // A full CRUD sequence through dialogs outruns the 5000ms default on CI's runner.
+    // Um ciclo CRUD inteiro por diálogos passa do padrão de 5000ms no runner do CI.
     it('runs a full create -> update -> delete cycle', async () => {
         acceptLegalTerms()
         const { testUser } = await loginAndGoToCultivars()
 
-        // No table while the list is empty, so there is nothing to scope a query to.
+        // Sem tabela enquanto a lista está vazia, então não há onde limitar a busca.
         await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
 
-        // ---- CREATE ----
         const created = cultivar({ id: 'cult-new', name: 'Marandu' })
         createCultivarMock.mockResolvedValue(created)
 
@@ -255,7 +254,6 @@ describe('CultivarsTable flow', () => {
         const table = await waitFor(() => getTable())
         await waitFor(() => expect(within(table).getByText('Marandu')).toBeInTheDocument())
 
-        // ---- UPDATE ----
         const updated = { ...created, name: 'Marandu Atualizada' }
         updateCultivarMock.mockResolvedValue(updated)
 
@@ -276,17 +274,16 @@ describe('CultivarsTable flow', () => {
         await waitFor(() => expect(within(table).getByText('Marandu Atualizada')).toBeInTheDocument())
         expect(within(table).queryByText('Marandu')).not.toBeInTheDocument()
 
-        // ---- DELETE ----
         deleteCultivarMock.mockResolvedValue(undefined)
 
         const updatedRow = within(table).getByText('Marandu Atualizada').closest('tr') as HTMLTableRowElement
-        // The menu item opens a confirmation dialog, which is outside the row.
+        // O item do menu abre um diálogo de confirmação, que fica fora da linha.
         await pickRowAction(testUser, updatedRow, 'Excluir cultivar')
         await testUser.click(await screen.findByRole('button', { name: 'Excluir' }))
 
         await waitFor(() => expect(deleteCultivarMock).toHaveBeenCalledWith('cult-new'))
-        // Back to zero cultivars: the table unmounts in favour of the single
-        // EmptyState, so this assertion is unscoped rather than `within(table)`.
+        // De volta a zero cultivares: a tabela desmonta em favor do EmptyState, então esta verificação
+        // não usa `within(table)`.
         await waitFor(() => expect(screen.getByText('Nenhuma cultivar encontrada.')).toBeInTheDocument())
         expect(screen.queryByText('Marandu Atualizada')).not.toBeInTheDocument()
     }, 15000)
@@ -298,8 +295,8 @@ const SPECIES_FIXTURE = [
     { value: 'Megathyrsus maximus', genus: 'Panicum', label: 'Panicum maximum' },
 ]
 
-// A Chakra listbox, not a native select: open the trigger, click the option, and
-// let it close before asserting.
+// Um listbox do Chakra, não select nativo: abre o trigger, clica na opção e espera fechar antes
+// de verificar.
 async function pickGenus(testUser: ReturnType<typeof userEvent.setup>, genus: string) {
     await testUser.click(screen.getByRole('combobox', { name: /gênero/i }))
     await testUser.click(await screen.findByRole('option', { name: genus }))
@@ -307,7 +304,7 @@ async function pickGenus(testUser: ReturnType<typeof userEvent.setup>, genus: st
 }
 
 describe('CultivarsTable genus filter', () => {
-    // Force the wide branch so the select and search mount directly.
+    // Força o ramo largo para o select e a busca montarem direto.
     let matchMediaSpy: ReturnType<typeof mockWide>
 
     beforeEach(() => {
@@ -335,8 +332,8 @@ describe('CultivarsTable genus filter', () => {
         const table = await waitFor(() => getTable())
         await waitFor(() => expect(within(table).getByText('Marandu')).toBeInTheDocument())
 
-        // "Brachiaria", never "Urochloa" — the stored binomial is not a
-        // user-facing string; the genus dropdown is built from `species_genus`.
+        // "Brachiaria", nunca "Urochloa": o binômio gravado não é texto para o usuário; o dropdown de
+        // gênero sai de `species_genus`.
         await testUser.click(screen.getByRole('combobox', { name: /gênero/i }))
         expect(await screen.findByRole('option', { name: 'Brachiaria' })).toBeInTheDocument()
         expect(screen.queryByRole('option', { name: 'Urochloa' })).not.toBeInTheDocument()
@@ -410,7 +407,7 @@ describe('CultivarsTable genus filter', () => {
 })
 
 describe('CultivarsTable failed save', () => {
-    // The toaster is a module singleton: toasts from earlier tests otherwise crowd this one out.
+    // O toaster é singleton de módulo: toasts de testes anteriores tirariam este de vista.
     beforeEach(() => toaster.remove())
 
     it('keeps the dialog open with the name and toasts the failure once', async () => {
@@ -431,7 +428,7 @@ describe('CultivarsTable failed save', () => {
 })
 
 describe('CultivarsTable record rows', () => {
-    // matchMedia is stubbed narrow by default, so these start on the phone list.
+    // matchMedia está fixado estreito por padrão, então estes começam na lista de celular.
     function seeded() {
         return [
             cultivar({ id: 'c-1', name: 'Marandu', is_brs: true, species: 'Urochloa brizantha', species_genus: 'Brachiaria', species_label: 'Brachiaria brizantha' }),

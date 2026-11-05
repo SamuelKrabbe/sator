@@ -2,7 +2,7 @@ import { Box, Flex, Stack, Text } from "@chakra-ui/react";
 import { useSearchParams } from "react-router-dom";
 import { ErrorState, LoadingState, TablePagination } from "@/components/common";
 import { AppSelect } from "@/components/ui";
-// Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
+// Caminho direto: o barrel de layout reexporta AccountSurface, que chega às páginas de novo.
 import { usePageHeader, PageActions } from "@/components/layout/PageHeaderContext";
 import { usePartners } from "@/features/partners";
 import { useLanguage } from "@/i18n";
@@ -49,7 +49,7 @@ export function UsageReportPage() {
       { replace: true },
     );
 
-  // Same param as the negotiations report, so the two pages read one convention.
+  // Mesmo parâmetro do relatório de negociações, para as duas páginas seguirem uma convenção.
   const setMetric = (next: UsageMetric) =>
     setSearch(
       (prev) => {
@@ -75,7 +75,7 @@ export function UsageReportPage() {
 
   const data = summary.data;
   const devicesHint = t("reports.usageDevicesHint");
-  // Devices are counted only inside the raw window; past it the series is null and cannot be drawn.
+  // Dispositivos só são contados dentro da janela bruta; depois dela a série é null e não dá para desenhar.
   const devicesAvailable = !!data && data.totals.active_devices !== null && data.series.every((b) => b.active_devices !== null);
   const requested = parseUsageMetric(search.get("sort"));
   const metric: UsageMetric = requested === "active_devices" && !devicesAvailable ? parseUsageMetric(null) : requested;
@@ -93,7 +93,7 @@ export function UsageReportPage() {
       <PageActions>
         <DateRangeControl preset={preset} onPresetChange={params.setPreset} />
         <CompareControl value={compareWith} onChange={params.setCompareWith} />
-        {/* PageActions pushes its last child to the end; there is no export here to take that place. */}
+        {/* PageActions empurra o último filho para o fim; aqui não há exportar para ocupar esse lugar. */}
         <Box aria-hidden />
       </PageActions>
 
@@ -112,7 +112,7 @@ export function UsageReportPage() {
 
         {preset === "custom" && <CustomRangeFields from={custom.from} to={custom.to} onChange={params.setCustom} />}
 
-        {/* The usage endpoints have no client filter, so a stray ?client= is neither shown nor sent. */}
+        {/* Os endpoints de uso não têm filtro de cliente, então um ?client= solto não aparece nem é enviado. */}
         <FilterChips
           filters={{ ...filters, client: "" }}
           brands={allBrands}

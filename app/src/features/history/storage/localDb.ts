@@ -1,7 +1,7 @@
 declare const __APP_NAME__: string
 
-// A database of its own, not a store in lib/db: IndexedDB cannot downgrade, so a DB_VERSION
-// bump would make a rollback to the previous build throw VersionError on every device.
+// Um banco próprio, não um store em lib/db: IndexedDB não faz downgrade, então subir DB_VERSION
+// faria o rollback para o build anterior lançar VersionError em todo aparelho.
 const DB_NAME = `${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}_local`
 const DB_VERSION = 1
 
@@ -21,8 +21,8 @@ export function openLocalDb(): Promise<IDBDatabase> {
     }
     req.onsuccess = () => {
       const db = req.result
-      // Closing lets another tab's upgrade or delete through; clearing dbPromise stops later
-      // callers reusing the closed connection.
+      // Fechar deixa passar o upgrade ou delete de outra aba; limpar dbPromise impede que
+      // chamadas seguintes reusem a conexão fechada.
       db.onversionchange = () => {
         db.close()
         dbPromise = null

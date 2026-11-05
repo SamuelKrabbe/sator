@@ -6,7 +6,7 @@ import { enqueueNegotiation } from "../storage/negotiationQueue";
 import type { RecordNegotiationInput } from "../types";
 import { buildNegotiation } from "../utils/buildNegotiation";
 
-// Best-effort: a failed record must never reach the seller, who is mid-sale.
+/** Best-effort: uma falha no registro nunca pode chegar ao vendedor, que está no meio da venda. */
 export function useRecordNegotiation(): (input: RecordNegotiationInput) => void {
   const { brand } = useAuth();
   const { language } = useLanguage();

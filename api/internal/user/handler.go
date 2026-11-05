@@ -20,8 +20,8 @@ func NewUserHandler(s *UserService) *UserHandler {
 	return &UserHandler{s: s}
 }
 
-// ParseAddress also accepts "Name <a@b.c>" and padded input; storing the raw string
-// would put that verbatim in a column the login lookup compares exactly.
+// ParseAddress também aceita "Name <a@b.c>" e entrada com espaços; gravar a string crua
+// poria isso literalmente numa coluna que a busca de login compara exatamente.
 func normalizeEmail(raw string) (string, error) {
 	addr, err := mail.ParseAddress(strings.TrimSpace(raw))
 	if err != nil {
@@ -99,14 +99,13 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Cap form parsing at 10MB to protect server memory
+	// Limita o parse do form a 10MB para proteger a memória do servidor.
 	if err := helpers.ParseMultipartForm(w, r); err != nil {
 		helpers.WriteError(w, http.StatusBadRequest, errors.New("file upload too large or invalid multipart form"))
 		return
 	}
 	defer r.MultipartForm.RemoveAll()
 
-	// Extract optional avatar modification file stream
 	var file io.Reader
 	if f, _, err := r.FormFile("avatar"); err == nil {
 		defer f.Close()

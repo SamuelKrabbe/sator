@@ -5,7 +5,7 @@ import * as logoCache from './storage/logoCache'
 
 const { getImageURLMock } = vi.hoisted(() => ({ getImageURLMock: vi.fn() }))
 vi.mock('./api', () => ({ getImageURL: getImageURLMock }))
-// Wraps the real cache so one test can make a read fail the way blocked site data does.
+// Envolve o cache real para um teste fazer uma leitura falhar como dados de site bloqueados fazem.
 vi.mock('./storage/logoCache', async (importOriginal) => {
     const real = await importOriginal<typeof import('./storage/logoCache')>()
     return { ...real, getCachedLogo: vi.fn(real.getCachedLogo) }
@@ -60,7 +60,7 @@ describe('getLogoDataUrl', () => {
         expect(await getCachedLogo('img-1', 'brand-2')).not.toBeNull()
     })
 
-    // Blocked site data makes openDB reject; the report must still get its logo.
+    // Dados de site bloqueados fazem openDB rejeitar; o relatório ainda precisa do logo.
     it('falls through to the network when the cache read fails', async () => {
         vi.mocked(logoCache.getCachedLogo).mockRejectedValueOnce(new Error('IndexedDB blocked'))
 
@@ -90,7 +90,7 @@ describe('getLogoDataUrl', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
-    // Bytes that land after sign-out would outlive the session that fetched them.
+    // Bytes que chegam depois do logout sobreviveriam à sessão que os buscou.
     it('does not store bytes whose fetch finished after the cache was cleared', async () => {
         let release!: () => void
         fetchMock.mockImplementation(() => new Promise<Response>((resolve) => {

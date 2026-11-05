@@ -20,7 +20,7 @@ type StorageProvider interface {
 	PresignDownloadURL(ctx context.Context, key string, expires time.Duration) (string, error)
 }
 
-// Any S3-protocol engine: R2, AWS, MinIO.
+// S3CompatibleProvider atende qualquer motor com protocolo S3: R2, AWS, MinIO.
 type S3CompatibleProvider struct {
 	client  *s3.Client
 	presign *s3.PresignClient
@@ -34,7 +34,7 @@ func NewS3CompatibleProvider(ctx context.Context, cfg *config.Config) (*S3Compat
 
 	region := cfg.StorageRegion
 	if region == "" {
-		region = "auto" // Default fallback for Cloudflare R2
+		region = "auto" // fallback padrão para o Cloudflare R2
 	}
 
 	credProvider := credentials.NewStaticCredentialsProvider(
@@ -53,7 +53,6 @@ func NewS3CompatibleProvider(ctx context.Context, cfg *config.Config) (*S3Compat
 
 	s3Client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
 		o.BaseEndpoint = aws.String(cfg.StorageEndpoint)
-		// Path-style routing, or R2 and MinIO break on subdomain routing.
 		o.UsePathStyle = false
 	})
 
@@ -89,8 +88,8 @@ func (s *S3CompatibleProvider) Delete(ctx context.Context, key string) error {
 	return nil
 }
 
-// Presigned GETs are read with fetch()+blob() for PDF watermarks, which needs CORS.
-// Bucket config needs an elevated token, so run it via sync-cors, never at startup.
+// EnsureCORS libera fetch()+blob() dos GETs pré-assinados (marcas d'água do PDF). Exige
+// token elevado: rode via sync-cors, nunca na inicialização.
 func (s *S3CompatibleProvider) EnsureCORS(ctx context.Context, allowedOrigins []string) error {
 	if len(allowedOrigins) == 0 {
 		return nil

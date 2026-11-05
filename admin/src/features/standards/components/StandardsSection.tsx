@@ -21,13 +21,13 @@ import { density } from "@/theme/density";
 const PAGE_SIZE = 12;
 
 interface Props {
-    /** One brand's standards, with create. Without it, every brand's, read from the list endpoint. */
+    /** Os padrões de uma marca, com criação. Sem ele, os de todas as marcas, lidos do endpoint de lista. */
     brandId?: string;
-    /** The page's own filter control: it sits between search and create in the toolbar. */
+    /** O controle de filtro da própria página: fica entre busca e criar na barra. */
     filter?: React.ReactNode;
 }
 
-// The cross-brand endpoint carries no sharing, so only a brand's own list is a full record.
+// O endpoint entre marcas não traz compartilhamento, então só a lista da própria marca é registro completo.
 interface ListedStandard {
     id: string;
     brand_id: string;
@@ -60,7 +60,7 @@ export function StandardsSection({ brandId, filter }: Props) {
     const [deletingStandard, setDeletingStandard] = useState<ListedStandard | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
-    // A brand switch or an SSE refetch can resolve out of order; only the newest request may land.
+    // Uma troca de marca ou um refetch por SSE pode resolver fora de ordem; só a requisição mais nova pode assentar.
     const requestSeq = useRef(0);
     const load = useCallback(async () => {
         const mine = ++requestSeq.current;
@@ -84,8 +84,8 @@ export function StandardsSection({ brandId, filter }: Props) {
         void load();
     }, [load]);
 
-    // No offline cache here, so a live refetch is the only way to catch a rename,
-    // detach or share made elsewhere.
+    // Sem cache offline aqui, então um refetch ao vivo é o único jeito de pegar renomear, desvincular
+    // ou compartilhar feito em outro lugar.
     useEntitySync(SSE_ENTITIES.standards, () => {
         void load();
     });
@@ -100,14 +100,14 @@ export function StandardsSection({ brandId, filter }: Props) {
         setRenamingStandard(null);
     }, []);
 
-    // The grid stays open on detach and reads this same state, so refreshing it shows
-    // the emptied shared_with without a second fetch.
+    // O grid fica aberto ao desvincular e lê este mesmo estado, então atualizá-lo mostra o
+    // shared_with vazio sem segunda busca.
     const handleDetached = useCallback((updated: StandardResponse) => {
         setStandards((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
         setPmsStandard(updated);
     }, []);
 
-    // The dialogs need the sharing list, which the cross-brand rows lack: fetch that brand's own.
+    // Os diálogos precisam da lista de compartilhamento, que as linhas entre marcas não têm: busca a da própria marca.
     const resolve = async (row: ListedStandard): Promise<StandardResponse | null> => {
         if (isFull(row)) return row;
         let found: StandardResponse | null = null;
@@ -163,7 +163,7 @@ export function StandardsSection({ brandId, filter }: Props) {
         ? standards.filter((s) => s.name.toLowerCase().includes(term) || (s.brand_name ?? "").toLowerCase().includes(term))
         : standards;
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    // A delete or a sync can empty the last page under the reader.
+    // Uma exclusão ou sincronização pode esvaziar a última página sob quem lê.
     const currentPage = Math.min(page, totalPages);
     const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
@@ -175,7 +175,7 @@ export function StandardsSection({ brandId, filter }: Props) {
         { key: 'rename', label: t('standards.renameTitle'), icon: <MdEdit />, onSelect: () => void openRename(row) },
         { key: 'delete', label: t('standards.deleteAria'), icon: <MdDeleteOutline />, destructive: true, onSelect: () => setDeletingStandard(row) },
     ];
-    // The row opens the standard; the menu must not.
+    // A linha abre o padrão; o menu não pode.
     const menu = (row: ListedStandard) => (
         <Box onClick={(e) => e.stopPropagation()}>
             <CardActions actions={menuActions(row)} />
@@ -249,7 +249,7 @@ export function StandardsSection({ brandId, filter }: Props) {
                             {paginated.map((row) => (
                                 <Table.Row key={row.id} cursor="pointer" _hover={{ bg: "surfaceContainer.low" }} onClick={() => void openPms(row)}>
                                     <Table.Cell px={4} py={2}>
-                                        {/* The real control: a table row is not focusable, so the name carries the keyboard. */}
+                                        {/* O controle real: uma linha de tabela não recebe foco, então o nome leva o teclado. */}
                                         <chakra.button
                                             type="button"
                                             textAlign="start"

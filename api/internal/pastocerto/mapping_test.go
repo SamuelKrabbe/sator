@@ -26,7 +26,7 @@ func show(r Range) string {
 	return end(r.Lower) + "–" + end(r.Upper)
 }
 
-// Fixtures are reader output from the live pages on 2026-10-20.
+// As fixtures são saída do reader das páginas ao vivo em 2026-10-20.
 func fixture(t *testing.T, name string) []Pair {
 	t.Helper()
 	raw, err := os.ReadFile("testdata/" + name + ".json")
@@ -212,7 +212,7 @@ func TestMap_AnUnreadableValueIsReportedRaw(t *testing.T) {
 		{Label: labelDrought, Value: "Depende do solo"},
 		{Label: labelProteinDry, Value: "7 a 8"},
 		{Label: labelProteinWet, Value: "alta"},
-		// Trailing spaces in a label, as the seeding rate has on the live site.
+		// Espaços no fim de um rótulo, como a taxa de semeadura tem no site ao vivo.
 		{Label: labelSeedingRate + " ", Value: "3 a 4"},
 	}
 	r, err := Map("https://www.pastocerto.com/details/1/x", pairs)

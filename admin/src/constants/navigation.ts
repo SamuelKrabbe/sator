@@ -10,12 +10,12 @@ import { type DictKey } from "@/i18n";
 export interface NavItem {
     labelKey: DictKey;
     path: string;
-    /** M3 marks the active destination with the filled glyph and the rest with
-        the outlined one, so every variant needs both. */
+    /** O M3 marca o destino ativo com o glifo preenchido e os outros com o
+        contornado, então toda variante precisa dos dois. */
     icon: IconType;
     iconActive: IconType;
     section?: string;
-    /** M3's bottom bar holds five destinations at most; the rest live in the account panel. */
+    /** A barra inferior do M3 comporta no máximo cinco destinos; o resto fica no painel de conta. */
     inMobileBar?: boolean;
 }
 
@@ -34,14 +34,14 @@ export const NAV_ITEMS: NavItem[] = [
 
 export type NavMatch = 'exact' | 'child' | null;
 
-// A record page (/partners/:id) keeps its list destination lit; the trailing slash
-// stops /partnersX from matching /partners.
+/** Uma página de registro (/partners/:id) mantém aceso o destino da lista; a barra final impede
+    /partnersX de casar com /partners. */
 export function matchNavItem(pathname: string, item: NavItem): NavMatch {
     if (pathname === item.path) return 'exact';
     return pathname.startsWith(`${item.path}/`) ? 'child' : null;
 }
 
-// WAI-ARIA reserves "page" for the page itself; a child page is only inside the destination.
+/** O WAI-ARIA reserva "page" para a própria página; uma página filha só está dentro do destino. */
 export function navAriaCurrent(match: NavMatch): 'page' | 'true' | undefined {
     if (match === 'exact') return 'page';
     return match === 'child' ? 'true' : undefined;

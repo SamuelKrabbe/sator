@@ -240,14 +240,14 @@ func TestValidateCreate_NamesAreTrimmedAndCappedAtTwoHundredRunes(t *testing.T) 
 		t.Fatalf("expected trimmed names, got %q and %q", got.ClientName, got.FarmName)
 	}
 
-	// 200 two-byte runes is 400 bytes: the cap counts runes, not bytes.
+	// 200 runas de dois bytes são 400 bytes: o limite conta runas, não bytes.
 	r = validRequest()
 	r.ClientName = strings.Repeat("ã", 200)
 	if _, err := validateCreate(r, testNow); err != nil {
 		t.Fatalf("200 runes must be accepted: %v", err)
 	}
 
-	// The app drops a record the API rejects, so a pasted legal name is cut, never refused.
+	// O app descarta um registro que a API rejeita, então uma razão social colada é cortada, nunca recusada.
 	r = validRequest()
 	r.ClientName = strings.Repeat("ã", 199) + " " + strings.Repeat("x", 50)
 	r.FarmName = strings.Repeat("x", 201)

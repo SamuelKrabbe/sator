@@ -10,8 +10,7 @@ import { PAGE_ACTIONS_SLOT_ID, useHeaderOverlay, usePageHeaderBack, usePageHeade
 
 declare const __APP_NAME__: string;
 
-// Popover.Trigger asChild passes id, ref and onClick as props: a child that drops
-// them opens nothing.
+// Popover.Trigger asChild passa id, ref e onClick como props: um filho que os descarta não abre nada.
 function ProfileLink({ ref, ...props }: FlexProps & { ref?: React.Ref<HTMLDivElement> }) {
     const { t } = useLanguage();
     const { user } = useAuth();
@@ -28,8 +27,8 @@ function ProfileLink({ ref, ...props }: FlexProps & { ref?: React.Ref<HTMLDivEle
             flexShrink={0}
             {...props}
         >
-            {/* The button owns the 44px target; the circle stays smaller so it
-                does not dominate a 52px header. */}
+            {/* O botão tem o alvo de 44px; o círculo fica menor para
+                 não dominar um header de 52px. */}
             <Flex
                 align="center"
                 justify="center"
@@ -54,15 +53,15 @@ export function Header() {
     const { userIsSuperuser } = useAuth();
     const titleKey = usePageHeaderTitle();
     const backTo = usePageHeaderBack();
-    // Selected in JS, not CSS: two mounted surfaces both react to the URL param, and
-    // each drawer's hideOthers() marks the other aria-hidden.
+    // Escolhido em JS, não em CSS: duas superfícies montadas reagem ao param da URL, e o
+    // hideOthers() de cada drawer marca o outro aria-hidden.
     const isSidebarVisible = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
-    // The panel covers the name and avatar without removing them from the tab order,
-    // so they are inerted here. The actions slot manages itself.
+    // O painel cobre o nome e o avatar sem tirá-los da ordem de Tab, então ficam inert aqui. O slot
+    // de ações cuida de si.
     const { openOverlayId } = useHeaderOverlay();
     const isOverlayOpen = openOverlayId !== null;
-    // 52px cannot hold the brand block and up to three actions until lg — at 768 the
-    // name truncated to "D…". Below lg this is an M3 top app bar.
+    // 52px não comportam o bloco da marca e até três ações antes de lg: em 768 o nome virava "D…".
+    // Abaixo de lg isto é uma top app bar M3.
     const showBrand = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
 
     return (
@@ -71,8 +70,8 @@ export function Header() {
             position="relative"
             flexShrink={0}
             w="full"
-            // A notch grows the 52px row through the height: content-box with w="full" added the
-            // inset on both sides and clipped the avatar off the right edge.
+            // Um notch aumenta a linha de 52px pela altura: content-box com w="full" somava o inset dos
+            // dois lados e cortava o avatar na borda direita.
             h="calc(52px + env(safe-area-inset-top))"
             align="center"
             justify="space-between"
@@ -98,7 +97,7 @@ export function Header() {
                 </Heading>
                 {userIsSuperuser && (
                     <ToggleTip content={t('header.superuserTooltip')}>
-                        {/* A real button: a role="button" div takes focus but ignores Enter and Space. */}
+                        {/* Um botão de verdade: um div role="button" recebe foco mas ignora Enter e Espaço. */}
                         <Flex
                             as="button"
                             align="center"
@@ -106,8 +105,8 @@ export function Header() {
                             w="22px"
                             h="22px"
                             borderRadius="full"
-                            // A shield on a tonal chip, not a crown: this marks a permission scope, and gold
-                            // reads as a paid tier Sator does not have.
+                            // Um escudo num chip tonal, não uma coroa: marca um escopo de permissão, e dourado parece um
+                            // plano pago que o Sator não tem.
                             bg="secondaryContainer"
                             color="onSecondaryContainer"
                             flexShrink={0}
@@ -121,8 +120,8 @@ export function Header() {
             </HStack>
             )}
 
-            {/* M3's phone detail page: up goes to the parent list, which the sidebar and
-                breadcrumb carry from lg. A link, not history.back(): a shared URL has no history. */}
+            {/* Página de detalhe M3 no celular: subir vai à lista pai, que a sidebar e o breadcrumb
+                 levam a partir de lg. Link, não history.back(): uma URL compartilhada não tem histórico. */}
             {backTo && !showBrand && (
                 <IconButton
                     asChild
@@ -140,8 +139,8 @@ export function Header() {
                 </IconButton>
             )}
 
-            {/* From lg the sidebar names the page; the h1 stays the first heading for a
-                screen reader. */}
+            {/* A partir de lg a sidebar nomeia a página; o h1 segue sendo o primeiro heading
+                 para leitor de tela. */}
             <Text
                 as="h1"
                 textStyle="sectionTitle"
@@ -158,7 +157,7 @@ export function Header() {
             </Text>
 
             <HStack gap={{ base: 1, sm: 2 }} flexShrink={0} justify="flex-end">
-                {/* 4px below sm: Códigos' four actions left "Códigos" 15px short at 360. */}
+                {/* 4px abaixo de sm: as quatro ações de Códigos deixavam "Códigos" 15px curto em 360. */}
                 <HStack id={PAGE_ACTIONS_SLOT_ID} gap={{ base: 1, sm: 2 }} />
                 {!isSidebarVisible && (
                     <HStack inert={isOverlayOpen} aria-hidden={isOverlayOpen || undefined}>

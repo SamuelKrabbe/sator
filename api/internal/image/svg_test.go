@@ -42,7 +42,7 @@ func TestProcessLogo_ValidSVG(t *testing.T) {
 	if processed.MimeType != "image/png" {
 		t.Fatalf("MimeType = %q, want image/png", processed.MimeType)
 	}
-	// Rasterized at maxDim, not the 40x20 viewBox: the source is vector.
+	// Rasterizado em maxDim, não no viewBox 40x20: a origem é vetorial.
 	if processed.Width != 1024 || processed.Height != 512 {
 		t.Fatalf("dimensions = %dx%d, want 1024x512", processed.Width, processed.Height)
 	}
@@ -99,7 +99,7 @@ func TestProcessLogo_MalformedSVGRejected(t *testing.T) {
 	}
 }
 
-// Guards the sniff: a raster upload must never take the vector path.
+// Protege a detecção: um upload raster nunca pode seguir o caminho vetorial.
 func TestProcessLogo_PNGStillTakesRasterPath(t *testing.T) {
 	raw := solidPNG(t, 40, 20)
 	processed, err := ProcessLogo(bytes.NewReader(raw), 1024)

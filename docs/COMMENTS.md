@@ -1,48 +1,53 @@
-# Comment style
+# Comentários e documentação
 
-The rule for every comment in `api/`, `app/` and `admin/`, applied as a sweep
-across all three on 2026-08-16.
+Regras para todo comentário em `api/`, `app/`, `admin/` e `reader/` e para os
+Markdown de `docs/`. Seguem os guias de estilo do Google para Go, TypeScript e
+documentação.
 
-## The rule
+## Idioma
 
-**One line. Two at most. Anything longer belongs in a README.**
+Português do Brasil. Identificadores, comandos, nomes de bibliotecas e mensagens
+de erro citadas ficam como no código.
 
-A comment earns its line by carrying the **why** — the reason, the constraint,
-the trap. Never the **how**: the how is the code. If the explanation needs more
-than two lines it is not a comment; move it to the component's README under a
-named heading and point at that name from one line.
+## O que comentar
 
-## Keep
+Comente o porquê. O como é o código. Um comentário vale a linha quando registra:
 
-- A constraint the code cannot show ("must run before `s.db.Begin`").
-- A rationale for not doing the obvious thing.
-- A platform or library bug and the workaround it forces.
-- A cross-file coupling a future editor would otherwise break.
-- A doc comment on an exported identifier, trimmed to what a caller needs.
+- uma restrição que o código não mostra;
+- por que o óbvio não foi feito;
+- um bug de plataforma ou biblioteca e o contorno;
+- um acoplamento com outro arquivo.
 
-## Delete
+Apague o que repete a linha de baixo, banners, explicações da linguagem e
+roteiros passo a passo. Remover um comentário é um bom resultado.
 
-- Anything that restates the line below it.
-- Banners naming the obvious (`// COMMIT TRANSACTION` over `tx.Commit`).
-- Preambles explaining the language or library rather than this codebase's choice.
-- Narrated walkthroughs of what a function does.
+## Tamanho
 
-A removed comment is a positive result, not a gap.
+Uma linha, duas no máximo. Precisa de mais? Escreva no README do componente e
+aponte para a seção.
 
-## Shape
+## Forma
 
-Match the surrounding style and don't reflow untouched comments. Two lines or
-fewer means a line comment (`//`), not a block or JSDoc wrapper. A comment that
-has drifted from its code is worse than none for a reader who cannot ask why —
-correct drift in the same change.
-
-## Examples
+- **Go:** o comentário de um identificador exportado é uma frase que começa pelo
+  nome dele: `// ResolveLogoPlate valida a placa antes do upload.`
+- **TypeScript:** documentação para quem usa um símbolo exportado vai em
+  `/** ... */`; comentário de implementação usa `//`. Não repita nome nem tipo,
+  e não use `@param`/`@returns` só para repetir a assinatura.
+- Diretivas não são comentários: `//go:`, `//nolint`, `eslint-disable`,
+  `@ts-expect-error`, `-- +goose` e `-- name:` do sqlc ficam intactos.
+- Comentário desatualizado é pior que nenhum. Corrija no mesmo commit.
 
 ```go
-// COMMIT TRANSACTION                                    ← delete, restates code
+// Confirma a transação.                              ← apagar: repete o código
 if err := tx.Commit(ctx); err != nil {
 
-// Both auth systems sign with one JWT secret, so subject_type is what keeps a
-// brand session off admin routes — README, "Two auth systems, one secret".
-                                                         ← keep, records a decision
+// Os dois sistemas de auth assinam com o mesmo segredo JWT; só subject_type
+// impede uma sessão de marca de entrar em rota de staff.  ← manter: é uma decisão
 ```
+
+## Documentação
+
+Documentação mínima e atual. Escreva para quem vai mudar o código: o que é, como
+rodar, onde estão as armadilhas. Frases curtas, voz ativa, uma ideia por frase.
+Doc que ninguém mantém se apaga; o histórico fica no git. Specs e planos já
+entregues não ficam no repositório.

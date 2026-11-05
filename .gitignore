@@ -1,4 +1,4 @@
-# Go binaries
+# Binários Go
 *.exe
 *.exe~
 *.dll
@@ -11,7 +11,7 @@ go.work
 go.work.sum
 back/internal/db/backups/
 
-# Binary output
+# Saída de build
 /main
 
 # Node / Vite
@@ -19,7 +19,7 @@ node_modules/
 dist/
 .vite/
 
-# Env
+# Ambiente
 .env
 .env.*
 .env.local
@@ -29,18 +29,18 @@ dist/
 .vscode/
 .idea/
 
-# OS
+# Sistema operacional
 .DS_Store
 Thumbs.db
 
-# Runtime state
+# Estado de execução
 .sator.pids
 
-# Scratch (superpowers brainstorming mockups)
+# Rascunhos (mockups de brainstorming do superpowers)
 .superpowers/
 
-# Chromium gate screenshots, reviewed then discarded
+# Screenshots dos gates no Chromium, revisados e descartados
 .gates/
 
-# Downloaded MaxMind GeoLite2 database (~60MB, refetched weekly at runtime)
+# Base MaxMind GeoLite2 baixada (~60MB, rebaixada toda semana em execução)
 api/geoip/

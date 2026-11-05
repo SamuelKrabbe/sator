@@ -9,8 +9,8 @@ const ACCOUNT_PARAM = 'account'
 
 const PANES: AccountPane[] = ['root', 'theme', 'language']
 
-// Carried in history state, so a close pops exactly what this surface pushed. The base flag
-// marks a cold load that arrived open: popping to it still leaves the param to strip.
+// Vai no state do histórico, para o fechamento remover exatamente o que esta superfície empilhou.
+// A flag base marca um carregamento a frio que chegou aberto: ao voltar até ele, o param ainda sai.
 interface AccountHistoryState {
   accountDepth: number
   accountBaseOpen: boolean
@@ -27,8 +27,8 @@ function withoutAccount(current: URLSearchParams) {
   return params
 }
 
-// Only the phone sheet stacks history: Android back closes it. A desktop popover is a menu
-// and stays out of history, as an account menu does; a pop there raced the link clicked to dismiss it.
+// Só a folha do celular empilha histórico: o voltar do Android a fecha. O popover do desktop é
+// menu e fica fora do histórico; um pop ali disputava com o link clicado para fechá-lo.
 function useAccountSurface(stacked: boolean) {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -38,12 +38,12 @@ function useAccountSurface(stacked: boolean) {
   const isOpen = raw !== null
   const pane: AccountPane = PANES.includes(raw as AccountPane) ? (raw as AccountPane) : 'root'
 
-  // Set only when this surface pushed the pane, which is what tells the root-return
-  // whether there is an entry to pop.
+  // Definido só quando esta superfície empilhou o painel; é o que diz à volta à raiz se há
+  // entrada para remover.
   const reachedFromRootRef = useRef(false)
 
-  // Forward pane changes push, or the back button breaks. Only the root-return pops
-  // the entry it pushed, rather than adding a third.
+  // Avançar de painel empilha, senão o voltar quebra. Só a volta à raiz remove a entrada que
+  // empilhou, em vez de criar uma terceira.
   const setPane = (next: AccountPane) => {
     if (!stacked) {
       setSearchParams(
@@ -62,7 +62,7 @@ function useAccountSurface(stacked: boolean) {
         reachedFromRootRef.current = false
         navigate(-1)
       } else {
-        // A cold load onto a detail pane pushed nothing, so there is nothing to pop.
+        // Um carregamento a frio num painel de detalhe não empilhou nada, então não há o que remover.
         setSearchParams(
           (current) => {
             const params = new URLSearchParams(current)
@@ -91,16 +91,16 @@ function useAccountSurface(stacked: boolean) {
     )
   }
 
-  // A pop lands a tick later, so a second close in between would pop the page beneath too.
+  // O pop chega um tick depois, então um segundo fechamento nesse meio removeria também a página abaixo.
   const poppingFromKeyRef = useRef<string | null>(null)
   const stripOnArrivalRef = useRef(false)
 
-  // Closing pops what the surface pushed, so Android back afterwards leaves the page rather
-  // than reopening it. A cold load pushed nothing: replace, or close would leave the app.
+  // Fechar remove o que a superfície empilhou, para o voltar do Android depois sair da página em
+  // vez de reabri-la. Um carregamento a frio não empilhou nada: replace, ou fechar sairia do app.
   const close = () => {
     if (!isOpen || poppingFromKeyRef.current === location.key) return
-    // zag dismisses a quick outside click a frame late, after the link it hit has pushed; this
-    // render's location is then stale and a replace would overwrite the page just reached.
+    // O zag fecha num clique rápido fora um frame atrasado, depois que o link atingido empilhou; a
+    // location deste render fica velha e um replace sobrescreveria a página recém-alcançada.
     const liveKey = (window.history.state as { key?: string } | null)?.key
     if (liveKey !== undefined && liveKey !== location.key) return
     if (!stacked || accountDepth === 0) {
@@ -123,8 +123,8 @@ function useAccountSurface(stacked: boolean) {
   return { isOpen, pane, open: () => setPane('root'), close, setPane }
 }
 
-// On the sheet the panel's links push their own route, and that push is what closes it.
-// Popping here as well races it: Chromium runs go(-1) after the push and undoes the link.
+// Na folha os links do painel empilham a própria rota, e é isso que a fecha. Dar pop aqui também
+// disputa: o Chromium roda o go(-1) depois do push e desfaz o link.
 const leaveHistoryToLink = () => {}
 
 export interface AccountSurfaceProps {
@@ -138,8 +138,8 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
 
   const panel = <AccountPanel pane={pane} onPaneChange={setPane} onClose={variant === 'popover' ? close : leaveHistoryToLink} />
 
-  // asChild forwards the real button so Ark's focus-restore can find it; a wrapping
-  // div cannot. It also merges onClick, so the trigger must not carry its own.
+  // asChild repassa o botão real para o focus-restore do Ark achá-lo; um div em volta não deixa.
+  // Também mescla o onClick, então o trigger não pode ter o seu.
   const clickableTrigger = (
     <Box onClick={open} display="inline-flex">
       {trigger}
@@ -177,7 +177,7 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
       ) : (
         <>
           {clickableTrigger}
-          {/* The same sheet as every other one here, so it leaves the same ways: drag, backdrop, Escape. */}
+          {/* A mesma folha de todas as outras daqui, então sai do mesmo jeito: arrasto, backdrop, Escape. */}
           <BottomSheet
             open={isOpen}
             historyEntry={false}

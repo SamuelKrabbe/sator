@@ -17,8 +17,8 @@ interface ComparisonDashboardProps {
 export function ComparisonDashboard({ metrics, a, b, labels }: ComparisonDashboardProps) {
     const { t, language, locale } = useLanguage()
     const breakEven = breakEvenPricePerKg(a, b, language)
-    // Falls back to the bare name: a labels map that has not caught up with a
-    // new pair must not blank the indicators.
+    // Cai no nome puro: um mapa de rótulos que ainda não alcançou um par novo
+    // não pode apagar os indicadores.
     const nameOf = (entry: ComparisonEntry) => labels[entry.id]?.short ?? entry.cultivarName
 
     return (
@@ -34,8 +34,8 @@ export function ComparisonDashboard({ metrics, a, b, labels }: ComparisonDashboa
             )}
 
             <Stack gap={3}>
-                {/* The advantage rows restate PVS/m² and plants/m² verbatim; the
-                    winner tint already carries the advantage on those rows. */}
+                {/* As linhas de vantagem repetem PVS/m² e plantas/m² ao pé da letra; o
+                    tom de vencedor já carrega a vantagem nessas linhas. */}
                 {metrics.indicators
                     .filter((i) => i.key !== 'pvsAdvantage' && i.key !== 'plantsAdvantage')
                     .map((indicator) => (
@@ -113,8 +113,8 @@ function IndicatorRow({
     )
 }
 
-// Only the winner is marked: both entries can be Sator cultivars, and the arrow
-// carries the signal where tint cannot.
+// Só o vencedor é marcado: as duas entradas podem ser cultivares Sator, e a seta
+// carrega o sinal onde o tom não carrega.
 function IndicatorValue({
     name,
     value,
@@ -139,7 +139,7 @@ function IndicatorValue({
             minW={0}
             p={3}
             borderRadius="control"
-            // Not surfaceContainer.low: in dark it is the page bg itself, and the loser's card vanished.
+            // Não surfaceContainer.low: no dark ele é o próprio fundo da página e o card perdedor sumia.
             bg={isWinner ? 'successContainer' : 'surfaceContainer'}
             color={isWinner ? 'onSuccessContainer' : 'text'}
             data-winner={isWinner ? 'true' : undefined}

@@ -7,8 +7,8 @@ export interface ShareTextMessages {
 
 export type ShareTextOutcome = 'shared' | 'copied' | null
 
-// navigator.share is called before any await: it needs the click's user activation,
-// which a preceding await can outlive. Never rejects; null is a dismissal or a failure.
+// navigator.share é chamado antes de qualquer await: precisa da ativação do clique, que
+// um await anterior pode esgotar. Nunca rejeita; null é dispensa ou falha.
 export async function shareOrCopyText(text: string, messages: ShareTextMessages): Promise<ShareTextOutcome> {
   if (typeof navigator.share === 'function') {
     try {

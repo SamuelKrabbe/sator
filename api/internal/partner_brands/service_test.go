@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Nil embed: any unstubbed method panics loudly. Only ListPartnerBrands is stubbed.
+// Embed nil: qualquer método sem stub entra em panic. Só ListPartnerBrands tem stub.
 type fakeBrandQuerier struct {
 	sqlc.Querier
 	list      []sqlc.ListPartnerBrandsRow
@@ -98,8 +98,8 @@ func TestGetLoginAnalyticsBreakdown_ReturnsMappedRows(t *testing.T) {
 	}
 }
 
-// NULL columns are the normal shape for a login whose geo lookup was
-// unavailable, so they must map to empty strings rather than panic.
+// Colunas NULL são o formato normal de um login sem geo disponível,
+// então devem virar strings vazias em vez de panic.
 func TestGetLoginAnalyticsBreakdown_NullColumnsBecomeEmptyStrings(t *testing.T) {
 	q := &fakeBrandQuerier{breakdown: []sqlc.GetLoginAnalyticsBreakdownRow{
 		{Browser: ptr("Firefox"), EventCount: 1},

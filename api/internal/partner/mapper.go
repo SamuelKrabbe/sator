@@ -45,7 +45,7 @@ func ToResponses(models []PartnerModel) []PartnerResponse {
 	return responses
 }
 
-// FromDB handles rows from CreatePartner/UpdatePartner (no joins)
+// FromDB trata linhas de CreatePartner/UpdatePartner (sem joins).
 func FromDB(row sqlc.Partner) PartnerModel {
 	return PartnerModel{
 		ID:          row.ID,
@@ -62,7 +62,7 @@ func FromDB(row sqlc.Partner) PartnerModel {
 	}
 }
 
-// FromListRow handles rows from ListPartners (includes image joins)
+// FromListRow trata linhas de ListPartners (inclui joins de imagem).
 func FromListRow(row sqlc.ListPartnersRow) PartnerModel {
 	model := PartnerModel{
 		ID:          row.ID,

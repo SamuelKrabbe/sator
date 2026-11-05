@@ -49,8 +49,8 @@ beforeEach(async () => {
 })
 
 describe('usePdfWatermark for a licensed brand', () => {
-    // The server resolves this brand to itself, so the round trip only re-derives
-    // what the session already knows.
+    // O servidor resolve esta marca para ela mesma, então a ida e volta só re-deriva
+    // o que a sessão já sabe.
     it('resolves the watermark without calling getBrsBrand', async () => {
         const { result } = renderHook(() => usePdfWatermark(true))
 
@@ -59,8 +59,8 @@ describe('usePdfWatermark for a licensed brand', () => {
         expect(getImageURLMock).toHaveBeenCalledWith('logo-1')
     })
 
-    // The regression this guards: a null brsBrand leaves brsUnavailable true, which
-    // disables Generate for every licensed brand.
+    // A regressão coberta: um brsBrand null deixa brsUnavailable true, o que desabilita
+    // Generate para toda marca licenciada.
     it('keeps Generate enabled and names the session brand in the warning', async () => {
         const { result } = renderHook(() => usePdfWatermark(true))
 
@@ -85,8 +85,8 @@ describe('usePdfWatermark for a licensed brand', () => {
 })
 
 describe('usePdfWatermark first render', () => {
-    // A reshare starts the moment loading reads false; a first render reporting
-    // false let it race the logo and fail on a BRS cultivar.
+    // Um reshare começa assim que loading lê false; um primeiro render reportando false
+    // o fazia correr contra o logo e falhar num cultivar BRS.
     it('reports loading on the very first render of a BRS report', () => {
         const seen: boolean[] = []
         renderHook(() => {
@@ -105,8 +105,8 @@ describe('usePdfWatermark at generate time', () => {
         authState.partner = { id: 'p1', logo_image_id: 'plogo-1', website_url: 'https://store.com.br' } as typeof authState.partner
     })
 
-    // The session already holds the partner, cached offline by AuthProvider; asking
-    // the server again is what sent an offline report to the bundled Basso logo.
+    // A sessão já tem o parceiro, guardado offline pelo AuthProvider; pedir de novo ao
+    // servidor é o que mandava um relatório offline para o logo Basso embutido.
     it('uses the partner the session holds instead of refetching it', async () => {
         const { result } = renderHook(() => usePdfWatermark(false))
 
@@ -130,7 +130,7 @@ describe('usePdfWatermark at generate time', () => {
 })
 
 describe('usePdfWatermark footer entries', () => {
-    // Offline in the field: the footer entries and their logos both come from the cache.
+    // Offline no campo: as entradas do rodapé e seus logos vêm do cache.
     it('puts the cached list in the report footer, logos from the logo cache', async () => {
         await replaceFooterEntries([{ id: 'c1', position: 0, partner_id: null, name: 'Acme', logo_image_id: 'clogo-1', logo_plate: 'dark', website_url: 'https://acme.example' }])
         await saveLogo('clogo-1', logoBlob(), 'brand-1', getLogoEpoch())
@@ -156,8 +156,8 @@ describe('usePdfWatermark offline', () => {
         authState.brand.can_sell_brs = false
     })
 
-    // Both calls need the network; before the cache an offline report carried the
-    // bundled Basso logos instead of the seller's own.
+    // As duas chamadas precisam de rede; antes do cache um relatório offline levava os
+    // logos Basso embutidos em vez dos do próprio vendedor.
     it('stamps the cached partner and brand logos when the presigned url cannot be had', async () => {
         await saveLogo('plogo-1', logoBlob(), 'brand-1', getLogoEpoch())
         await saveLogo('logo-1', logoBlob(), 'brand-1', getLogoEpoch())
@@ -193,8 +193,8 @@ describe('usePdfWatermark offline', () => {
         expect(result.current.brsError).toBeNull()
     })
 
-    // An approximate brand mark on a BRS report is the compliance failure, so no
-    // cache and no network still refuses.
+    // Uma marca aproximada num relatório BRS é a falha de compliance, então sem cache e
+    // sem rede ainda recusa.
     it('still refuses a BRS report when the licensed logo is neither cached nor reachable', async () => {
         authState.brand.can_sell_brs = true
         getImageURLMock.mockRejectedValue(new TypeError('Failed to fetch'))

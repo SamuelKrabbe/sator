@@ -5,8 +5,8 @@ import "github.com/google/uuid"
 type FooterEntryCreateRequest struct {
 	PartnerID *uuid.UUID `json:"partner_id"`
 	Name      string     `json:"name"`
-	// Validated by image.ResolveLogoPlate, not a struct tag: the frontends branch on
-	// the error code, and a tag failure carries none.
+	// Validado por image.ResolveLogoPlate, não por tag: os frontends desviam pelo código
+	// do erro, e uma falha de tag não traz nenhum.
 	LogoPlate  *string `json:"logo_plate"`
 	WebsiteURL *string `json:"website_url" validate:"omitempty,httpurl"`
 }

@@ -61,7 +61,7 @@ describe('useUsagePing', () => {
     })
 
     it('uses the Brasília day the server stamps, not the device day', async () => {
-        // 23:30 on the 19th in Cuiabá (UTC-4) is already the 20th in Brasília.
+        // 23:30 do dia 19 em Cuiabá (UTC-4) já é dia 20 em Brasília.
         vi.setSystemTime(new Date('2026-10-20T03:30:00Z'))
         renderHook(() => useUsagePing(true))
 

@@ -41,8 +41,8 @@ func solidJPEG(t *testing.T, width, height int) []byte {
 	return buf.Bytes()
 }
 
-// A real oversized PNG, so the guard is tested without a huge fixture: a solid
-// colour at dim x 8 still compresses to a few KB.
+// Um PNG grande de verdade, para testar a proteção sem fixture enorme: uma cor sólida
+// em dim x 8 ainda comprime para poucos KB.
 func hugePNG(t *testing.T, dim int) []byte {
 	t.Helper()
 	return solidPNG(t, dim, 8)
@@ -77,7 +77,7 @@ func TestProcessLogo_ValidJPEG(t *testing.T) {
 }
 
 func TestProcessLogo_DownscalesPreservingAspectRatio(t *testing.T) {
-	raw := solidPNG(t, 2000, 1000) // 2:1 aspect ratio
+	raw := solidPNG(t, 2000, 1000) // proporção 2:1
 	processed, err := ProcessLogo(bytes.NewReader(raw), 500)
 	if err != nil {
 		t.Fatalf("ProcessLogo: %v", err)

@@ -6,8 +6,10 @@ export interface StandardsContextValue {
   isLoading: boolean;
   error: Error | string | null;
   refetch: () => Promise<void>;
-  // Empty and never fetched for a brand that can sell BRS: its own standards are
-  // already the right answer.
+  /**
+   * Vazio e nunca buscado para marca que pode vender BRS: os padrões dela já são
+   * a resposta certa.
+   */
   brsStandards: StandardWithPms[];
   brsStandardsLoading: boolean;
   brsStandardsError: Error | string | null;

@@ -101,7 +101,7 @@ beforeEach(async () => {
 })
 
 
-// The test setup answers every media query false; the Pasto Certo fill only renders at `lg`.
+// O setup responde false a toda media query; o preenchimento do Pasto Certo só renderiza em `lg`.
 function atDesktop() {
   return vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
     matches: true,
@@ -172,7 +172,7 @@ describe('CultivarPage', () => {
 
     renderAt(`/cultivars/${A.id}`)
 
-    // The served record, not the list's empty first paint, must be what shows no source.
+    // O que mostra "sem fonte" tem de ser o registro servido, não a primeira pintura vazia da lista.
     expect(await screen.findByText(lookup(pt, 'cultivarsDetails.scale4'))).toBeInTheDocument()
     const card = screen.getByRole('region', { name: lookup(pt, 'cultivarPage.sourceCard') })
     expect(within(card).getByText('—')).toBeInTheDocument()
@@ -575,7 +575,7 @@ describe('CultivarPage details file', () => {
 
     await user.click(within(dialog).getByRole('button', { name: saveLabel }))
     await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(1))
-    // A field the file does not carry stays as the record has it.
+    // Um campo que o arquivo não traz fica como o registro tem.
     expect(updateMock).toHaveBeenCalledWith(A.id, expect.objectContaining({
       drought_tolerance: 5, dm_yield_t_ha_year: { lower: '8', upper: '20' }, cold_tolerance: 3,
     }))

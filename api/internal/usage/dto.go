@@ -10,8 +10,8 @@ type PingRequest struct {
 	DeviceID uuid.UUID `json:"device_id"`
 }
 
-// ActiveDevices is null when the range reaches past the raw window: devices are counted
-// only from raw rows, and the rollups keep no device.
+// Totals tem ActiveDevices nulo quando o intervalo passa da janela bruta: aparelhos só são
+// contados nas linhas brutas, e as consolidações não guardam aparelho.
 type Totals struct {
 	ActiveCodes   int64  `json:"active_codes"`
 	ActiveDevices *int64 `json:"active_devices"`
@@ -27,8 +27,8 @@ type Bucket struct {
 	DaysOfUse     int64  `json:"days_of_use"`
 }
 
-// Rollup and CompareRollup say that a range's early part was read in whole months, so a
-// range that starts mid-month is overstated and the UI should say so.
+// SummaryResponse usa Rollup e CompareRollup para dizer que o início do intervalo foi lido em meses
+// inteiros, então um intervalo que começa no meio do mês sai superestimado e a UI deve avisar.
 type SummaryResponse struct {
 	Totals        Totals   `json:"totals"`
 	CompareTotals Totals   `json:"compare_totals"`
@@ -45,8 +45,8 @@ type CompareValues struct {
 	DaysOfUse   int64  `json:"days_of_use"`
 }
 
-// Compare is null for the device_type and os dimensions when the comparison range reaches
-// past the raw window: those exist nowhere but in raw rows, so there is nothing to compare.
+// BreakdownRow tem Compare nulo para device_type e os quando a comparação passa da janela bruta:
+// essas dimensões só existem nas linhas brutas, então não há o que comparar.
 type BreakdownRow struct {
 	Key         string         `json:"key"`
 	Label       string         `json:"label"`

@@ -17,17 +17,17 @@ export interface FooterEntriesState {
   create: (data: CreateFooterEntryRequest) => Promise<FooterEntry>;
   update: (id: string, data: UpdateFooterEntryRequest) => Promise<FooterEntry>;
   remove: (id: string) => Promise<void>;
-  /** Moves an entry one place; rejects with the list already restored. */
+  /** Move uma entrada uma posição; rejeita com a lista já restaurada. */
   move: (id: string, direction: -1 | 1) => Promise<void>;
 }
 
-// Local to the page: nothing else in the console reads footer entries, so a provider
-// above the router would only fetch them for every other screen.
+/** Local à página: nada mais no console lê entradas de rodapé, então um provider acima do router
+    só as buscaria em todas as outras telas. */
 export function useFooterEntries(): FooterEntriesState {
   const [entries, setFooterEntries] = useState<FooterEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
-  // A sync landing after a newer one must not paint the older list over it.
+  // Uma sincronização que chega depois de outra mais nova não pode pintar a lista velha por cima.
   const requestRef = useRef(0);
 
   const refetch = useCallback(async () => {
@@ -76,14 +76,14 @@ export function useFooterEntries(): FooterEntriesState {
     const previous = entries;
     const next = [...entries];
     [next[from], next[to]] = [next[to], next[from]];
-    // Optimistic: an arrow that waits a round trip reads as a missed tap.
+    // Otimista: uma seta que espera a ida e volta parece toque perdido.
     requestRef.current++;
     setFooterEntries(next);
     try {
       setFooterEntries(await reorderFooterEntries(next.map((c) => c.id)));
     } catch (err) {
       setFooterEntries(previous);
-      // A mismatch means the list changed elsewhere; the fresh one is the answer.
+      // Mismatch quer dizer que a lista mudou em outro lugar; a lista nova é a resposta.
       void refetch();
       throw err;
     }

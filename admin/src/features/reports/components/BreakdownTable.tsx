@@ -8,10 +8,10 @@ import { DeltaText } from "./DeltaText";
 export interface BreakdownTableProps {
   rows: BreakdownRow[];
   dimension: Dimension;
-  /** The metric the change column compares. */
+  /** A métrica que a coluna de variação compara. */
   metric: Metric;
   showUsd: boolean;
-  /** Called with the row's key when its name is activated. */
+  /** Chamado com a chave da linha quando o nome dela é ativado. */
   onRowClick?: (key: string) => void;
   isRowClickable?: (row: BreakdownRow) => boolean;
 }
@@ -25,7 +25,7 @@ export function BreakdownTable({ rows, dimension, metric, showUsd, onRowClick, i
   };
 
   return (
-    // Its own scroller: the table is wider than a phone and must not push the page.
+    // Scroller próprio: a tabela é mais larga que um celular e não pode empurrar a página.
     <Box overflowX="auto" border="1px solid" borderColor="border" borderRadius="surface" bg="surface" tabIndex={0} role="region" aria-label={t("reports.breakdownTitle")}>
       <Table.Root size="sm" minW="640px">
         <Table.Header>

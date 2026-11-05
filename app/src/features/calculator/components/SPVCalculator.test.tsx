@@ -64,23 +64,23 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     login: loginMock,
 }))
 
-// AuthProvider loads the seller with getPartnerByID, so every authenticated render needs it.
+// O AuthProvider carrega o vendedor com getPartnerByID; todo render autenticado precisa dele.
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
 }))
 
-// CultivarsProvider bootstraps on every mount, so its sync needs a mock.
+// O CultivarsProvider faz bootstrap a cada montagem, então a sync dele precisa de mock.
 vi.mock('@/features/cultivars/api', () => ({
     getCultivars: getCultivarsMock,
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
 }))
 
-// useStandards bootstraps on every mount too.
+// O useStandards também faz bootstrap a cada montagem.
 vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
 }))
 
-// BRS standards are fetched whenever the selected cultivar is is_brs.
+// Os padrões BRS são buscados sempre que a cultivar selecionada é is_brs.
 vi.mock('@/features/standards/brsApi', () => ({
     getBrsStandards: getBrsStandardsMock,
     getCachedBrsStandards: vi.fn().mockResolvedValue([]),
@@ -91,7 +91,7 @@ const { buildPdfDocumentMock, downloadFileMock } = vi.hoisted(() => ({
     downloadFileMock: vi.fn(),
 }))
 
-// A real jsPDF document is not exercisable under jsdom; only delivery matters here.
+// Um documento jsPDF real não roda no jsdom; aqui só a entrega importa.
 vi.mock('@/lib/pdf', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     buildPdfDocument: buildPdfDocumentMock,
@@ -109,8 +109,8 @@ vi.mock('@/lib/share', async (importOriginal) => ({
 function brand(): AuthBrandResponse {
     return {
         id: 'brand-1',
-        // Empty partner_id keeps AuthProvider's partner-sync effect a no-op,
-        // so getPartnerByID's resolved value doesn't matter for this test.
+        // partner_id vazio deixa o efeito de sync do parceiro no AuthProvider sem efeito,
+        // então o valor resolvido de getPartnerByID não importa aqui.
         partner_id: '',
         logo_image_id: '',
         name: 'Test Brand',
@@ -160,7 +160,7 @@ beforeEach(() => {
     downloadFileMock.mockImplementation(() => {})
 })
 
-// Both comparison tests need a calculated result on screen first.
+// Os dois testes de comparação precisam antes de um resultado calculado na tela.
 async function loginFillAndCalculate(user: ReturnType<typeof userEvent.setup>) {
     acceptLegalTerms()
     loginMock.mockResolvedValue(brand())
@@ -193,15 +193,14 @@ async function loginFillAndCalculate(user: ReturnType<typeof userEvent.setup>) {
     await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
 }
 
-// Step 3 of the P5b calculator task: same sequence as loginFillAndCalculate,
-// exposed under the brief's expected name for the emphasis test below.
+// Mesma sequência de loginFillAndCalculate, com o nome que o teste de ênfase abaixo espera.
 async function renderCalculatedResult() {
     const user = userEvent.setup()
     await loginFillAndCalculate(user)
 }
 
 describe('SPVCalculator flow', () => {
-    // Runs the same heaviest sequence as the tests below, so it needs their timeout.
+    // Roda a mesma sequência pesada dos testes abaixo, então precisa do mesmo timeout.
     it('shows the same em dash as the cultivar cards while no PMS is known', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -217,15 +216,15 @@ describe('SPVCalculator flow', () => {
         expect(emphasised).toHaveLength(1)
     }, 15000)
 
-    // Heaviest interaction in the suite; 5000ms is too tight on a slow runner.
+    // Interação mais pesada da suíte; 5000ms é pouco num runner lento.
     it('calculates and displays SPV results for a filled-in form', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
 
         await loginAs('ABCD')
 
-        // Lands on "/" (the calculator) after login; wait for the cultivar
-        // options (loaded async via the mocked cultivars API) to be selectable.
+        // Após o login cai em "/" (a calculadora); espera as opções de cultivar, carregadas
+        // de forma assíncrona pela API mockada, ficarem selecionáveis.
         const user = userEvent.setup()
         const [cultivarSelect] = await waitFor(() => {
             const combos = screen.getAllByRole('combobox')
@@ -236,8 +235,8 @@ describe('SPVCalculator flow', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: cultivar().name }))
 
-        // Picking a value auto-advances and opens the next select, so no
-        // need to click its trigger — just pick straight from the listbox.
+        // Escolher um valor avança e abre o próximo select, então não é preciso clicar no
+        // gatilho: escolhe direto na listbox.
         await user.click(await screen.findByRole('option', { name: 'Podium' }))
 
         await user.click(await screen.findByRole('option', { name: 'A lanço' }))
@@ -271,12 +270,12 @@ describe('SPVCalculator flow', () => {
 
         await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
 
-        // Derived from the real utility so the assertion cannot drift from the formula.
+        // Derivado do utilitário real para a asserção não se descolar da fórmula.
         const expected = calculateResults(form, cultivar(), standards(), 'pt')
 
         await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
-        // The result screen formats counts at render (they are no longer
-        // rounded in the calculation), so the expectation formats too.
+        // A tela de resultado formata as contagens no render (o cálculo não arredonda mais),
+        // então a expectativa também formata.
         expect(
             screen.getByText(formatCountValue(parseCalculatedNumber(expected.pureAndViableSeedsPerM2), 'pt-BR')),
         ).toBeInTheDocument()
@@ -287,13 +286,13 @@ describe('SPVCalculator flow', () => {
             screen.getByText(formatCurrency(parseCalculatedNumber(expected.investmentPerHectare), 'pt')),
         ).toBeInTheDocument()
 
-        // Generating the PDF is out of scope under jsdom; only the trigger is asserted.
+        // Gerar o PDF está fora do escopo no jsdom; só o gatilho é verificado.
         await waitFor(() =>
             expect(screen.getAllByRole('button', { name: 'Gerar PDF' })).toHaveLength(1),
         )
     }, 15000)
 
-    // Enter in the last field must submit natively, like clicking Calculate.
+    // Enter no último campo deve submeter nativamente, como clicar em Calcular.
     it('calculates when Enter is pressed in the last field', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -327,8 +326,8 @@ describe('SPVCalculator flow', () => {
         await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
     }, 15000)
 
-    // motion makes a whileTap wrapper focusable, so Tab used to land on a div that
-    // Enter cannot activate.
+    // O motion torna focável um wrapper com whileTap, então o Tab caía numa div que o
+    // Enter não ativa.
     it('calculates when Tab moves from the last field to the button and Enter is pressed', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -362,22 +361,22 @@ describe('SPVCalculator flow', () => {
         await user.keyboard('{Enter}')
 
         await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
-        // The result's own press wrappers must stay out of the Tab order too.
-        // Ark parts (the toast root) are focusable on purpose; a bare div is not.
+        // Os wrappers de toque do resultado também ficam fora da ordem de Tab. Partes do Ark
+        // (a raiz do toast) são focáveis de propósito; uma div solta não.
         const wrappers = screen.getAllByRole('button').map(button => button.parentElement)
         expect(wrappers.filter(el => el?.getAttribute('tabindex') === '0' && !el.hasAttribute('data-scope'))).toHaveLength(0)
     }, 15000)
 
-    // Guards the crash where a cultivar change left customPMS null while the field
-    // rendered empty, so Calculate sailed past validation.
+    // Protege contra o crash em que trocar a cultivar deixava customPMS null com o campo
+    // vazio, e o Calcular passava pela validação.
     it('requires a typed PMS after switching to a cultivar with no recorded value for the selected standard', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
 
         const cultivarA: CultivarResponse = { ...cultivar(), id: 'cultivar-a', name: 'BRS Piatã' }
         const cultivarB: CultivarResponse = { ...cultivar(), id: 'cultivar-b', name: 'BRS Zuri' }
-        // Podium has a recorded PMS for cultivar A only — cultivar B has no
-        // record, which is exactly the gap the bug fell into.
+        // O Podium tem PMS registrado só para a cultivar A; a B não tem registro, que é
+        // exatamente a lacuna em que o bug caía.
         const gappedStandards: StandardWithPms[] = [
             { id: 'podium', name: 'Podium', pms: { [cultivarA.id]: 25 } },
         ]
@@ -402,30 +401,29 @@ describe('SPVCalculator flow', () => {
         await user.click(await screen.findByRole('option', { name: 'Podium' }))
         await user.click(await screen.findByRole('option', { name: 'A lanço' }))
 
-        // Podium is recorded for cultivar A: the PMS field renders read-only.
+        // O Podium está registrado para a cultivar A: o campo de PMS aparece somente leitura.
         expect(await screen.findByTestId('known-pms-input')).toBeInTheDocument()
         expect(screen.queryByTestId('custom-pms-input')).not.toBeInTheDocument()
 
-        // The method pick advances to the next field on a timer; let it land, or it steals
-        // focus from the standard select the next cultivar pick opens.
+        // A escolha do método avança para o próximo campo num timer; deixe-o chegar, ou ele rouba
+        // o foco do select de padrão que a próxima escolha de cultivar abre.
         await waitFor(() => expect(document.activeElement).toHaveAttribute('inputmode', 'decimal'))
 
-        // Switch only the cultivar — the standard selection (Podium) is
-        // left untouched, same as the reported reproduction.
+        // Troca só a cultivar; a seleção de padrão (Podium) fica intacta, como na reprodução
+        // relatada.
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: cultivarB.name }))
 
-        // Close it deterministically rather than racing FormSelect's delayed re-open.
+        // Fecha de forma determinística em vez de disputar com a reabertura atrasada do FormSelect.
         await waitFor(() => expect(screen.getByRole('option', { name: 'Podium' })).toBeInTheDocument())
         await user.keyboard('{Escape}')
 
-        // Podium has no record for cultivar B: the field must now render
-        // editable and empty, not stale.
+        // O Podium não tem registro para a cultivar B: o campo deve aparecer editável e vazio,
+        // não obsoleto.
         const customPmsInput = await screen.findByTestId('custom-pms-input')
         expect(customPmsInput).toHaveValue('')
         expect(screen.queryByTestId('known-pms-input')).not.toBeInTheDocument()
 
-        // Fill in every other field, but deliberately leave the PMS blank.
         const otherInputs = screen
             .getAllByRole('textbox')
             .filter(el => el.getAttribute('data-testid') !== 'custom-pms-input')
@@ -440,12 +438,11 @@ describe('SPVCalculator flow', () => {
 
         await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
 
-        // Must neither crash nor produce a result: the form is rejected until a PMS is typed.
+        // Não pode quebrar nem produzir resultado: o form é rejeitado até um PMS ser digitado.
         await waitFor(() => expect(customPmsInput).toHaveFocus())
         expect(screen.getAllByText('Campo obrigatório.')).toHaveLength(1)
         expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument()
 
-        // Typing a value now lets the same submission succeed.
         await user.type(customPmsInput, '9,5')
         await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
         await waitFor(() => expect(screen.getByText('Resultados da análise')).toBeInTheDocument())
@@ -467,7 +464,7 @@ describe('SPVCalculator flow', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: cultivar().name }))
 
-        // Picking a cultivar should open the standard select, not just focus it.
+        // Escolher uma cultivar deve abrir o select de padrão, não só focá-lo.
         await waitFor(() => expect(screen.getByRole('option', { name: 'Podium' })).toBeInTheDocument())
     }, 15000)
 
@@ -500,7 +497,7 @@ describe('SPVCalculator flow', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: ownCultivar.name }))
 
-        // Picking a cultivar auto-opens the standard select — no extra click.
+        // Escolher uma cultivar abre sozinho o select de padrão, sem clique extra.
         expect(await screen.findByRole('option', { name: 'Revestida' })).toBeInTheDocument()
         expect(screen.queryByRole('option', { name: 'Podium' })).not.toBeInTheDocument()
         await user.keyboard('{Escape}')
@@ -512,8 +509,8 @@ describe('SPVCalculator flow', () => {
         expect(screen.queryByRole('option', { name: 'Revestida' })).not.toBeInTheDocument()
     }, 15000)
 
-    // Guards the retained standard id that pointed at nothing after a BRS switch and
-    // silently read as "Other".
+    // Protege contra o id de padrão retido que apontava para nada após trocar de BRS e
+    // era lido em silêncio como "Outro".
     it('clears the retained standard selection when switching between a BRS and non-BRS cultivar', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -525,8 +522,8 @@ describe('SPVCalculator flow', () => {
             { ...ownCultivar, details: null },
             { ...brsCultivar, details: null },
         ])
-        // Recorded for ownCultivar, so selecting it renders the read-only
-        // known-PMS box rather than the editable custom one.
+        // Registrado para ownCultivar, então selecioná-la mostra a caixa somente leitura de PMS
+        // conhecido, não a editável.
         getStandardsMock.mockResolvedValue([{ id: 'revestida', name: 'Revestida', pms: { [ownCultivar.id]: 22 } }])
         getBrsStandardsMock.mockResolvedValue([
             { id: 'podium', name: 'Podium', pms: {} },
@@ -549,8 +546,8 @@ describe('SPVCalculator flow', () => {
         expect(await screen.findByTestId('known-pms-input')).toBeInTheDocument()
         expect(screen.queryByTestId('custom-pms-input')).not.toBeInTheDocument()
 
-        // Close the auto-opened method select first: jsdom has no layout, so zag deems the
-        // tapped input unfocusable and hands focus back to the select, closing the list.
+        // Fecha antes o select de método aberto sozinho: o jsdom não tem layout, então o zag julga o
+        // input tocado não focável e devolve o foco ao select, fechando a lista.
         await screen.findByRole('option', { name: 'A lanço' })
         await user.keyboard('{Escape}')
         await waitFor(() => expect(screen.getAllByRole('combobox')[2]).toHaveFocus())
@@ -558,12 +555,12 @@ describe('SPVCalculator flow', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: brsCultivar.name }))
 
-        // Standard select auto-opens post-switch (same advanceOnSelect as
-        // every other pick) — close it deterministically before asserting.
+        // O select de padrão abre sozinho após a troca (o mesmo advanceOnSelect de toda escolha);
+        // feche-o de forma determinística antes de verificar.
         await waitFor(() => expect(screen.getByRole('option', { name: 'Podium' })).toBeInTheDocument())
         await user.keyboard('{Escape}')
 
-        // A cleared selection renders the known-PMS branch, not a stale custom field.
+        // Uma seleção limpa mostra o ramo de PMS conhecido, não um campo personalizado obsoleto.
         expect(screen.queryByTestId('custom-pms-input')).not.toBeInTheDocument()
         expect(await screen.findByTestId('known-pms-input')).toBeInTheDocument()
     }, 15000)
@@ -574,9 +571,8 @@ describe('SPVCalculator flow', () => {
 
         await user.click(screen.getByRole('button', { name: /adicionar à comparação/i }))
 
-        // The form keeps its values so the user can tweak one and add again.
+        // O formulário mantém os valores para o usuário ajustar um e adicionar de novo.
         expect(await screen.findByDisplayValue(cultivar().name)).toBeInTheDocument()
-        // The result panel is gone until the user calculates again.
         expect(screen.queryByText(/resultados da análise/i)).not.toBeInTheDocument()
     }, 15000)
 
@@ -589,8 +585,8 @@ describe('SPVCalculator flow', () => {
         expect(screen.queryByDisplayValue(cultivar().name)).not.toBeInTheDocument()
     }, 15000)
 
-    // Guards the skeleton that replaced the standard trigger mid-load, so the delayed
-    // focus advance skipped past it and opened the method select.
+    // Protege contra o skeleton que substituía o gatilho de padrão durante o carregamento, e o
+    // avanço de foco atrasado o pulava e abria o select de método.
     it('keeps the standard select in the focus chain while its BRS-resolved options load', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -598,8 +594,8 @@ describe('SPVCalculator flow', () => {
         const brsCultivar: CultivarResponse = { ...cultivar(), id: 'cultivar-brs', name: 'BRS Zuri', is_brs: true }
         getCultivarsMock.mockResolvedValue([brsCultivar])
         getCultivarsWithDetailsMock.mockResolvedValue([{ ...brsCultivar, details: null }])
-        // Never resolves within the test, so standardsLoading stays true long
-        // enough to assert the trigger's state deterministically.
+        // Nunca resolve durante o teste, então standardsLoading fica true tempo suficiente para
+        // verificar o estado do gatilho de forma determinística.
         getBrsStandardsMock.mockReturnValue(new Promise<StandardWithPms[]>(() => {}))
 
         await loginAs('ABCD')
@@ -614,8 +610,8 @@ describe('SPVCalculator flow', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: brsCultivar.name }))
 
-        // Cultivar, standard, method — the standard trigger must not vanish
-        // while loading, or focusNextField advances past it.
+        // Cultivar, padrão, método: o gatilho de padrão não pode sumir durante o carregamento,
+        // ou o focusNextField o pula.
         const combos = await waitFor(() => {
             const found = screen.getAllByRole('combobox')
             expect(found).toHaveLength(3)
@@ -647,7 +643,7 @@ describe('SPVCalculator flow', () => {
         await user.click(cultivarSelect)
         await user.click(await screen.findByRole('option', { name: brsCultivar.name }))
 
-        // The delayed advance has run by now; the method select must still be closed.
+        // O avanço atrasado já rodou; o select de método tem de continuar fechado.
         await act(() => new Promise((r) => setTimeout(r, 150)))
         const method = screen.getByRole('combobox', { name: 'Método de plantio' })
         expect(method).toHaveAttribute('aria-expanded', 'false')
@@ -660,14 +656,14 @@ describe('SPVCalculator first load', () => {
         localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify(brand()))
     })
 
-    // Before the lists land, "Nenhuma cultivar" and a lone "Outro" read as the final answer.
+    // Antes de as listas chegarem, "Nenhuma cultivar" e um "Outro" sozinho parecem a resposta final.
     it('says loading, not none, while the cultivars and the standards are still on their way', async () => {
         let resolveCultivars: (rows: CultivarResponse[]) => void = () => {}
         let resolveStandards: (rows: StandardWithPms[]) => void = () => {}
         getCultivarsMock.mockReturnValue(new Promise((resolve) => { resolveCultivars = resolve }))
         getCultivarsWithDetailsMock.mockReturnValue(new Promise(() => {}))
         getStandardsMock.mockReturnValue(new Promise((resolve) => { resolveStandards = resolve }))
-        // Earlier tests leave rows in the fake IndexedDB; a cache hit is not a first load.
+        // Testes anteriores deixam linhas no IndexedDB falso; acerto de cache não é primeira carga.
         await deleteAllCultivars()
         await replaceAllStandards([], brand().id)
         const user = userEvent.setup()
@@ -713,7 +709,7 @@ describe('SPVCalculator inline required-field errors', () => {
             expect(combos).toHaveLength(3)
             return combos
         })
-        // Sign-in raises its own welcome toast; only what Calculate raises counts.
+        // O login dispara o próprio toast de boas-vindas; só conta o que o Calcular dispara.
         create.mockClear()
         return { user, cultivarSelect }
     }
@@ -724,7 +720,7 @@ describe('SPVCalculator inline required-field errors', () => {
         await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
 
         expect(create).not.toHaveBeenCalled()
-        // Cultivar, standard, method, then purity, viability, pegamento, kg/ha and price.
+        // Cultivar, padrão, método, depois pureza, viabilidade, pegamento, kg/ha e preço.
         expect(await screen.findAllByText('Campo obrigatório.')).toHaveLength(8)
         await waitFor(() => expect(cultivarSelect).toHaveFocus())
     }, 15000)
@@ -751,7 +747,7 @@ describe('SPVCalculator inline required-field errors', () => {
         expect(create).not.toHaveBeenCalled()
     }, 15000)
 
-    // The result renders beside or below the form, out of the reading position, so it is spoken.
+    // O resultado aparece ao lado ou abaixo do form, fora da posição de leitura, então é falado.
     it('announces the headline result through a live region', async () => {
         const user = userEvent.setup()
         await loginFillAndCalculate(user)
@@ -773,7 +769,7 @@ describe('SPVCalculator inline required-field errors', () => {
     it('errors clear once a valid calculation runs', async () => {
         const user = userEvent.setup()
         await loginFillAndCalculate(user)
-        // A result on screen came from a valid run; break the form and fail once.
+        // Um resultado na tela veio de uma execução válida; quebra o form e falha uma vez.
         await user.clear(screen.getByLabelText(/Viabilidade/))
         await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
         expect(await screen.findAllByText('Campo obrigatório.')).toHaveLength(1)
@@ -805,7 +801,7 @@ describe('SPVCalculator load channel', () => {
         )
 
         expect(await screen.findByDisplayValue(cultivar().name)).toBeInTheDocument()
-        // history.state survives a reload, so the entry must not still carry the load.
+        // O history.state sobrevive a um reload, então a entrada não pode continuar com o load.
         await waitFor(() => expect(screen.getByTestId('router-state')).toHaveTextContent('null'))
     }, 15000)
 
@@ -938,8 +934,8 @@ describe('SPVCalculator comparison hint, clear with undo and PDF delivery', () =
         const user = userEvent.setup()
         await loginFillAndCalculate(user)
 
-        // Both waits are on real async work (a lazy module, then the PDF build), which
-        // a loaded runner stretches past findBy's 1000ms default.
+        // As duas esperas são trabalho assíncrono real (um módulo lazy, depois o build do PDF),
+        // que um runner carregado estica além do padrão de 1000ms do findBy.
         await user.click(await screen.findByRole('button', { name: 'Gerar PDF' }, { timeout: 10000 }))
         const dialog = await screen.findByRole('dialog')
         await user.click(within(dialog).getByRole('button', { name: 'Gerar relatório' }))
@@ -1024,7 +1020,7 @@ describe('SPVCalculator edit from the comparison', () => {
         act(() => undoCall![0].action!.onClick())
 
         await waitFor(() => expect(storedIds()).toEqual(['a', 'b']))
-        // The combobox refills its input in an effect after the form state changes.
+        // O combobox reabastece o input num efeito depois que o estado do form muda.
         await waitFor(() => expect(screen.queryByDisplayValue(cultivar().name)).not.toBeInTheDocument())
         expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument()
     }, 20000)
@@ -1083,7 +1079,7 @@ describe('SPVCalculator restore from the history', () => {
         expect(await screen.findByDisplayValue(cultivar().name)).toBeInTheDocument()
         expect(screen.getByLabelText(/^Área/)).toHaveValue('12')
         await waitFor(() => expect(scroll).toHaveBeenCalled())
-        // Nothing is focused: a keyboard opening would cover the result it came to read.
+        // Nada focado: um teclado aberto cobriria o resultado que o usuário veio ler.
         expect(document.activeElement).toBe(document.body)
         expect(create).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Cálculo restaurado' }))
         await waitFor(() => expect(screen.getByTestId('router-state')).toHaveTextContent('null'))
@@ -1113,7 +1109,7 @@ describe('SPVCalculator restore from the history', () => {
 describe('SPVCalculator reverse calculation', () => {
     const FORM_KEY = 'spv-calculator-form'
 
-    // PMS 200 is typed ("Outro"), so the numbers match the formula's worked example.
+    // PMS 200 é digitado ("Outro"), então os números batem com o exemplo resolvido da fórmula.
     const targetForm = (overrides: Partial<FormState> = {}): FormState => ({
         cultivarName: cultivar().name,
         cultivarStandard: 'other',
@@ -1139,8 +1135,8 @@ describe('SPVCalculator reverse calculation', () => {
     })
 
     async function calculate(user: ReturnType<typeof userEvent.setup>) {
-        // The input shows the seeded name before the list loads, and Calculate does nothing
-        // until it has: an option in the list is the sign it is there.
+        // O input mostra o nome semeado antes de a lista carregar, e Calcular nada faz até ela
+        // chegar: uma opção na lista é o sinal de que chegou.
         await user.click(await screen.findByDisplayValue(cultivar().name))
         await screen.findByRole('option', { name: cultivar().name })
         await user.keyboard('{Escape}')

@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// ImageModel is a full row from the images table.
+// ImageModel é uma linha completa da tabela images.
 type ImageModel struct {
 	ID         uuid.UUID
 	StorageKey string
@@ -17,8 +17,8 @@ type ImageModel struct {
 	CreatedAt  time.Time
 }
 
-// What other domains embed when they LEFT JOIN images. Pointers because the join is
-// optional: the id can be null, or dangle on an otherwise-required FK.
+// ImageSummaryModel é o que outros domínios embutem ao fazer LEFT JOIN em images. Ponteiros
+// porque o join é opcional: o id pode ser null ou pender numa FK obrigatória.
 type ImageSummaryModel struct {
 	StorageKey string
 	MimeType   string
@@ -27,7 +27,7 @@ type ImageSummaryModel struct {
 	Hash       *string
 }
 
-// PresignedURL is a resolved download URL for an image, paired with when it expires.
+// PresignedURL é uma URL de download resolvida de uma imagem, com sua expiração.
 type PresignedURL struct {
 	URL       string
 	ExpiresAt time.Time

@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// In-memory provider so integration tests exercise upload/delete/presign without R2.
+// MemoryStorage é um provider em memória para os testes de integração exercitarem upload/delete/presign sem R2.
 type MemoryStorage struct {
 	mu      sync.Mutex
 	objects map[string][]byte
@@ -47,7 +47,7 @@ func (m *MemoryStorage) PresignDownloadURL(_ context.Context, key string, expire
 	return fmt.Sprintf("https://storage.test/%s?expires=%d", key, time.Now().Add(expires).Unix()), nil
 }
 
-// Get returns the raw bytes stored under key, for assertions.
+// Get devolve os bytes guardados em key, para asserções.
 func (m *MemoryStorage) Get(key string) ([]byte, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

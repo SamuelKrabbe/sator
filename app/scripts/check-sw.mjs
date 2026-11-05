@@ -1,8 +1,6 @@
 #!/usr/bin/env node
-// src/lib/pwa.ts registers /sw.js as a classic script, so the built worker must
-// parse as one. Rollup's `es` output happens to emit no import/export today
-// because Workbox is bundled — a top-level import in sw.ts would break
-// registration silently, on devices only. Runs against dist/ after a build.
+// src/lib/pwa.ts registra /sw.js como script clássico. Um import no topo de sw.ts
+// quebraria o registro em silêncio, e só no aparelho.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'

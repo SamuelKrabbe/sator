@@ -40,8 +40,8 @@ type CreateRefreshTokenParams struct {
 	ExpiresAt   time.Time `json:"expires_at"`
 }
 
-// Prunes the subject's expired rows on the way: nothing else removes a token
-// whose device never came back.
+// Aproveita para apagar as linhas vencidas do sujeito: nada mais remove o token
+// de um aparelho que nunca voltou.
 func (q *Queries) CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) error {
 	_, err := q.db.Exec(ctx, createRefreshToken,
 		arg.SubjectID,

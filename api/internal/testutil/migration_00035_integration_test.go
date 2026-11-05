@@ -8,7 +8,7 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
-// Rows sent before the key existed cannot be matched up, so each must stay its own quote.
+// Linhas enviadas antes da chave existir não têm como ser pareadas, então cada uma fica como cotação própria.
 func TestMigration00035_BackfillsEachRowAsItsOwnQuote(t *testing.T) {
 	db := SetupScratchAt(t, 34)
 	if _, err := db.Exec(`

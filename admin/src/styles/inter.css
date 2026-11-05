@@ -1,8 +1,5 @@
-/* Latin-only subset of Inter Variable: app/ is an offline-first PWA and the
-   other five unicode-range subsets (cyrillic, cyrillic-ext, greek, greek-ext,
-   vietnamese) would otherwise all land in the Workbox precache for a spec
-   that only needs Latin. Ranges copied verbatim from the package's own
-   wght.css — do not hand-edit them. */
+/* Só o subconjunto latino da Inter Variable: os outros cinco unicode-range iriam
+   todos para o precache do Workbox. Faixas copiadas do wght.css do pacote; não edite à mão. */
 @font-face {
   font-family: 'Inter Variable';
   font-style: normal;

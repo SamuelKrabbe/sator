@@ -20,7 +20,7 @@ type UserInviteResponse struct {
 	EmailSent bool `json:"emailSent"`
 }
 
-// Same origin and language fields as the create request, for the link in the mail.
+// UserInviteResendRequest tem os mesmos campos de origem e idioma do create, para o link do email.
 type UserInviteResendRequest struct {
 	AppURL string `json:"appURL" validate:"required,httpurl"`
 	Lang   string `json:"lang"`
@@ -28,10 +28,10 @@ type UserInviteResendRequest struct {
 
 type UserCreateRequest struct {
 	Email string `json:"email"`
-	// The caller's own origin, used to build the invite link instead of a hardcoded
-	// one. Must match an entry in config.AllowedInviteOrigins.
+	// AppURL é a origem do próprio chamador, usada no link do convite em vez de uma fixa.
+	// Precisa constar em config.AllowedInviteOrigins.
 	AppURL string `json:"appURL" validate:"required,httpurl"`
-	// Picks the invite email's copy; emailtext falls back to pt when empty.
+	// Lang escolhe o texto do email de convite; emailtext cai em pt quando vazio.
 	Lang string `json:"lang"`
 }
 

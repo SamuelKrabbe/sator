@@ -15,8 +15,8 @@ func wasRefreshed(c *client) bool {
 	}
 }
 
-// A brand session must learn its own licence flipped without the server ever
-// telling it that some other brand was edited.
+// Uma sessão de marca precisa saber que a própria licença mudou sem o servidor jamais
+// contar que outra marca foi editada.
 func TestRefreshSessionsReachesOnlyTheNamedBrand(t *testing.T) {
 	s := newTestService()
 	target := s.addTestClient(partnerauth.SubjectType, "brand-1")
@@ -32,8 +32,8 @@ func TestRefreshSessionsReachesOnlyTheNamedBrand(t *testing.T) {
 	}
 }
 
-// Moving the default BRS holder changes which standards every unlicensed brand
-// should see, so that one is a fan-out — but still only to brand sessions.
+// Mover o detentor BRS padrão muda os padrões que toda marca sem licença deve ver,
+// então esse é um fan-out — mas ainda só para sessões de marca.
 func TestRefreshAllSessionsReachesEveryBrandAndNoStaffSession(t *testing.T) {
 	s := newTestService()
 	first := s.addTestClient(partnerauth.SubjectType, "brand-1")
@@ -50,7 +50,7 @@ func TestRefreshAllSessionsReachesEveryBrandAndNoStaffSession(t *testing.T) {
 	}
 }
 
-// Two refreshes in a row must not block the caller on a full channel.
+// Dois refreshes seguidos não podem bloquear quem chama num canal cheio.
 func TestRefreshSessionsIsIdempotentWhileUndelivered(t *testing.T) {
 	s := newTestService()
 	target := s.addTestClient(partnerauth.SubjectType, "brand-1")

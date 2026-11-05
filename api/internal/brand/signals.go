@@ -2,8 +2,8 @@ package brand
 
 import "github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 
-// The slice of sse.EventService this package calls; an interface so integration
-// tests can record which sessions were told.
+// SessionSignaller é a fatia de sse.EventService que este pacote chama; interface para
+// os testes de integração registrarem quais sessões foram avisadas.
 type SessionSignaller interface {
 	Broadcast(e sqlc.Event)
 	RevokeSessions(subjectType, subjectID, reason string)

@@ -8,8 +8,7 @@ import { usePlateLabels } from "./logoInk";
 declare const __APP_NAME__: string;
 declare const __CLIENT_APP_NAME__: string;
 
-// Each preview says where it is, or a reader has to guess why the same logo is
-// shown twice.
+/** Cada prévia diz onde fica, ou o leitor precisa adivinhar por que o mesmo logo aparece duas vezes. */
 export function LogoPreviewFrame({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
     return (
         <Stack gap={1}>
@@ -25,14 +24,14 @@ interface PlateFieldProps {
     url: string | null;
     plate: LogoPlate;
     isLoading?: boolean;
-    /** Omitted where the plate is shown but not editable. */
+    /** Omitido onde a placa aparece mas não é editável. */
     onPlateChange?: (plate: LogoPlate) => void;
-    /** Where this artwork appears, for a logo that is not a brand's. */
+    /** Onde esta arte aparece, para um logo que não é de marca. */
     where?: { label: string; hint?: string };
 }
 
-// The artwork at a size a plate decision can be made from, over the picker that
-// changes it. Shared so the review panel and the upload form cannot drift.
+/** A arte num tamanho que permite decidir a placa, sobre o seletor que a muda. Compartilhado
+    para o painel de revisão e o formulário de upload não divergirem. */
 export function LogoPlateField({ name, url, plate, isLoading, onPlateChange, where }: PlateFieldProps) {
     const { t } = useLanguage();
     const plateLabels = usePlateLabels();
@@ -67,8 +66,8 @@ export function LogoPlateField({ name, url, plate, isLoading, onPlateChange, whe
                 </Flex>
             </LogoPreviewFrame>
 
-            {/* The picker stays under the preview it repaints, so a phone
-                does not scroll past a second preview to reach it. */}
+            {/* O seletor fica sob a prévia que ele repinta, para o celular
+                 não rolar além de uma segunda prévia até chegar nele. */}
             <RadioGroup.Root
                 value={plate}
                 onValueChange={(e) => onPlateChange?.(e.value as LogoPlate)}
@@ -79,8 +78,8 @@ export function LogoPlateField({ name, url, plate, isLoading, onPlateChange, whe
                 </Text>
                 <HStack gap={3}>
                     {PLATE_SWATCHES.map(({ plate: value, hex }) => (
-                        // No radio dot, which read as a second swatch beside a chip. The ring rides
-                        // on the item: the hidden input takes focus and shows nothing.
+                        // Sem o ponto do radio, que parecia uma segunda amostra ao lado do chip. O anel fica no
+                        // item: o input oculto recebe o foco e não mostra nada.
                         <RadioGroup.Item
                             key={value}
                             value={value}
@@ -104,8 +103,8 @@ export function LogoPlateField({ name, url, plate, isLoading, onPlateChange, whe
                                         h="4"
                                         borderRadius="control"
                                         border="1px solid"
-                                        // outline, not border: the light chip is white on a white
-                                        // dialog, and a decorative hairline left it invisible.
+                                        // outline, não border: o chip claro é branco num diálogo branco, e
+                                        // um hairline decorativo o deixava invisível.
                                         borderColor="outline"
                                         style={{ backgroundColor: hex }}
                                     />
@@ -122,8 +121,8 @@ export function LogoPlateField({ name, url, plate, isLoading, onPlateChange, whe
     );
 }
 
-// Absent whenever the pixels could not be read — a tainted canvas in the browser,
-// no 2d context in jsdom — so every caller degrades to the previews alone.
+/** Ausente sempre que os pixels não puderam ser lidos (canvas contaminado no navegador, sem
+    contexto 2d no jsdom), então todo chamador degrada só para as prévias. */
 export function LogoInkReadout({ ink }: { ink: InkAnalysis | null | undefined }) {
     const { t } = useLanguage();
     const plateLabels = usePlateLabels();
@@ -151,8 +150,8 @@ export function LogoInkReadout({ ink }: { ink: InkAnalysis | null | undefined })
                     <Text textStyle="bodySm">{t('logoPreview.assetHint')}</Text>
                 </HStack>
             )}
-            {/* Replaces a checkerboard preview: the dark plate already
-                shows the box, and this says why it is there. */}
+            {/* Substitui uma prévia quadriculada: a placa escura já
+                 mostra a caixa, e isto diz por que ela está ali. */}
             {!ink.hasTransparency && (
                 <Text textStyle="bodySm" color="muted">
                     {t('logoPreview.opaqueFile')}

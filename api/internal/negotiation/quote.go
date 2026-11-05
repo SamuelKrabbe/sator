@@ -23,9 +23,8 @@ type quoteContent struct {
 	Items          []quoteItem `json:"items"`
 }
 
-// Sends of one quote share this key: a summary, its PDF and a resend from history differ only in
-// client, format and time, none of which is hashed. Decoding into any and re-encoding sorts map
-// keys, so the key ignores the app's field order.
+// Envios de uma cotação (resumo, PDF, reenvio) diferem só em cliente, formato e hora, fora do hash.
+// Decodificar em any e recodificar ordena as chaves, então a chave ignora a ordem de campos do app.
 func quoteKey(partnerBrandID uuid.UUID, req CreateNegotiationRequest) (string, error) {
 	items := make([]quoteItem, len(req.Items))
 	for i, it := range req.Items {

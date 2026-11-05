@@ -10,7 +10,7 @@ interface ComparisonCardProps {
     entry: ComparisonEntry;
     onRemove: (id: string) => void;
     onEdit: (id: string) => void;
-    /** Largest seed figure across the sibling cards, so all of them round alike. */
+    /** Maior número de sementes entre os cards irmãos, para todos arredondarem igual. */
     countScale?: number;
 }
 

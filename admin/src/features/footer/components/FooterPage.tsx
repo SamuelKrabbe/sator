@@ -5,7 +5,7 @@ import {
 } from "react-icons/md";
 import { CardActions, ConfirmDialog, EmptyState, ErrorState, LoadingState } from "@/components/common";
 import { toaster } from "@/components/ui";
-// Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
+// Caminho direto: o barrel de layout reexporta AccountSurface, que chega às páginas de novo.
 import { usePageHeader, PageActions } from "@/components/layout/PageHeaderContext";
 import { CreateAction } from "@/components/layout/CreateAction";
 import { useImageURLs } from "@/features/images";
@@ -31,7 +31,7 @@ function errorDescription(err: unknown, t: (key: DictKey, params?: Record<string
 
 function FooterEntryLogo({ entry, url, isResolving }: { entry: FooterEntry; url: string | undefined; isResolving: boolean }) {
     return (
-        // The footer's plate, so the row previews the logo as the app paints it.
+        // A placa do rodapé, para a linha mostrar o logo como o app o pinta.
         <Flex
             align="center"
             justify="center"
@@ -55,8 +55,8 @@ function FooterEntryLogo({ entry, url, isResolving }: { entry: FooterEntry; url:
     );
 }
 
-// The app footer's plate and left-to-right order, so a move shows where a logo
-// lands. Hidden from screen readers: the numbered list already says the order.
+// A placa e a ordem da esquerda para a direita do rodapé do app, para mover mostrar onde o logo
+// cai. Oculto para leitor de tela: a lista numerada já diz a ordem.
 function FooterPreview({ entries, urls, isResolving }: {
     entries: FooterEntry[];
     urls: Record<string, string | undefined>;
@@ -137,8 +137,8 @@ export function FooterPage() {
     const [removingFooterEntry, setRemovingFooterEntry] = useState<FooterEntry | null>(null);
     const [isRemoving, setIsRemoving] = useState(false);
     const [movingId, setMovingId] = useState<string | null>(null);
-    // Below sm two arrows beside the menu left a 360px row ~80px for the name, so
-    // reordering moves into the menu there.
+    // Abaixo de sm duas setas ao lado do menu deixavam ~80px para o nome numa linha de 360px, então
+    // reordenar vai para o menu ali.
     const showArrows = useBreakpointValue({ base: false, sm: true }, { ssr: false }) ?? false;
 
     const { urls: logoUrls, isResolving } = useImageURLs(entries.map((c) => c.logo_image_id));
@@ -295,7 +295,7 @@ export function FooterPage() {
                                                 {isPartner && t('footer.partnerChip')}
                                                 {isPartner && site && " · "}
                                                 {site && entry.website_url ? (
-                                                    // Opens what the footer logo opens, as a partner card's site does.
+                                                    // Abre o que o logo do rodapé abre, como o site no card de parceiro.
                                                     <Link
                                                         href={entry.website_url}
                                                         display="inline"
@@ -346,7 +346,7 @@ export function FooterPage() {
                                                             onSelect: () => handleMove(entry, 1),
                                                         },
                                                     ]),
-                                                    // A partner entry is its partner's record; it is edited there.
+                                                    // Uma entrada de parceiro é o registro do parceiro; edita-se lá.
                                                     ...(isPartner ? [] : [{
                                                         key: "edit",
                                                         label: t('footer.edit'),

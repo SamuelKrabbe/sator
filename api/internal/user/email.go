@@ -30,8 +30,8 @@ func NewEmailService(cfg *config.Config) *EmailService {
 	}
 }
 
-// Shared shell for invite and password-reset mail, so neither flow duplicates the
-// same markup across three languages.
+// Moldura comum aos emails de convite e de reset, para nenhum dos fluxos duplicar o
+// mesmo markup em três idiomas.
 func renderEmailHTML(heading, body, buttonLabel, buttonURL, footer string) string {
 	return fmt.Sprintf(`
 	<!DOCTYPE html>
@@ -50,8 +50,8 @@ func renderEmailHTML(heading, body, buttonLabel, buttonURL, footer string) strin
 }
 
 func (e *EmailService) SendInvite(toEmail, inviteToken string, inviteExpiryHours int64, appURL, lang string) error {
-	// No key or sender means nothing to send with, which is the normal local and test
-	// environment — fail early rather than at the API call.
+	// Sem chave ou remetente não há com o que enviar, que é o normal em ambiente local e de
+	// teste — falha cedo em vez de na chamada da API.
 	if e.apiKey == "" || e.fromAddr == "" {
 		fmt.Printf("warn: skipping invite email to %s: RESEND_API_KEY/EMAIL_FROM not configured\n", toEmail)
 		return nil

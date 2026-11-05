@@ -13,8 +13,8 @@ import { ComparisonPage } from "@/features/calculator/components/ComparisonPage"
 import { CultivarList } from "@/features/cultivars/components/CultivarList"
 import { scrollPageToTop } from "@/utils/dom"
 
-// Only LegalPage is lazy: it carries the markdown pipeline every other screen would
-// otherwise pay for. By path, since the barrels no longer re-export these.
+// Só a LegalPage é lazy: traz o pipeline de markdown que toda outra tela pagaria.
+// Pelo caminho, porque os barrels não reexportam mais estes.
 const LegalPage = lazy(() =>
     import("@/features/legal/components/LegalPage").then(m => ({ default: m.LegalPage })))
 
@@ -31,14 +31,13 @@ function Layout({ accepted }: { accepted: boolean }) {
     useWarmReportLogos();
     useUsagePing(accepted);
 
-    // Inside the protected route: entry logos resolve only for a signed-in brand.
+    // Dentro da rota protegida: logos das entradas só resolvem para uma marca logada.
     return (
         <FooterEntriesProvider>
         <AppShell>
             <PageContainer>
-                {/* M3 fade-through between destinations: the outgoing page leaves
-                    before the incoming one arrives, so nothing cross-fades twice. A destination
-                    opens at its top, as Android's bar does; the gap between pages hides the jump. */}
+                {/* Fade-through do M3: a página que sai some antes de a nova chegar, sem cross-fade
+                    duplo. O destino abre no topo, como na barra do Android; o intervalo esconde o salto. */}
                 <AnimatePresence mode="wait" initial={false} onExitComplete={() => scrollPageToTop('auto')}>
                     <motion.div
                         key={location.pathname}
@@ -67,8 +66,8 @@ function Layout({ accepted }: { accepted: boolean }) {
 function App() {
     const { accepted, isUpdate, accept } = useLegalAcceptance();
     const { isAuthenticated } = useAuth();
-    // Here, not in ProtectedRoute: with the update dialog the app mounts before acceptance,
-    // and the proof must not be posted until the person agrees.
+    // Aqui, não no ProtectedRoute: com o diálogo de atualização o app monta antes do
+    // aceite, e a prova não pode ser enviada antes de a pessoa concordar.
     useLegalAcceptanceSync(isAuthenticated && accepted);
     const location = useLocation();
     const isLegalRoute = location.pathname.startsWith("/legal/");
@@ -79,7 +78,7 @@ function App() {
 
     return (
         <Suspense fallback={<RouteFallback />}>
-            {/* Off on /legal so the documents it links can be read; back returns to it. */}
+            {/* Desligado em /legal para os documentos linkados poderem ser lidos; voltar retorna a ele. */}
             {!accepted && !isLegalRoute && <TermsUpdateDialog onAccept={accept} />}
             <Routes>
                 <Route path="/legal/:document" element={<LegalPage />} />

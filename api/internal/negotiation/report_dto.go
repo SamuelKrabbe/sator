@@ -13,7 +13,7 @@ type Totals struct {
 	ValueBRL float64 `json:"value_brl"`
 	ValueUSD float64 `json:"value_usd"`
 	NoArea   int64   `json:"no_area"`
-	// Null for anyone but a superuser: it counts client names.
+	// Null para quem não é superuser: conta nomes de cliente.
 	Clients *int64 `json:"clients"`
 }
 
@@ -68,7 +68,7 @@ type ListRow struct {
 	Delivery      string    `json:"delivery"`
 	Format        string    `json:"format"`
 	CultivarNames []string  `json:"cultivar_names"`
-	// delivered_at is the quote's first send; sends counts every PDF or summary of it.
+	// delivered_at é o primeiro envio da cotação; sends conta cada PDF ou resumo dela.
 	Sends           int64     `json:"sends"`
 	LastDeliveredAt time.Time `json:"last_delivered_at"`
 	PartnerName     string    `json:"partner_name"`

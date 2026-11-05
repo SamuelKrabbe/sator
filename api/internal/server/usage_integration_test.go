@@ -28,7 +28,7 @@ type usageSeed struct {
 	deviceType               string
 }
 
-// The code's own ids, as the ping would stamp them.
+// Os ids do próprio código, como o ping os gravaria.
 func (w sellerWorld) use(device string, day time.Time, city, state string) usageSeed {
 	return usageSeed{
 		pbID: w.brand.CodeID, brandID: w.brand.ID, partnerID: w.partner.ID,
@@ -58,7 +58,7 @@ func usageInsert(rows []usageSeed) (string, []any) {
 	return sb.String(), args
 }
 
-// One statement, so the trigger runs once over the whole batch, as a backfill would.
+// Uma única instrução, para o trigger rodar uma vez sobre o lote todo, como num backfill.
 func (e *testEnv) seedUsage(t *testing.T, rows ...usageSeed) {
 	t.Helper()
 	q, args := usageInsert(rows)
@@ -67,7 +67,7 @@ func (e *testEnv) seedUsage(t *testing.T, rows ...usageSeed) {
 	}
 }
 
-// For the concurrency tests: the rows must be there without anything having rolled them up yet.
+// Para os testes de concorrência: as linhas precisam existir sem que nada as tenha consolidado.
 func (e *testEnv) seedUsageSilently(t *testing.T, rows ...usageSeed) {
 	t.Helper()
 	ctx := context.Background()
@@ -111,8 +111,6 @@ func monthEnd(today time.Time, monthsBack int) time.Time {
 }
 
 func ds(d time.Time) string { return d.Format(dayFmt) }
-
-// ---- rollup and prune ----
 
 type codeMonthRow struct {
 	days int
@@ -193,7 +191,7 @@ func TestUsageRollup_RunningTheTriggerAgainDoesNotCountAMonthTwice(t *testing.T)
 	e := newTestEnv(t)
 	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
 	today := e.brtToday(t)
-	// Recent enough to stay raw, so a second fold would find the rows again.
+	// Recente o bastante para continuar bruto, então uma segunda consolidação acharia as linhas de novo.
 	month := monthStart(today, 2)
 
 	e.seedUsage(t, a.use(uuid.NewString(), month.AddDate(0, 0, 3), "Sorriso", "MT"), a.use(uuid.NewString(), today, "Sorriso", "MT"))
@@ -228,8 +226,8 @@ func TestUsageRollup_PurgeKeepsTheCutoffDayAndDropsTheDayBefore(t *testing.T) {
 	}
 }
 
-// Two transactions firing the trigger over the same unrolled month: the second must wait for
-// the first and then skip, or the month is counted twice.
+// Duas transações disparando o trigger sobre o mesmo mês não consolidado: a segunda precisa
+// esperar a primeira e então pular, ou o mês é contado duas vezes.
 func TestUsageRollup_ConcurrentTransactionsFoldAMonthOnce(t *testing.T) {
 	e := newTestEnv(t)
 	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
@@ -296,8 +294,8 @@ func TestUsageRollup_ConcurrentTransactionsFoldAMonthOnce(t *testing.T) {
 	}
 }
 
-// The first claimer aborts: its claim and its rollup vanish with it, so the waiting
-// transaction must take over rather than skip, and its purge must find the rows still there.
+// Quem reivindicou primeiro aborta: a reivindicação e a consolidação somem junto, então a
+// transação em espera assume em vez de pular, e o purge precisa achar as linhas ainda lá.
 func TestUsageRollup_ASecondTransactionTakesOverWhenTheFirstAborts(t *testing.T) {
 	e := newTestEnv(t)
 	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
@@ -358,8 +356,8 @@ func TestUsageRollup_ASecondTransactionTakesOverWhenTheFirstAborts(t *testing.T)
 	}
 }
 
-// Deleting a code must not take its usage with it: open months still fold under its code,
-// and the raw window still reports it.
+// Apagar um código não pode levar o uso junto: meses abertos ainda consolidam sob o código,
+// e a janela bruta ainda o reporta.
 func TestUsageRollup_ADeletedCodeKeepsItsUsage(t *testing.T) {
 	e := newTestEnv(t)
 	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
@@ -400,7 +398,7 @@ func TestUsageRollup_ADeletedCodeKeepsItsUsage(t *testing.T) {
 	}
 }
 
-// A code renamed and then deleted must still be one code, not one key per name.
+// Um código renomeado e depois apagado precisa continuar um código, não uma chave por nome.
 func TestUsageRollup_ARenamedThenDeletedCodeStaysOneCode(t *testing.T) {
 	e := newTestEnv(t)
 	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
@@ -428,8 +426,8 @@ func TestUsageRollup_ARenamedThenDeletedCodeStaysOneCode(t *testing.T) {
 	wantInt(t, "one code across the rename", s.Totals.ActiveCodes, 1)
 }
 
-// A ping stamped just before Brasília midnight can commit after the month turns, so the
-// month it belongs to is not claimed until a day later.
+// Um ping gravado pouco antes da meia-noite de Brasília pode commitar depois da virada do mês,
+// então o mês dele só é reivindicado um dia depois.
 func TestUsageRollup_AMonthIsClaimableOnlyFromTheSecondOfTheNext(t *testing.T) {
 	e := newTestEnv(t)
 	for at, want := range map[string]string{
@@ -463,8 +461,6 @@ func TestUsage_NoIPAndNoDeviceInTheRollups(t *testing.T) {
 		t.Fatalf("the rollups must identify no device, found %d columns", n)
 	}
 }
-
-// ---- ping ----
 
 func (e *testEnv) pingUsage(t *testing.T, c *http.Client, body any) (*http.Response, apiResponse) {
 	t.Helper()
@@ -583,8 +579,6 @@ func TestUsagePing_ACodeThatIsGoneIs404(t *testing.T) {
 	}
 }
 
-// ---- reports ----
-
 type usageTotalsView struct {
 	ActiveCodes   int64  `json:"active_codes"`
 	ActiveDevices *int64 `json:"active_devices"`
@@ -683,7 +677,7 @@ func wantDevices(t *testing.T, what string, got *int64, want int64) {
 	wantInt(t, what, *got, want)
 }
 
-// Two sellers in two states and two days, with PDFs sent for one of them.
+// Dois vendedores em dois estados e dois dias, com PDFs enviados por um deles.
 func (e *testEnv) rawUsageWorld(t *testing.T) (a, b sellerWorld, today time.Time) {
 	t.Helper()
 	a = e.newSellerWorld(t, "Alfa", "alfa", "8001")
@@ -754,8 +748,8 @@ func TestUsageReports_SummaryTotalsSplitPDFsFromSummaries(t *testing.T) {
 	wantInt(t, "brand-filtered summaries", byBrand.Totals.SummariesSent, 2)
 }
 
-// Usage counts acts of sending, so two sends of one quote are two, even though the
-// negotiation report counts them once.
+// Uso conta atos de envio, então dois envios de uma cotação contam dois, embora o
+// relatório de negociações os conte uma vez.
 func TestUsageReports_EverySendOfAQuoteCounts(t *testing.T) {
 	e := newTestEnv(t)
 	w := e.newSellerWorld(t, "Sends Co", "sends-co", "8003")
@@ -849,7 +843,7 @@ func TestUsageReports_BreakdownCarriesTheComparison(t *testing.T) {
 	wantDevices(t, "compare devices", row.Compare.Devices, 1)
 }
 
-// Past six months only the rollups answer, and they hold no device.
+// Além de seis meses só as consolidações respondem, e elas não guardam aparelho.
 func TestUsageReports_RollupEraHasNoDevicesAndMonthlyBuckets(t *testing.T) {
 	e := newTestEnv(t)
 	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
@@ -934,7 +928,7 @@ func TestUsageReports_InactiveListsActiveSellersWithNoUseInTheRange(t *testing.T
 	today := e.brtToday(t)
 	old := monthStart(today, 8)
 
-	// 8001 used the app this week; 8002 only long ago; 8003 never; 8004's partner is off.
+	// 8001 usou o app esta semana; 8002 só há muito tempo; 8003 nunca; o parceiro de 8004 está inativo.
 	e.seedUsage(t,
 		a.use(uuid.NewString(), daysAgo(today, 1), "Sorriso", "MT"),
 		b.use(uuid.NewString(), old.AddDate(0, 0, 3), "Rio Verde", "GO"),
@@ -1009,8 +1003,8 @@ func TestUsageReports_GuardsAndValidation(t *testing.T) {
 	}
 }
 
-// A code moved to another brand mid-month leaves its city rows on two brands; the state's
-// days are one number for the code, not one per brand.
+// Um código movido para outra marca no meio do mês deixa linhas de cidade em duas marcas; os
+// dias do estado são um número por código, não um por marca.
 func TestUsageReports_ARollupStateIsNotCountedTwiceWhenACodeChangesBrand(t *testing.T) {
 	e := newTestEnv(t)
 	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
@@ -1035,8 +1029,8 @@ func TestUsageReports_ARollupStateIsNotCountedTwiceWhenACodeChangesBrand(t *test
 	}
 }
 
-// A ping that read the code just before a rename must not commit the old text after the
-// rename's trigger has already rewritten the other rows.
+// Um ping que leu o código pouco antes de um rename não pode commitar o texto antigo depois
+// que o trigger do rename já reescreveu as outras linhas.
 func TestUsagePing_ARenameInFlightIsNotOutrunByThePing(t *testing.T) {
 	e := newTestEnv(t)
 	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")

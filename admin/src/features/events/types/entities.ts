@@ -1,5 +1,5 @@
-// Kept apart from the backend's strings, so a typo mismatches silently: check renames
-// against api/internal/*/service.go. A staff session sees every entity.
+// Separadas das strings do backend, então um erro de digitação falha em silêncio: confira renomes
+// em api/internal/*/service.go. Uma sessão de staff vê todas as entidades.
 export const SSE_ENTITIES = {
   cultivars: ["cultivars", "cultivar_details"],
   standards: ["brand_standards"],

@@ -14,9 +14,8 @@ interface LoginPayload {
   code: string;
 }
 
-// Deduplicates concurrent refresh calls into a single in-flight request. Only a 401
-// means the session is over: a 403 carries why, and anything else is transient, so
-// both throw rather than signing the seller out.
+// Junta refreshes concorrentes numa só requisição. Só 401 encerra a sessão: 403 traz
+// o motivo e o resto é transitório, então ambos lançam em vez de deslogar o vendedor.
 let refreshPromise: Promise<boolean> | null = null;
 async function refresh(): Promise<boolean> {
   if (!refreshPromise) {
@@ -31,8 +30,10 @@ async function refresh(): Promise<boolean> {
   return refreshPromise;
 }
 
-// For callers that cannot carry a 401 of their own — EventSource, which sends
-// no header and cannot retry a handshake.
+/**
+ * Para quem não consegue carregar um 401 próprio: o EventSource não envia header
+ * nem repete o handshake.
+ */
 export function refreshSession(): Promise<boolean> {
   return refresh();
 }
@@ -41,16 +42,16 @@ export async function withRefresh(fn: () => Promise<Response>): Promise<Response
   const res = await fn();
   if (res.status !== 401) return res;
   const refreshed = await refresh();
-  // A refresh that lost a race to another tab still leaves that tab's session in the
-  // cookie jar, so only a second 401 means this one is over.
+  // Um refresh que perdeu a corrida para outra aba ainda deixa a sessão dela no
+  // cookie jar, então só um segundo 401 encerra esta.
   const retried = await fn();
   if (!refreshed && retried.status === 401) throw new SessionExpiredError();
   return retried;
 }
 
 export async function login(payload: LoginPayload): Promise<AuthBrandResponse | null> {
-  // Sent so staff can sanity-check the approximate, IP-derived location the
-  // backend stores against it. Free and prompt-free, unlike geolocation.
+  // Enviado para a equipe conferir a localização aproximada, derivada do IP, que o
+  // backend grava. Grátis e sem prompt, ao contrário da geolocalização.
   const body = { ...payload, client_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
   const res = await jsonFetch(`${ENDPOINT}/brand/login`, "POST", body);
   return parseResponse<AuthBrandResponse>(res, "Failed to login");
@@ -61,8 +62,7 @@ export async function logout(): Promise<void> {
     const res = await withRefresh(() => jsonFetch(`${ENDPOINT}/brand/logout`, "POST"));
     await parseResponse<void>(res, "Failed to logout");
   } catch (e) {
-    // A dead session is the end state logout wants, so only unexpected failures
-    // propagate.
+    // Sessão morta é o estado final que o logout quer; só falhas inesperadas propagam.
     if (e instanceof SessionExpiredError) return;
     throw e;
   }

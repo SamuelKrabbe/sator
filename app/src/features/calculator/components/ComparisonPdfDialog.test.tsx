@@ -31,8 +31,8 @@ vi.mock('../hooks/usePdfWatermark', () => ({
 
 vi.mock('@/features/cultivars', () => ({ useCultivars: () => ({ cultivars: [] }) }))
 
-// jsdom has no object-URL plumbing, and the preview dialog only needs the
-// string back.
+// O jsdom não tem a infraestrutura de object URL, e o diálogo de prévia só precisa
+// da string de volta.
 URL.createObjectURL = vi.fn(() => 'blob:comparison')
 URL.revokeObjectURL = vi.fn()
 
@@ -66,8 +66,8 @@ beforeEach(() => {
     })
 })
 
-// One input event, not a keystroke each: under jsdom zag's effect rewrites the combobox
-// between keys and a slow runner lost letters. Chromium keeps every key, even throttled 20x.
+// Um só evento de input, não uma tecla por vez: no jsdom o efeito do zag reescreve o combobox
+// entre teclas e um runner lento perdia letras. O Chromium guarda todas, mesmo 20x mais lento.
 async function typeClientName(user: ReturnType<typeof userEvent.setup>, field: HTMLElement, name: string) {
     await user.click(field)
     await user.paste(name)
@@ -310,7 +310,7 @@ describe('ComparisonPdfDialog negotiation record', () => {
     const NEG_BRAND = 'comparison-brand-negotiation'
     const stored = { clientName: 'Maria Souza', farmName: 'Santa Rita' }
 
-    // Real forms and results, unlike the shorthand entries above, so the record has figures to carry.
+    // Formulários e resultados reais, ao contrário das entradas abreviadas acima, para o registro ter números.
     function fullEntry(cultivarName: string, areaHa: string | undefined, weight: string, investment: string): ComparisonEntry {
         return {
             id: cultivarName,

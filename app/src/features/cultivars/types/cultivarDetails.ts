@@ -10,7 +10,7 @@ export type CultivarUse = (typeof CULTIVAR_USES)[number];
 export type Propagation = "seed" | "seedlings";
 export type SourceType = "embrapa" | "unipasto" | "other";
 
-// Ordered by precedence: the first entry is the one a figure is credited to.
+/** Ordenado por precedência: a primeira entrada é a que leva o crédito de um número. */
 export interface DetailsSource {
   type: SourceType;
   title: string | null;
@@ -42,7 +42,7 @@ export const RANGE_KEYS = [
 ] as const;
 export type RangeKey = (typeof RANGE_KEYS)[number];
 
-// Every field is optional: a record cached before the remodel carries none of them.
+/** Todo campo é opcional: um registro em cache de antes da remodelagem não tem nenhum. */
 export type CultivarDetailsResponse = {
   id: string;
   cultivar_id: string;
@@ -61,7 +61,7 @@ export const emptyRange = (): NumericRange => ({
   upper: null,
 });
 
-// Canonical order, and a value a newer API adds is dropped rather than shown as a raw key.
+/** Ordem canônica; um valor novo de uma API mais recente é descartado, não exibido como chave crua. */
 export function knownUses(details: Pick<CultivarDetailsResponse, "uses"> | null | undefined): CultivarUse[] {
   const uses = details?.uses ?? [];
   return CULTIVAR_USES.filter((u) => uses.includes(u));

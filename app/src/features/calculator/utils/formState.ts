@@ -18,8 +18,10 @@ export const emptyForm: FormState = {
   plantTarget: '',
 }
 
-// Snapshots cached by an older build lack the newer fields; a wrong-shaped value
-// falls back too, since sessionStorage is not ours to trust.
+/**
+ * Snapshots guardados por um build antigo não têm os campos novos; um valor de formato
+ * errado também cai no fallback, pois o sessionStorage não é confiável.
+ */
 export function normalizeForm(raw: Partial<FormState>): FormState {
   return {
     ...emptyForm,
@@ -31,13 +33,15 @@ export function normalizeForm(raw: Partial<FormState>): FormState {
 
 const FORM_FIELDS = Object.keys(emptyForm) as (keyof FormState)[]
 
-// A field missing from a snapshot reads as null, so an older record equals itself.
+/** Um campo ausente no snapshot lê como null, então um registro antigo é igual a si mesmo. */
 export function sameForm(a: FormState | undefined, b: FormState | undefined): boolean {
   return FORM_FIELDS.every((field) => (a?.[field] ?? null) === (b?.[field] ?? null))
 }
 
-// Every result is linear in kg/ha, so the requirement is the forward formula solved for it.
-// Spacing is centimetres in the form and metres in the formula.
+/**
+ * Todo resultado é linear em kg/ha, então a exigência é a fórmula direta resolvida para ele.
+ * O espaçamento está em centímetros no form e em metros na fórmula.
+ */
 export function requiredWeightPerHectare(form: FormState, pms: number, language: Language): number | null {
   if (!Number.isFinite(pms) || pms <= 0) return null
   if (
@@ -59,11 +63,11 @@ export function requiredWeightPerHectare(form: FormState, pms: number, language:
 
   const raw = (target * 10) / (seedsPerGram * spacingMetres * germination)
   if (!Number.isFinite(raw) || raw <= 0) return null
-  // The epsilon keeps float noise (30.000000000000004) from costing a whole extra 0.1.
+  // O epsilon impede que ruído de float (30.000000000000004) custe um 0,1 inteiro a mais.
   return Math.ceil(raw * 10 - 1e-9) / 10
 }
 
-// No grouping separator: pt would read "1.234" back as 1234.
+/** Sem separador de milhar: em pt, "1.234" seria lido de volta como 1234. */
 export function formatInputNumber(value: number, language: Language): string {
   const text = value.toFixed(1).replace(/\.0$/, '')
   return language === 'en' ? text : text.replace('.', ',')

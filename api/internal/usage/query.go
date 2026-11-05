@@ -21,15 +21,15 @@ type BreakdownQuery struct {
 	Page      int
 }
 
-// Usage rows carry no client, so the shared parser's client filter is dropped rather than
-// passed on to the negotiation count.
+// Linhas de uso não têm cliente, então o filtro de cliente do parser compartilhado é
+// descartado em vez de repassado à contagem de negociações.
 func parseQuery(v url.Values) (reportquery.Query, error) {
 	q, err := reportquery.Parse(v)
 	q.Client = ""
 	return q, err
 }
 
-// Device type and OS are on raw rows only; the rollups keep no device attributes.
+// Tipo de aparelho e SO só existem nas linhas brutas; as consolidações não guardam atributos de aparelho.
 func rawOnlyDimension(d string) bool { return d == "device_type" || d == "os" }
 
 func parseBreakdownQuery(v url.Values) (BreakdownQuery, error) {

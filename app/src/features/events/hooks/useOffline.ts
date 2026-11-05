@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { useEvents } from "../context/EventsContext";
 
-// navigator.onLine stays true on a captive or dead network, so a failed event stream
-// counts too. The delay swallows an API deploy's few seconds of dropped stream.
+/**
+ * navigator.onLine segue true numa rede cativa ou morta, então uma falha do stream de eventos
+ * também conta. O atraso absorve os poucos segundos de stream caído num deploy da API.
+ */
 export function useOffline(delayMs = 5000): boolean {
   const { error } = useEvents();
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -29,6 +31,6 @@ export function useOffline(delayMs = 5000): boolean {
     };
   }, [down, delayMs]);
 
-  // `down &&` is what makes recovery instant; `confirmed` resets in the cleanup above.
+  // `down &&` é o que torna a recuperação imediata; `confirmed` é zerado no cleanup acima.
   return down && confirmed;
 }

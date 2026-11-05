@@ -1,8 +1,7 @@
 import { type ReactNode, useState, useEffect  } from "react";
 import { type SSEEvent, EventsContext } from "@/features/events";
 import { useAuth } from "@/features/auth";
-// Imported by path, not through the auth barrel: that barrel pulls in
-// AuthProvider, which imports this module back.
+// Por caminho, não pelo barrel de auth: ele puxa o AuthProvider, que importa este módulo de volta.
 import { refreshSession } from "@/features/auth/api/auth";
 import { apiURL } from "@/lib/api";
 
@@ -35,8 +34,8 @@ export function EventsProvider({ children }: { children: ReactNode }) {
             if (cancelled) return;
 
             try {
-                // A stream that died on an expired access cookie stays dead:
-                // EventSource sends no header and cannot renew one itself.
+                // Um stream que morreu por cookie de acesso expirado continua morto:
+                // o EventSource não envia header nem renova o cookie sozinho.
                 if (attempts > 0) await refreshSession();
                 if (cancelled) return;
 
@@ -54,7 +53,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
                         const parsed = JSON.parse(e.data);
                         if (!parsed?.id) return;
                         
-                        // We only care about the most recent ping to trigger UI reactions
+                        // Só o evento mais recente importa para a UI reagir.
                         setLastEvent(parsed as SSEEvent);
                     } catch (err) {
                         console.error("[EventsProvider] Failed to process event:", err);

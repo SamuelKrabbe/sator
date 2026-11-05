@@ -16,7 +16,7 @@ const READ_ERRORS: Record<string, DictKey> = {
     pasto_certo_page_unrecognised: 'pastoCerto.pageUnrecognisedError',
 };
 
-// The API checks the same; answering here spares a wait on a reader that may be asleep.
+// A API checa o mesmo; responder aqui poupa a espera por um reader que pode estar dormindo.
 const PAGE_LINK = /^https:\/\/www\.pastocerto\.com\/details\/\S+$/;
 
 export function PastoCertoFill({ onRead }: { onRead: (result: PastoCertoReadResult) => void }) {
@@ -54,8 +54,8 @@ export function PastoCertoFill({ onRead }: { onRead: (result: PastoCertoReadResu
     };
 
     return (
-        // Outlined, not tonal: the dialog's own surface is surfaceContainer in dark mode, which
-        // hid the box and left only its padding as a stray indent.
+        // Contornado, não tonal: a superfície do diálogo é surfaceContainer no modo escuro, o que
+        // escondia a caixa e deixava só o padding como um recuo solto.
         <Box as="section" aria-label={t('pastoCerto.fillTitle')} border="1px solid" borderColor="border" borderRadius="surface" p={4}>
             <Stack gap={3}>
                 <HStack justify="space-between" align="baseline" gap={3} wrap="wrap">
@@ -72,7 +72,7 @@ export function PastoCertoFill({ onRead }: { onRead: (result: PastoCertoReadResu
                             value={link}
                             placeholder="https://www.pastocerto.com/details/…"
                             onChange={(e) => setLink(readableUrl(e.target.value))}
-                            // Enter would submit the details form around this field.
+                            // Enter enviaria o formulário de detalhes em volta deste campo.
                             onKeyDown={(e) => {
                                 if (e.key !== "Enter") return;
                                 e.preventDefault();

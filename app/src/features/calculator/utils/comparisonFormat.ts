@@ -1,7 +1,7 @@
 import { formatCount, formatCurrency, toLocaleFormat } from '@/utils/formatting'
 import type { DictKey, Language } from '@/i18n'
-// Straight from the module, not the feature barrel: ComparisonPage.test.tsx
-// mocks that barrel, and reaching through it would pick up the mock.
+// Direto do módulo, não do barrel da feature: ComparisonPage.test.tsx mocka esse barrel,
+// e passar por ele pegaria o mock.
 import type { IndicatorKey } from '../utils/comparisonMetrics'
 
 export const INDICATOR_LABEL_KEY: Record<IndicatorKey, DictKey> = {
@@ -18,7 +18,7 @@ export const INDICATOR_LABEL_KEY: Record<IndicatorKey, DictKey> = {
 }
 
 const MONEY: IndicatorKey[] = ['costPerHectare', 'costPerThousandPlants']
-// Countable things. efficiencyIndex is a ratio, not a count, so it keeps its tenth.
+// Coisas contáveis. efficiencyIndex é uma razão, não uma contagem, então mantém o décimo.
 const COUNT: IndicatorKey[] = [
   'plantsPerHectare',
   'pvsPerM2',
@@ -29,25 +29,27 @@ const COUNT: IndicatorKey[] = [
   'plantsAdvantage',
 ]
 
-// The scale a two-cell row rounds by: the bigger side decides for both.
+/** A escala pela qual uma linha de duas células arredonda: o lado maior decide pelos dois. */
 export function rowScale(a: number, b: number): number {
   return Math.max(Math.abs(a), Math.abs(b))
 }
 
-// An unusable indicator prints an em dash rather than NaN or Infinity — one
-// broken row must never look like a real number.
+/**
+ * Um indicador inutilizável imprime um travessão em vez de NaN ou Infinity: uma linha
+ * quebrada nunca pode parecer um número real.
+ */
 export function formatIndicator(
   key: IndicatorKey,
   value: number,
   language: Language,
   locale: string,
-  // The other side of the same row, so both cells round alike.
+  // O outro lado da mesma linha, para as duas células arredondarem igual.
   scale?: number,
 ): string {
   if (!Number.isFinite(value)) return '—'
   if (MONEY.includes(key)) return formatCurrency(value, language)
   if (COUNT.includes(key)) return formatCount(value, locale, scale ?? value)
-  // Both decimals, always: a "999" beside a "1.042,4" reads as two different
-  // measurements of the same row.
+  // Sempre com a casa decimal: um "999" ao lado de um "1.042,4" parece duas medidas
+  // diferentes da mesma linha.
   return toLocaleFormat(value, locale, 1, 1)
 }

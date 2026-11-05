@@ -105,7 +105,7 @@ describe('NegotiationsReportPage', () => {
         const note = await screen.findByText(/Não é uma venda fechada/)
         expect(note).toBeVisible()
         await screen.findByText('Detalhamento')
-        // The disclaimer is the one place the word may appear.
+        // O aviso é o único lugar onde a palavra pode aparecer.
         const rest = (document.body.textContent ?? '').replace(note.textContent ?? '', '')
         expect(rest).not.toMatch(/vend[ao]|vendido/i)
     })

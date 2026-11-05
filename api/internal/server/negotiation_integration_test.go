@@ -35,14 +35,14 @@ type seedNeg struct {
 	state       string
 	deliveredAt time.Time
 	items       []seedItem
-	// Empty makes the row its own quote; share one to seed several sends of a quote.
+	// Vazio faz da linha sua própria cotação; compartilhe uma para semear vários envios de uma cotação.
 	quoteKey string
 }
 
 func ptr(v float64) *float64 { return &v }
 
-// Rows go in by SQL, not through POST: the report tests need delivered_at and the geo
-// columns the API would otherwise stamp from the request.
+// As linhas entram por SQL, não por POST: os testes de relatório precisam de delivered_at e das
+// colunas de geo que a API carimbaria a partir da requisição.
 func (e *testEnv) seedNegotiation(t *testing.T, n seedNeg) string {
 	t.Helper()
 	ctx := context.Background()
@@ -140,7 +140,7 @@ func negotiationBody(id string, mutate func(map[string]any)) map[string]any {
 	return body
 }
 
-// sellerWorld is one partner with one brand and a logged-in code, the common starting point.
+// sellerWorld é um parceiro com uma marca e um código logado, o ponto de partida comum.
 type sellerWorld struct {
 	owner   *http.Client
 	partner createdPartner
@@ -270,7 +270,7 @@ func TestNegotiations_ComparisonStoresBothItemsAndNoAreaIsZeroed(t *testing.T) {
 	}
 }
 
-// Review Focus 2: the response is lost and the device retries the same id.
+// Review Focus 2: a resposta se perde e o aparelho repete o mesmo id.
 func TestNegotiations_RetryWithTheSameIDIsIdempotent(t *testing.T) {
 	e := newTestEnv(t)
 	w := e.newSellerWorld(t, "Retry Co", "retry-co", "7005")
@@ -295,7 +295,7 @@ func TestNegotiations_RetryWithTheSameIDIsIdempotent(t *testing.T) {
 	}
 }
 
-// A 200 says "stored", so it must not answer a post whose id another code already holds.
+// Um 200 diz "stored", então não pode responder a um post cujo id outro código já tem.
 func TestNegotiations_SameIDFromAnotherCodeGets409(t *testing.T) {
 	e := newTestEnv(t)
 	w := e.newSellerWorld(t, "Clash Co", "clash-co", "7009")
@@ -440,8 +440,6 @@ func TestNegotiations_InsertPrunesRowsOlderThanFiveYears(t *testing.T) {
 	}
 }
 
-// ---- reports ----
-
 type reportTotals struct {
 	Count    int64   `json:"count"`
 	VolumeKg float64 `json:"volume_kg"`
@@ -506,7 +504,7 @@ func (e *testEnv) breakdown(t *testing.T, c *http.Client, qs string) breakdownVi
 
 const octRange = "from=2026-10-01&to=2026-10-31"
 
-// A comparison is counted by its first entry only: item 1 is stored, never totalled.
+// Uma comparação conta só pela primeira entrada: o item 1 é gravado, nunca somado.
 func TestNegotiationReports_ComparisonCountsOnlyItsFirstItem(t *testing.T) {
 	e := newTestEnv(t)
 	w := e.newSellerWorld(t, "First Item Co", "first-item-co", "7101")
@@ -560,7 +558,7 @@ func TestNegotiationReports_CurrenciesStaySeparate(t *testing.T) {
 	}
 }
 
-// Review Focus 3: 23:30 in Brasilia on the 30th is 02:30 UTC on the 1st.
+// Review Focus 3: 23:30 em Brasília no dia 30 é 02:30 UTC do dia 1º.
 func TestNegotiationReports_LateEveningBelongsToItsBrasiliaMonth(t *testing.T) {
 	e := newTestEnv(t)
 	w := e.newSellerWorld(t, "Boundary Co", "boundary-co", "7104")
@@ -713,7 +711,7 @@ func TestNegotiationReports_ClientDataIsSuperuserOnly(t *testing.T) {
 		t.Fatal("a refused anonymise must change nothing")
 	}
 
-	// The aggregate views stay open to every staff member, minus the client count.
+	// As visões agregadas ficam abertas a todo staff, sem a contagem de clientes.
 	if s := e.summary(t, staff, octRange); s.Totals.Count != 1 || s.Totals.Clients != nil || s.CompareTotals.Clients != nil {
 		t.Fatalf("a non-superuser sees totals but a null clients scorecard, got %+v", s.Totals)
 	}
@@ -733,7 +731,7 @@ func TestNegotiationReports_BrandSessionIsForbiddenNotUnauthorized(t *testing.T)
 	e := newTestEnv(t)
 	w := e.newSellerWorld(t, "Brand Gate Co", "brand-gate-co", "7111")
 
-	// 401 would make an installed app rotate its refresh token on every call.
+	// 401 faria um app instalado rotacionar o refresh token a cada chamada.
 	for _, path := range []string{"/summary?" + octRange, "/breakdown?" + octRange + "&dimension=brand", "?" + octRange, "/export?" + octRange} {
 		resp, _ := e.doJSON(t, w.seller, http.MethodGet, reportBase+path, nil)
 		if resp.StatusCode != http.StatusForbidden {
@@ -749,8 +747,8 @@ func TestNegotiationReports_DemotedSuperuserLosesAccessOnTheNextRequest(t *testi
 	if resp, body := e.doJSON(t, owner, http.MethodPatch, "/users/"+staffID+"/promote", nil); resp.StatusCode != http.StatusOK {
 		t.Fatalf("promote failed: %d %s", resp.StatusCode, body.Error)
 	}
-	// The staff member's session was opened as a plain user, so its JWT never said superuser:
-	// log in again to carry the claim the demotion must then outrank.
+	// A sessão do staff abriu como usuário comum, então seu JWT nunca disse superuser:
+	// loga de novo para levar a claim que o rebaixamento deve então superar.
 	staff = e.newClient(t)
 	if resp, body := e.doJSON(t, staff, http.MethodPost, "/auth/login", map[string]string{
 		"email": "temp-super@test.local", "password": "temp-super-password-123",
@@ -910,7 +908,7 @@ func TestNegotiationReports_AnonymizeClearsNamesAndKeepsVolume(t *testing.T) {
 		t.Fatalf("an unknown id must be 404, got %d", resp.StatusCode)
 	}
 
-	// The remaining "maria souza" record matches case-insensitively and trimmed, in any month.
+	// O registro "maria souza" restante casa sem diferenciar maiúsculas e aparado, em qualquer mês.
 	resp, body = e.doJSON(t, w.owner, http.MethodPost, reportBase+"/anonymize?client=MARIA%20SOUZA", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("anonymise client: %d %s", resp.StatusCode, body.Error)
@@ -933,7 +931,7 @@ func TestNegotiationReports_AnonymizeClearsNamesAndKeepsVolume(t *testing.T) {
 	}
 }
 
-// ---- quotes: every send of the same content is one negotiation ----
+// Cotações: todo envio do mesmo conteúdo é uma negociação.
 
 type quoteListView struct {
 	Rows []struct {
@@ -969,7 +967,7 @@ func todayRange() string {
 	return "from=" + d.AddDate(0, 0, -1).Format("2006-01-02") + "&to=" + d.AddDate(0, 0, 1).Format("2006-01-02")
 }
 
-// Through POST, so the quote key is the one the API computes.
+// Por POST, para a chave de cotação ser a que a API calcula.
 func TestNegotiationReports_ASummaryThenItsPDFIsOneNegotiation(t *testing.T) {
 	e := newTestEnv(t)
 	w := e.newSellerWorld(t, "Quote Co", "quote-co", "7120")
@@ -983,7 +981,7 @@ func TestNegotiationReports_ASummaryThenItsPDFIsOneNegotiation(t *testing.T) {
 	pdf := uuid.NewString()
 	e.postNegotiation(t, w.seller, negotiationBody(pdf, func(b map[string]any) {
 		b["client_name"], b["farm_name"] = "Ana Lima", "Fazenda Sol"
-		// Same form in another key order: still the same quote.
+		// O mesmo form em outra ordem de chaves: ainda a mesma cotação.
 		b["items"].([]map[string]any)[0]["calculation"] = json.RawMessage(`{"result":{"b":2},"form":{"a":1}}`)
 	}))
 
@@ -1098,7 +1096,7 @@ func TestNegotiationReports_AnonymizingOneSendClearsTheWholeQuote(t *testing.T) 
 	}
 }
 
-// A code's text can be reused after a rename or delete; the id is what tells two sellers apart.
+// O texto de um código pode ser reusado após renomear ou apagar; o id é o que separa dois vendedores.
 func TestNegotiationReports_BreakdownByCodeKeepsASellerApartWhenTheTextIsReused(t *testing.T) {
 	e := newTestEnv(t)
 	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
@@ -1120,7 +1118,7 @@ func TestNegotiationReports_BreakdownByCodeKeepsASellerApartWhenTheTextIsReused(
 	}
 }
 
-// The confirm dialog counts quotes, so the figure shown afterwards must too.
+// O diálogo de confirmação conta cotações, então o número mostrado depois também deve contar.
 func TestNegotiationReports_AnonymizeClientCountsQuotesNotSends(t *testing.T) {
 	e := newTestEnv(t)
 	w := e.newSellerWorld(t, "Anon Quote Co", "anon-quote-co", "7114")

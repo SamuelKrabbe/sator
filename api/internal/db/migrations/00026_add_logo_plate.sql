@@ -1,8 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
--- Which plate a logo is painted on, per entity rather than per theme: uploaded
--- artwork is fixed ink, and a light wordmark disappears on the white plate every
--- surface used before. NOT NULL with a default so no read site handles a null.
+-- Em que placa o logo é pintado, por entidade e não por tema: a arte enviada tem tinta fixa, e
+-- um logotipo claro some na placa branca de antes. NOT NULL com default para nenhuma leitura tratar nulo.
 ALTER TABLE partners
     ADD COLUMN logo_plate TEXT NOT NULL DEFAULT 'light'
         CHECK (logo_plate IN ('light', 'dark'));

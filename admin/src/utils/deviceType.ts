@@ -7,8 +7,8 @@ const KEYS: Record<string, DictKey> = {
     unknown: "deviceType.unknown",
 };
 
-// The API sends raw values, and "unknown" is one of them, so a plain truthiness
-// fallback never reaches the unknown label. Empty stays empty: nothing was stored.
+/** A API envia valores crus, e "unknown" é um deles, então um fallback por truthiness nunca chega
+    ao rótulo de desconhecido. Vazio fica vazio: nada foi gravado. */
 export function deviceTypeLabel(raw: string | null | undefined, t: (key: DictKey) => string): string {
     const value = raw?.trim().toLowerCase();
     if (!value) return "";

@@ -9,8 +9,8 @@ interface ConfirmDialogProps {
   onCancel: () => void
 }
 
-// The one confirmation the app asks for: clearing everything. A single item is undone
-// with a snackbar instead, so this is deliberately not configurable.
+// A única confirmação do app: limpar tudo. Um item só se desfaz com um snackbar,
+// por isso isto não é configurável, de propósito.
 export function ConfirmDialog({ open, title, confirmLabel, onConfirm, onCancel }: ConfirmDialogProps) {
   const { t } = useLanguage()
 

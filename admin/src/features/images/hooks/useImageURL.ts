@@ -7,24 +7,24 @@ interface CacheEntry {
   expiresAt: number;
 }
 
-// Presigned URLs outlive a page load (see IMAGE_PRESIGN_EXPIRY); refetch a bit
-// early so a render never hands out a URL that expires mid-request.
+// URLs pré-assinadas sobrevivem a um carregamento de página (ver IMAGE_PRESIGN_EXPIRY); busca de
+// novo um pouco antes para um render nunca entregar URL que expira no meio da requisição.
 const SAFETY_MARGIN_MS = 30_000;
 
 const inFlight = new Map<string, Promise<CacheEntry>>();
-// Ids currently part of an in-flight *batch* request, so a burst of re-renders
-// (e.g. React re-running effects) doesn't fire the same batch call twice.
+// Ids numa requisição em *lote* em andamento, para uma rajada de re-renders (o React reexecutando
+// effects) não disparar o mesmo lote duas vezes.
 const batchPending = new Set<string>();
-// Ids a request has settled, either way: a deleted or invisible image is just absent
-// from the response, and without this it looks like one still in flight.
+// Ids que uma requisição resolveu, de um jeito ou de outro: imagem excluída ou invisível só falta
+// na resposta, e sem isto parece ainda em andamento.
 const attempted = new Set<string>();
 
 function isFresh(entry: CacheEntry | undefined): entry is CacheEntry {
   return !!entry && entry.expiresAt - SAFETY_MARGIN_MS > Date.now();
 }
 
-// Survives a reload, which is the whole point: without it every page load pays a
-// round trip per image before the browser can even start fetching the bytes.
+// Sobrevive a um reload, e é esse o objetivo: sem isso cada carregamento paga uma ida e volta por
+// imagem antes de o navegador sequer começar a baixar os bytes.
 function readStoredCache(): Map<string, CacheEntry> {
   try {
     const raw = localStorage.getItem(IMAGE_URL_STORAGE_KEY);
@@ -50,8 +50,8 @@ function persistCache(): void {
   try {
     localStorage.setItem(IMAGE_URL_STORAGE_KEY, JSON.stringify(Object.fromEntries(cache)));
   } catch (err) {
-    // A denied or full storage costs speed, never correctness — the in-memory
-    // cache still serves this session.
+    // Storage negado ou cheio custa velocidade, nunca correção: o cache em memória ainda serve
+    // esta sessão.
     console.warn("[useImageURL] Could not persist image URLs", err);
   }
 }
@@ -82,8 +82,7 @@ async function resolve(imageId: string): Promise<CacheEntry> {
   return pending;
 }
 
-// Resolves many ids in a single request instead of one per id — used by list
-// views so rendering N rows costs one round trip rather than N.
+// Resolve vários ids numa requisição: listas com N linhas custam uma ida e volta, não N.
 async function resolveBatch(imageIds: string[]): Promise<void> {
   const toFetch = imageIds.filter((id) => !isFresh(cache.get(id)) && !batchPending.has(id));
   if (toFetch.length === 0) return;
@@ -112,13 +111,13 @@ export function useImageURL(imageId: string | null | undefined): { url: string |
   const [isLoading, setIsLoading] = useState<boolean>(!!imageId && !isFresh(cached));
 
   useEffect(() => {
-    if (!imageId) return; // nothing to sync against an external system
+    if (!imageId) return;
 
     let isMounted = true;
 
     const run = async () => {
-      // A fresh cache hit resolves without a network call, so announcing a load
-      // would only flash a placeholder over an image already in hand.
+      // Um acerto fresco no cache resolve sem rede, então anunciar carregamento só piscaria um
+      // placeholder sobre uma imagem já em mãos.
       if (!isFresh(cache.get(imageId))) setIsLoading(true);
       try {
         const entry = await resolve(imageId);
@@ -144,12 +143,12 @@ export function useImageURL(imageId: string | null | undefined): { url: string |
 
 export interface ImageURLBatch {
   urls: Record<string, string>;
-  // Distinguishes "still in flight" from "there is no image", so a consumer can
-  // hold a skeleton for the first and paint a fallback for the second.
+  /** Distingue "ainda em andamento" de "não há imagem", para o consumidor manter um skeleton no
+      primeiro caso e pintar um fallback no segundo. */
   isResolving: (imageId: string | null | undefined) => boolean;
 }
 
-// Batched list counterpart: unresolved ids are simply absent from the map.
+/** A versão em lote para listas: ids não resolvidos só faltam no mapa. */
 export function useImageURLs(imageIds: (string | null | undefined)[]): ImageURLBatch {
   const ids = Array.from(new Set(imageIds.filter((id): id is string => !!id))).sort();
   const idsKey = ids.join(",");
@@ -165,7 +164,7 @@ export function useImageURLs(imageIds: (string | null | undefined)[]): ImageURLB
       .finally(() => { if (isMounted) forceRerender(); });
 
     return () => { isMounted = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- idsKey is the stable identity for `ids`
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- idsKey é a identidade estável de `ids`
   }, [idsKey]);
 
   const resolved: Record<string, string> = {};
@@ -180,8 +179,8 @@ export function useImageURLs(imageIds: (string | null | undefined)[]): ImageURLB
   return { urls: resolved, isResolving };
 }
 
-// Presigned URLs and the bytes behind them outlive the session that was allowed
-// to see them, so sign-out drops both.
+// URLs pré-assinadas e os bytes por trás sobrevivem à sessão que podia vê-los, então sair
+// descarta os dois.
 onClearImageCache(() => {
   cache.clear();
   attempted.clear();

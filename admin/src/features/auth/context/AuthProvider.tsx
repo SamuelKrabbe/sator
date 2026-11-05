@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [isLoading, setIsLoading] = useState<boolean>(() => !getCachedUser());
     const location = useLocation();
 
-    // Seeded from the cached user, so a launch or a refresh of the same user sweeps nothing.
+    // Semeado com o usuário em cache, para uma abertura ou refresh do mesmo usuário não limpar nada.
     const userIdRef = useRef(user?.id ?? null);
 
     const handleSetUser = useCallback((newUser: AuthUserResponse | null) => {
@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const userData = await getMe();
             handleSetUser(userData);
         } catch {
-            // If the token is invalid/expired, wipe the cache and log out
+            // Token inválido ou expirado: limpa o cache e sai.
             handleSetUser(null);
         } finally {
             setIsLoading(false);

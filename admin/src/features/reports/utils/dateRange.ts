@@ -15,7 +15,7 @@ function daysInMonth(year: number, month0: number): number {
   return new Date(Date.UTC(year, month0 + 1, 0)).getUTCDate();
 }
 
-// Day-of-month clamps rather than rolls over, so 03-31 minus a month is 02-28, not 03-03.
+// O dia do mês é limitado em vez de transbordar, então 03-31 menos um mês é 02-28, não 03-03.
 function shiftMonths(date: string, months: number): string {
   const d = parse(date);
   const total = d.getUTCFullYear() * 12 + d.getUTCMonth() + months;
@@ -41,7 +41,7 @@ function lastOfMonth(date: string): string {
   return format(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), daysInMonth(d.getUTCFullYear(), d.getUTCMonth()))));
 }
 
-/** Today as YYYY-MM-DD on the Brasília calendar, where the API draws its day boundaries. */
+/** Hoje como YYYY-MM-DD no calendário de Brasília, onde a API traça os limites do dia. */
 export function saoPauloToday(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(now);
 }
@@ -90,14 +90,14 @@ function previousRange(preset: RangePreset, range: { from: string; to: string })
   }
 }
 
-/** The primary range for a preset and what it is measured against. */
+/** O período principal de um preset e aquilo com que é comparado. */
 export function resolveRange(
   preset: RangePreset,
   today: string,
   custom?: { from: string; to: string },
   compareWith: CompareMode = "previous",
 ): DateRange {
-  // An unusable custom range reads as this month, and compares like it.
+  // Um período personalizado inutilizável vale como este mês, e compara como ele.
   const effective: RangePreset = preset === "custom" && !validCustom(custom) ? "thisMonth" : preset;
   const range = primaryRange(effective, today, custom);
   if (compareWith === "yearAgo") {

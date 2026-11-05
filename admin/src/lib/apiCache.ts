@@ -1,11 +1,11 @@
-// Standalone for the same reason as imageCache.ts: auth calls it on every session end.
+// Isolado pelo mesmo motivo de imageCache.ts: auth o chama a cada fim de sessão.
 
-// Must match the cache name in sw.ts, which a page cannot import.
+// Tem de bater com o nome do cache em sw.ts, que uma página não pode importar.
 const API_CACHE = "api-cache";
 
 export function clearApiCache(): void {
-  // The page clears too: after pwa.ts's unregister fallback a reloaded page has no
-  // controller, yet the old session's entries are still cached.
+  // A página também limpa: após o fallback de unregister do pwa.ts uma página recarregada não tem
+  // controller, e as entradas da sessão anterior seguem no cache.
   navigator.serviceWorker?.controller?.postMessage({ type: "CLEAR_API_CACHE" });
   if ("caches" in window) {
     caches.delete(API_CACHE).catch((err: unknown) => {

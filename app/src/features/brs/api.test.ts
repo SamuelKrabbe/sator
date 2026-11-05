@@ -64,8 +64,8 @@ describe('getBrsBrand', () => {
 
         await expect(getBrsBrand('brand-1')).resolves.toEqual(BRAND)
 
-        // clear() before put() means only the newly fetched brand survives —
-        // no leftover row from whatever brand was cached before.
+        // clear() antes de put() garante que só a marca recém-buscada sobrevive, sem sobra
+        // da marca que estava em cache antes.
         await expect(readCache()).resolves.toEqual([{ ...BRAND, sessionBrandId: 'brand-1' }])
     })
 
@@ -91,8 +91,8 @@ describe('getBrsBrand', () => {
     })
 
     it('returns null when the cached brand belongs to a different session (never falls back cross-session)', async () => {
-        // A previous brand's cached data must never surface as this brand's offline
-        // fallback.
+        // Os dados em cache de uma marca anterior nunca podem aparecer como fallback
+        // offline desta.
         await seedCache({ ...BRAND, sessionBrandId: 'brand-2' })
         fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
 
@@ -101,11 +101,11 @@ describe('getBrsBrand', () => {
 
     it('propagates SessionExpiredError instead of falling back to the cache', async () => {
         await seedCache({ ...BRAND, sessionBrandId: 'brand-1' })
-        // 1st call: GET /brs-brand with an expired access token cookie -> 401
+        // 1ª chamada: GET /brs-brand com cookie de access token expirado -> 401
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
-        // 2nd call: POST /auth/brand/refresh -> also fails, refresh token is gone too
+        // 2ª chamada: POST /auth/brand/refresh -> também falha, o refresh token também morreu
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
-        // 3rd call: the one retry, in case another tab had already rotated the session
+        // 3ª chamada: a única nova tentativa, caso outra aba já tenha girado a sessão
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
 
         await expect(getBrsBrand('brand-1')).rejects.toBeInstanceOf(SessionExpiredError)

@@ -15,7 +15,7 @@ const groups: CultivarGroup[] = [
     { label: 'Panicum', options: [{ label: 'Mombaça', value: 'Mombaça' }] },
 ]
 
-// zag re-syncs the input from a frame callback, so keystrokes inside one frame are lost under jsdom.
+// O zag ressincroniza o input num callback de frame, então teclas dentro de um frame se perdem no jsdom.
 const TYPING_DELAY_MS = 20
 
 function Harness({ initial = '', onChange, errorText, recentNames }: { initial?: string; onChange?: (name: string) => void; errorText?: string; recentNames?: string[] }) {
@@ -83,7 +83,7 @@ describe('CultivarCombobox', () => {
         expect(await screen.findByText('Nenhuma cultivar encontrada')).toBeInTheDocument()
     })
 
-    // An empty list before the first load is not "no match": the seller would give up on the app.
+    // Lista vazia antes do primeiro load não é "nenhum resultado": o vendedor desistiria do app.
     it('says it is loading, not that nothing matched, while the list is still on its way', async () => {
         const user = userEvent.setup()
         render(<CultivarCombobox label="Cultivar" value="" groups={[]} loading onChange={vi.fn()} />)

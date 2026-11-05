@@ -1,12 +1,12 @@
-// Per-app and deliberately outside the byte-identical guard: admin needs a compact
-// table, app needs a bottom sheet.
+// Por app e de propósito fora da guarda byte a byte: o admin precisa de uma tabela compacta, o
+// app de um bottom sheet.
 
-// gray.100 at 70%, tinted because white glass vanishes over a white page. A literal:
-// `gray.100/70` does not resolve inside a recipe, and silently paints it transparent.
+// gray.100 a 70%, tingido porque vidro branco some sobre página branca. Literal: `gray.100/70`
+// não resolve dentro de uma recipe e pinta transparente em silêncio.
 const TOAST_MATERIAL_LIGHT = "rgba(242, 245, 243, 0.7)";
 
-// An input's edge carries meaning (semantic.ts: 3:1), which the decorative `border` role does not.
-// M3 outlined field: outline at rest, onSurface on hover, primary on focus (gray rings 2.6:1).
+// A borda de um input carrega significado (semantic.ts: 3:1), o que o role decorativo `border` não faz.
+// Campo outlined do M3: outline em repouso, onSurface no hover, primary no foco (anéis cinza dão 2.6:1).
 const OUTLINED_EDGE = {
   borderColor: "outline",
   "--focus-color": "colors.primary",
@@ -22,7 +22,7 @@ export const recipes = {
   input: {
     variants: {
       variant: { outline: OUTLINED_EDGE },
-      // Below md the pointer is a finger: M3's 48px target, as density.ts gives the buttons.
+      // Abaixo de md o ponteiro é um dedo: o alvo de 48px do M3, como density.ts dá aos botões.
       size: { md: { "--input-height": { base: "sizes.12", md: "sizes.10" } } },
     },
   },
@@ -34,21 +34,21 @@ export const slotRecipes = {
     slots: ["backdrop", "positioner", "content", "header", "body", "footer", "closeTrigger"],
     base: {
       backdrop: {
-        // Overscanned: at a fractional device pixel ratio the top row rounded
-        // outside the backdrop and showed the header undimmed as a hairline.
+        // Overscan: num device pixel ratio fracionário a linha de cima arredondava para fora do
+        // backdrop e mostrava o cabeçalho sem escurecer, como um fio.
         inset: "-2px",
         bg: "blackAlpha.700",
       },
-      // No zIndex here: zag copies content's z-index onto the backdrop, so pinning the
-      // positioner lower puts the backdrop on top of the drawer's own content.
+      // Sem zIndex aqui: o zag copia o z-index do content para o backdrop, então fixar o positioner
+      // mais baixo põe o backdrop sobre o próprio conteúdo do drawer.
       content: {
         bg: "bg",
         color: "text",
         boxShadow: "drawer",
       },
     },
-    // Slide only, as M3 sheets do: the fade (and the old backdrop blur) made a render
-    // surface whose first draw after launch stalled a Poco X6's GPU ~115ms mid-slide.
+    // Só deslizar, como fazem os sheets do M3: o fade (e o antigo blur do backdrop) criava uma
+    // superfície cuja primeira pintura após abrir travava a GPU de um Poco X6 ~115ms no meio do slide.
     variants: {
       placement: {
         start: {
@@ -111,7 +111,7 @@ export const slotRecipes = {
     slots: ["input"],
     variants: { variant: { outline: { input: OUTLINED_EDGE } } },
   },
-  // M3 unselected checkbox: an outline edge, which the checked rule of each variant still beats.
+  // Checkbox desmarcado do M3: borda outline, que a regra de marcado de cada variante ainda vence.
   checkbox: {
     slots: ["control"],
     variants: {
@@ -125,17 +125,17 @@ export const slotRecipes = {
     slots: ["backdrop", "positioner", "content", "header", "body", "footer", "closeTrigger"],
     base: {
       backdrop: {
-        // Overscanned: at a fractional device pixel ratio the top row rounded
-        // outside the backdrop and showed the header undimmed as a hairline.
+        // Overscan: num device pixel ratio fracionário a linha de cima arredondava para fora do
+        // backdrop e mostrava o cabeçalho sem escurecer, como um fio.
         inset: "-2px",
         bg: "blackAlpha.700",
       },
-      // zIndex deliberately absent, same reason as the drawer above.
+      // zIndex ausente de propósito, pelo mesmo motivo do drawer acima.
       positioner: {
         display: "flex",
         justifyContent: "center",
-        // Centred means centred above sm: the 20vh top pad stacked on top of it and
-        // parked every desktop dialog well below the middle of the window.
+        // Centralizado quer dizer centralizado acima de sm: o pad de 20vh no topo se somava e
+        // estacionava todo diálogo de desktop bem abaixo do meio da janela.
         pt: { base: "10vh", sm: 6 },
         pb: { base: 4, sm: 6 },
         px: { base: 4, sm: 6 },
@@ -147,8 +147,8 @@ export const slotRecipes = {
         borderRadius: "surface",
         boxShadow: "dialog",
         maxW: { base: "calc(100vw - 2rem)", sm: "md", md: "lg" },
-        // maxH must leave room for the positioner's top padding, or a tall dialog pushes
-        // its own footer off screen.
+        // maxH precisa deixar espaço para o padding de topo do positioner, senão um diálogo alto
+        // empurra o próprio rodapé para fora da tela.
         maxH: { base: "calc(80vh - 2rem)", sm: "76vh" },
         m: { base: 0, sm: 4 },
         overflow: "hidden",
@@ -156,10 +156,10 @@ export const slotRecipes = {
         flexDirection: "column",
       },
       header: {
-        // The roles are not responsive; this took the desktop step.
+        // Os roles não são responsivos; isto pegava o passo do desktop.
         textStyle: "cardTitle",
         ps: { base: 4, md: 6 },
-        // Clears the absolutely placed close button, which a long title ran under.
+        // Abre espaço para o botão de fechar em posição absoluta, por baixo do qual um título longo passava.
         pe: 12,
         py: { base: 4, md: 4 },
         borderBottomWidth: "1px",
@@ -183,8 +183,8 @@ export const slotRecipes = {
         justifyContent: "flex-end",
         flexWrap: "wrap",
       },
-      // Below md a 48px target (M3), flush to the corner so it stays inside the header row;
-      // the header's end padding is the same 48px.
+      // Abaixo de md um alvo de 48px (M3), rente ao canto para ficar dentro da linha do cabeçalho; o
+      // padding final do cabeçalho é os mesmos 48px.
       closeTrigger: {
         top: { base: 1, md: 4 },
         right: { base: 0, md: 4 },
@@ -192,8 +192,8 @@ export const slotRecipes = {
         minW: { base: 12, md: 9 },
       },
     },
-    // In a variant, not the base: Chakra's default `top` variant set flex-start over the
-    // base and parked every desktop dialog at the top of the window.
+    // Numa variante, não no base: a variante `top` padrão do Chakra punha flex-start por cima do
+    // base e estacionava todo diálogo de desktop no topo da janela.
     variants: {
       placement: {
         center: { positioner: { alignItems: { base: "flex-start", sm: "center" } } },
@@ -201,8 +201,8 @@ export const slotRecipes = {
     },
     defaultVariants: { placement: "center" },
   },
-  // M3 radio: an outline ring that turns primary with a dot. Chakra's default
-  // `solid` fills the disc from the gray palette, near-white on a dark dialog.
+  // Rádio do M3: um anel outline que vira primary com um ponto. O `solid` padrão do Chakra
+  // preenche o disco com a paleta gray, quase branco num diálogo escuro.
   radioGroup: {
     slots: ["root", "label", "item", "itemText", "itemControl", "indicator", "itemAddon", "itemIndicator"],
     variants: {
@@ -220,8 +220,8 @@ export const slotRecipes = {
     },
     defaultVariants: { variant: "outline" },
   },
-  // M3 switch: an outlined track with an outline thumb when off. Chakra's `bg.emphasized`
-  // track matches a dark dialog, leaving a lone white dot.
+  // Switch do M3: trilho com borda e polegar outline quando desligado. O trilho `bg.emphasized`
+  // do Chakra é igual a um diálogo escuro e deixa um ponto branco solto.
   switch: {
     slots: ["root", "label", "indicator", "control", "thumb"],
     variants: {
@@ -282,8 +282,8 @@ export const slotRecipes = {
         py: "4",
         gap: 3,
         alignItems: "center",
-        // Chakra fills success/error/warning with a solid colour, which beat the material
-        // above. Severity rides the glyph instead: one material, like an iOS banner.
+        // O Chakra preenche success/error/warning com cor sólida, que vencia o material acima. A
+        // gravidade vai no glifo: um material só, como um banner do iOS.
         "&[data-type=success], &[data-type=error], &[data-type=warning], &[data-type=info]": {
           bg: { _light: TOAST_MATERIAL_LIGHT, _dark: "blackAlpha.600" },
           color: "text",
@@ -292,8 +292,8 @@ export const slotRecipes = {
         },
       },
       title: {
-        // A banner title has to outweigh its description, and a bare fontWeight
-        // loses to textStyle. cardTitle rather than an eighth type role.
+        // O título de um banner precisa pesar mais que a descrição, e um fontWeight solto perde para o
+        // textStyle. cardTitle em vez de um oitavo role tipográfico.
         textStyle: "cardTitle",
       },
       description: {
@@ -309,7 +309,7 @@ export const slotRecipes = {
       },
       closeTrigger: {
         color: "muted",
-        // Chakra pins it to the corner, over an action; an M3 snackbar puts it inline after.
+        // O Chakra o prende no canto, sobre uma ação; um snackbar do M3 o põe em linha, depois.
         position: "static",
         flexShrink: 0,
         alignSelf: "center",

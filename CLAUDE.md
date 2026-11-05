@@ -5,7 +5,7 @@ shared package** — `api/` (Go, source of truth for business rules), `app/`
 (customer PWA), `admin/` (staff console), `reader/` (Pasto Certo page reader for
 `api/`), `docs/`.
 
-Docs are English: `docs/HANDOFF.md` (whole system), a README per component,
+Docs are pt-BR: `docs/HANDOFF.md` (whole system), a README per component,
 `docs/STATUS.md` (branch state, open debt, the *why* behind these rules),
 `docs/COMMENTS.md`. Keep them true when behaviour changes.
 
@@ -21,7 +21,8 @@ Docs are English: `docs/HANDOFF.md` (whole system), a README per component,
 - **No test may reach the network.** Both setups stub `fetch` to a 503; a test
   needing a response stubs its own. Unstubbed, a rejection landing after its file
   finished killed the CI worker — `64 passed (65)`, nothing failing to look at.
-- Product text Portuguese, code and docs English. Out of scope unless asked:
+- Product text, code comments and docs pt-BR (rules in `docs/COMMENTS.md`);
+  identifiers and this file English. Out of scope unless asked:
   payments, public self-registration, native mobile, multi-tenancy.
 - Go is the backend. Spring Boot was abandoned; don't scaffold a replacement.
 

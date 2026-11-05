@@ -13,8 +13,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// Each code in every report store: raw days, a rolled-up month, and a negotiation. One usage
-// insert for all of them, or the first would claim the old month before the rest arrive.
+// Cada código em todo store de relatório: dias brutos, um mês consolidado e uma negociação. Um
+// único insert de uso para todos, ou o primeiro reivindicaria o mês antigo antes dos outros.
 func (e *testEnv) seedFullHistory(t *testing.T, today time.Time, worlds ...sellerWorld) []string {
 	t.Helper()
 	old := monthStart(today, 8)
@@ -72,8 +72,8 @@ func TestTestCodes_CreateAndPatchCarryTheFlag(t *testing.T) {
 	}
 }
 
-// Marking hides the code's past from every report, unmarking brings it back, and the
-// negotiation itself stays reachable for its detail page.
+// Marcar esconde o passado do código de todo relatório, desmarcar o traz de volta, e a
+// negociação em si continua acessível na página de detalhe.
 func TestTestCodes_ReportsLeaveThemOut(t *testing.T) {
 	e := newTestEnv(t)
 	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
@@ -113,7 +113,7 @@ func TestTestCodes_ReportsLeaveThemOut(t *testing.T) {
 		wantInt(t, when+": export rows", int64(len(lines)-1), quotes)
 
 		listed := false
-		// Through today: a code created today is not yet inactive over a range that ended yesterday.
+		// Até hoje: um código criado hoje ainda não está inativo num intervalo que terminou ontem.
 		for _, r := range e.usageInactive(t, owner, rng(daysAgo(today, 2), today)).Rows {
 			listed = listed || r.Code == "8003"
 		}
@@ -136,8 +136,8 @@ func TestTestCodes_ReportsLeaveThemOut(t *testing.T) {
 	assertCounts("unmarked", 2, 2, true)
 }
 
-// A deleted code's rows stay behind unlinked, out of the flag's reach, so a test code
-// takes its history with it, whether deleted alone or with its partner.
+// As linhas de um código apagado ficam desvinculadas, fora do alcance da flag, então um código
+// de teste leva o histórico junto, apagado sozinho ou com o parceiro.
 func TestTestCodes_DeletingOneDeletesItsHistory(t *testing.T) {
 	e := newTestEnv(t)
 	a := e.newSellerWorld(t, "Alfa", "alfa", "8001")
@@ -206,8 +206,8 @@ func (e *testEnv) loginAnalyticsBuckets(t *testing.T, owner *http.Client, id str
 	return len(mustField[[]json.RawMessage](t, body.Data))
 }
 
-// A test code is a credential no report watches, so it signs in only once per unlock, and
-// a refusal reads exactly like a code that does not exist.
+// Um código de teste é uma credencial que nenhum relatório vê, então só entra uma vez por
+// desbloqueio, e a recusa é idêntica à de um código inexistente.
 func TestTestCodes_LoginNeedsAnUnlock(t *testing.T) {
 	e := newTestEnv(t)
 	w := e.newSellerWorld(t, "Alfa", "alfa", "8001")
@@ -259,8 +259,8 @@ func TestTestCodes_LoginNeedsAnUnlock(t *testing.T) {
 	}
 }
 
-// Marking ends the sessions a code already has, since none of them was unlocked, and hides
-// its login history; unmarking brings the history back and drops an open unlock.
+// Marcar encerra as sessões que o código já tem, pois nenhuma foi desbloqueada, e esconde o
+// histórico de login; desmarcar traz o histórico de volta e descarta um desbloqueio aberto.
 func TestTestCodes_MarkingEndsSessionsAndHidesLogins(t *testing.T) {
 	e := newTestEnv(t)
 	w := e.newSellerWorld(t, "Alfa", "alfa", "8001")

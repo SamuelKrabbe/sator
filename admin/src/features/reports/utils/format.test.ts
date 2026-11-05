@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { formatMetricCompact } from './format'
 
-// Intl spaces vary by ICU build (U+00A0 vs U+202F), so compare with whitespace normalised.
+// Os espaços do Intl variam por build do ICU (U+00A0 vs U+202F), então compara com espaços normalizados.
 const norm = (s: string) => s.replace(/\s/g, ' ')
 
 describe('formatMetricCompact', () => {

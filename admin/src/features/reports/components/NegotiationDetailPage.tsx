@@ -4,7 +4,7 @@ import { useParams } from "react-router-dom";
 import { ConfirmDialog, ErrorState, LoadingState } from "@/components/common";
 import { BackLink } from "@/components/common/recordPage";
 import { toaster } from "@/components/ui";
-// Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
+// Caminho direto: o barrel de layout reexporta AccountSurface, que chega às páginas de novo.
 import { usePageHeader } from "@/components/layout/PageHeaderContext";
 import { useAuth } from "@/features/auth";
 import { SSE_ENTITIES, useEntitySync } from "@/features/events";
@@ -16,7 +16,7 @@ import type { DetailItem, NegotiationDetail } from "../types/report";
 import { formatCalculated, formatCount, formatDateTime, formatMoney } from "../utils/format";
 import { DELIVERED_AT_KEYS, DELIVERY_KEYS, FORMAT_KEYS } from "../utils/labels";
 
-// Delivery and arrival differ when the seller was offline; past this the location is the later one.
+// Entrega e chegada diferem quando o vendedor estava offline; passado isto, o local é o da chegada.
 const LATE_ARRIVAL_MS = 10 * 60 * 1000;
 
 const CALC_LABELS: Record<string, DictKey> = {
@@ -36,7 +36,7 @@ const CALC_LABELS: Record<string, DictKey> = {
   pms: "reports.calcPms",
 };
 
-// Already shown above the inputs: the card's title and the facts grid.
+// Já mostrados acima dos inputs: o título do card e o grid de fatos.
 const HIDDEN_INPUTS = new Set(["cultivarName", "cultivarStandard", "plantationMethod", "quantityMode"]);
 
 type Fields = [string, unknown][];
@@ -45,7 +45,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-// The app sends { form, result }; anything else is shown as inputs rather than dropped.
+// O app envia { form, result }; o resto aparece como inputs em vez de ser descartado.
 function splitCalculation(calculation: unknown): { inputs: Fields; results: Fields } {
   if (!isRecord(calculation)) return { inputs: [], results: [] };
   if (isRecord(calculation.form) || isRecord(calculation.result)) {
@@ -95,8 +95,8 @@ function ItemCard({ item, detail, title }: { item: DetailItem; detail: Negotiati
     if (key === "investmentPerHectare") return formatMoney(value, detail.currency, locale);
     return formatCalculated(value, locale);
   };
-  // NaN is a result the method does not produce (per metre of a broadcast sowing), and the PMS
-  // repeats the informed one or the standard's: neither is shown.
+  // NaN é resultado que o método não produz (por metro numa semeadura a lanço), e o PMS repete o
+  // informado ou o do padrão: nenhum dos dois aparece.
   const shownResults = results.flatMap(([k, v]): [string, string][] => {
     if (k === "pms") return [];
     const raw = typeof v === "number" || typeof v === "string" ? String(v).trim() : "";
@@ -168,7 +168,7 @@ export function NegotiationDetailPage() {
 
   const comparison = data.kind === "comparison";
   const late = new Date(data.received_at).getTime() - new Date(data.delivered_at).getTime() > LATE_ARRIVAL_MS;
-  // One send needs no list: the header line says what happened and when.
+  // Um envio só dispensa lista: a linha do cabeçalho diz o que aconteceu e quando.
   const resent = data.deliveries.length > 1;
   const first = data.deliveries[0] ?? data;
   const sentLine = resent
@@ -195,7 +195,7 @@ export function NegotiationDetailPage() {
               </Button>
             )}
           </Flex>
-          {/* Natural widths, not the item grid: a seller line is wider than one column. */}
+          {/* Larguras naturais, não o grid de itens: uma linha de vendedor é mais larga que uma coluna. */}
           <Flex wrap="wrap" columnGap={8} rowGap={3}>
             <Fact label={t("reports.detailSeller")} value={[data.partner_name, data.brand_name, data.code].filter(Boolean).join(" · ") || "—"} />
             <Fact label={t("reports.detailLocation")} value={place || "—"} />
@@ -213,7 +213,7 @@ export function NegotiationDetailPage() {
             <Text as="h2" textStyle="cardTitle" color="text">{t("reports.detailSends")}</Text>
             <Stack as="ul" gap={0} listStyle="none" aria-label={t("reports.detailSends")}>
               {data.deliveries.map((send) => (
-                // The facts grid's columns from md, so the date sits under the first fact.
+                // As colunas do grid de fatos a partir de md, para a data ficar sob o primeiro fato.
                 <Grid
                   as="li"
                   key={send.id}

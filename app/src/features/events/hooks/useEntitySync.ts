@@ -1,19 +1,19 @@
 import { useEffect, useRef } from "react";
-// Imported by path, not through the feature barrel: that barrel pulls in
-// EventsProvider, and a provider importing this hook back would cycle.
+// Importado pelo caminho, não pelo barrel da feature: o barrel puxa o EventsProvider, e
+// um provider importando este hook de volta faria ciclo.
 import { useEvents } from "../context/EventsContext";
 
-// Long enough to swallow a staff member saving rows one after another, short
-// enough that a lone edit still feels live once the trailing run lands.
+// Longo o bastante para absorver alguém da equipe salvando linhas em sequência, curto o
+// bastante para uma edição isolada ainda parecer ao vivo quando a execução final chega.
 export const SYNC_COALESCE_MS = 800;
 
-// Throttled with a trailing run: one refetch and cache rewrite per event made a bulk
-// edit upstream cost one of each per row on every open device.
+// Throttle com execução final: um refetch e uma regravação de cache por evento faziam uma
+// edição em massa custar um de cada por linha em todo aparelho aberto.
 export function useEntitySync(entities: readonly string[], onSync: () => void): void {
   const { lastEvent } = useEvents();
 
-  // The callback closes over provider state that changes every render; a captured
-  // one would run the trailing sync against a stale session brand.
+  // O callback captura estado do provider que muda a cada render; um capturado rodaria a
+  // sincronização final contra uma marca de sessão velha.
   const onSyncRef = useRef(onSync);
   useEffect(() => {
     onSyncRef.current = onSync;
@@ -22,8 +22,8 @@ export function useEntitySync(entities: readonly string[], onSync: () => void): 
   const lastRunAtRef = useRef(0);
   const trailingRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // A string, so a caller passing a fresh array literal each render does not
-  // re-run the effect and re-sync on an event it already handled.
+  // Uma string, para um chamador que passa um array literal novo a cada render não rodar
+  // o effect de novo e ressincronizar num evento já tratado.
   const entityKey = entities.join(",");
 
   useEffect(() => {
@@ -37,8 +37,8 @@ export function useEntitySync(entities: readonly string[], onSync: () => void): 
       return;
     }
 
-    // One trailing run per burst: it reads whatever the server holds when it fires,
-    // so the events it stands in for need no run of their own.
+    // Uma execução final por rajada: ela lê o que o servidor tem quando dispara, então os
+    // eventos que ela representa não precisam de execução própria.
     if (trailingRef.current) return;
     trailingRef.current = setTimeout(() => {
       trailingRef.current = null;
@@ -47,8 +47,8 @@ export function useEntitySync(entities: readonly string[], onSync: () => void): 
     }, SYNC_COALESCE_MS - sinceLastRun);
   }, [lastEvent, entityKey]);
 
-  // Mount-scoped on purpose: cleaning up in the effect above would cancel the
-  // trailing run every time a new event re-ran it.
+  // Ligado ao mount de propósito: limpar no effect acima cancelaria a execução final toda
+  // vez que um evento novo o rodasse.
   useEffect(
     () => () => {
       if (trailingRef.current) clearTimeout(trailingRef.current);

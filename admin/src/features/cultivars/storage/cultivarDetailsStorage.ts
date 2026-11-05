@@ -23,8 +23,7 @@ export async function listCachedCultivarDetails(): Promise<CultivarDetailsRespon
   });
 }
 
-// Keyed by `id` (the details record id), but you'll often want to look up by cultivar_id.
-// This gets the details record whose `id` matches directly.
+/** Busca pelo `id` do registro de detalhes, não por cultivar_id. */
 export async function getCachedCultivarDetailsByID(id: string): Promise<CultivarDetailsResponse | null> {
   const db = await openDB();
   return new Promise((resolve, reject) => {

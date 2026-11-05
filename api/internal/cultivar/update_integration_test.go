@@ -104,7 +104,7 @@ func seedDetails(t *testing.T, q *sqlc.Queries, actor uuid.UUID) sqlc.CultivarDe
 	return d
 }
 
-// The admin always sends the whole record, so an absent field is a clear.
+// O admin sempre envia o registro inteiro, então campo ausente é limpeza.
 func TestUpdateCultivarDetails_AbsentFieldsClear(t *testing.T) {
 	ctx := context.Background()
 	q := sqlc.New(testutil.Setup(t))
@@ -153,8 +153,8 @@ func TestUpdateCultivarDetails_AbsentFieldsClear(t *testing.T) {
 	}
 }
 
-// The delete query matches on cultivar_id; passing the details row id deleted nothing
-// and still answered 204.
+// A query de delete casa por cultivar_id; passar o id da linha de detalhes não apagava
+// nada e ainda respondia 204.
 func TestDeleteCultivarDetails_RemovesTheRow(t *testing.T) {
 	ctx := context.Background()
 	svc, q, actor := newTestService(t)

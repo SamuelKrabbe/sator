@@ -8,7 +8,7 @@ vi.mock('@/features/auth/api/auth', () => ({ fetchWithRefresh: fetchMock }))
 
 import { recordLegalAcceptance } from './legal'
 
-// Recomputed here rather than imported from the build, so a change to what the build hashes shows.
+// Recalculado aqui, não importado do build, para uma mudança no que o build faz hash aparecer.
 function shippedDocumentsHash(): string {
     const dir = path.resolve(__dirname, '../assets')
     const hash = createHash('sha256')

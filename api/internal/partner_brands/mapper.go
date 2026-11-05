@@ -49,8 +49,8 @@ func FromListRows(rows []sqlc.ListPartnerBrandsRow) []PartnerBrandModel {
 	return out
 }
 
-// fromText flattens a nullable joined column to a plain string; a NULL geo
-// or user-agent column just means that login had nothing to record.
+// fromText achata uma coluna nullable de join numa string; geo ou user-agent NULL
+// só significa que aquele login não tinha o que registrar.
 func fromText(t *string) string {
 	if t == nil {
 		return ""

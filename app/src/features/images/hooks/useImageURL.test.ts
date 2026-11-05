@@ -14,7 +14,7 @@ const STORAGE_KEY = 'sator-image-urls'
 const inAnHour = () => new Date(Date.now() + 60 * 60 * 1000).toISOString()
 const anHourAgo = () => new Date(Date.now() - 60 * 60 * 1000).toISOString()
 
-// The module's cache is top-level, so every test needs a fresh copy of it.
+// O cache do módulo é de nível superior, então cada teste precisa de uma cópia nova.
 async function loadHooks() {
   vi.resetModules()
   return import('./useImageURL')
@@ -114,8 +114,8 @@ describe('useImageURLs resolution state', () => {
     expect(result.current.isResolving('img-6')).toBe(false)
   })
 
-  // A deleted or forbidden image is simply absent from the response. Without an
-  // attempted marker its consumer would render a skeleton forever.
+  // Uma imagem apagada ou proibida simplesmente falta na resposta. Sem a marca de
+  // tentativa, quem a consome mostraria um skeleton para sempre.
   it('stops resolving an id the batch never returned', async () => {
     getImageURLs.mockResolvedValue({})
     const { useImageURLs } = await loadHooks()

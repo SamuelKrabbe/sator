@@ -16,7 +16,7 @@ type BrandModel struct {
 	LogoPlate         string
 	CanSellBrs        bool
 	IsDefaultBrsBrand bool
-	// Codes selling this brand, the owner's included. Read queries only.
+	// Códigos que vendem esta marca, incluindo o do dono. Só nas consultas de leitura.
 	CodesCount int
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
@@ -27,8 +27,8 @@ type DefaultBrsBrandInfoModel struct {
 	Name string
 }
 
-// Whose logos watermark a BRS report: the session's brand when licensed, else the
-// single designated default.
+// BrsBrandModel é a marca cujos logos marcam um relatório BRS: a da sessão quando
+// licenciada, senão a única padrão designada.
 type BrsBrandModel struct {
 	ID                 uuid.UUID
 	Name               string

@@ -1,17 +1,17 @@
-# Dependencies
+# Dependências
 node_modules
 /.pnp
 .pnp.js
 
-# Testing
+# Testes
 /coverage
 
-# Production
+# Produção
 /build
 /dist
 /dist-ssr
 
-# Environment variables
+# Variáveis de ambiente
 .env
 .env.local
 .env.development.local
@@ -28,7 +28,7 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# Editor directories and files
+# Diretórios e arquivos de editor
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
@@ -40,23 +40,23 @@ lerna-debug.log*
 *.sln
 *.sw?
 
-# OS files
+# Arquivos do sistema operacional
 Thumbs.db
 .AppleDouble
 .LSOverride
 
-# Temporary files
+# Arquivos temporários
 *.tmp
 *.temp
 .cache
 
-# Optional npm cache directory
+# Cache opcional do npm
 .npm
 
-# Optional eslint cache
+# Cache opcional do eslint
 .eslintcache
 
-# Optional stylelint cache
+# Cache opcional do stylelint
 .stylelintcache
 
 # Yarn
@@ -70,9 +70,9 @@ Thumbs.db
 debug.log
 *.tsbuildinfo
 
-# Misc
+# Diversos
 .turbo
 *.tgz
 
-# Bundle analysis
+# Análise de bundle
 stats.html

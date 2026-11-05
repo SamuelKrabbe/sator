@@ -6,7 +6,7 @@ interface UndoToastOptions {
   onUndo: () => void
 }
 
-// One at a time, as M3 snackbars never stack: a pending undo is replaced.
+// Um por vez, como snackbars do M3 nunca empilham: um desfazer pendente é substituído.
 let pending: { id: string; pathname: string } | null = null
 
 function raise(options: Parameters<typeof toaster.create>[0]): void {
@@ -24,20 +24,20 @@ export function showUndoToast({ title, actionLabel, onUndo }: UndoToastOptions):
   })
 }
 
-// A short confirmation with nothing to undo; it still takes the single snackbar slot.
+// Uma confirmação curta sem nada a desfazer; ainda ocupa o único slot de snackbar.
 export function showSnackbar(title: string): void {
   raise({ title, type: 'info', duration: 4000, closable: true })
 }
 
-// An undo closure writes into hook state owned by the route that raised it, so it
-// does nothing once that route has unmounted.
+// A closure de desfazer escreve em estado de hook da rota que a disparou, então não
+// faz nada depois que essa rota desmonta.
 export function dismissUndoToastOutside(pathname: string): void {
   if (!pending || pending.pathname === pathname) return
   toaster.dismiss(pending.id)
   pending = null
 }
 
-// Whatever holds the single slot, undo or plain.
+/** Dispensa o que ocupa o slot único, desfazer ou simples. */
 export function dismissSnackbar(): void {
   if (!pending) return
   toaster.dismiss(pending.id)

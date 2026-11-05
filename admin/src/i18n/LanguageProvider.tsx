@@ -24,8 +24,8 @@ function getInitialLanguage(): Language {
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(getInitialLanguage)
 
-  // index.html's boot script sets this for the first paint; this keeps it true
-  // after a switch, so screen readers and translation prompts follow the choice.
+  // O script de boot do index.html define isto na primeira pintura; aqui se mantém certo após uma
+  // troca, para leitores de tela e ofertas de tradução seguirem a escolha.
   useEffect(() => {
     document.documentElement.lang = LOCALE_BY_LANGUAGE[language]
   }, [language])

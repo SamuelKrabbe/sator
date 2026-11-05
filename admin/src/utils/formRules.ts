@@ -1,9 +1,9 @@
-// The API's `httpurl` answers a bare host with a 400 and no code, so forms catch it first.
+/** O `httpurl` da API responde a um host puro com 400 sem código, então os formulários o pegam antes. */
 export function isWebsiteUrl(value: string): boolean {
     return value === "" || /^https?:\/\/\S+\.\S+/.test(value);
 }
 
-// Loose on purpose: the API's `email` rule is the authority; this only catches a typo early.
+/** Frouxo de propósito: a regra `email` da API é a autoridade; isto só pega um erro de digitação cedo. */
 export function isEmail(value: string): boolean {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }

@@ -13,7 +13,7 @@ declare const __APP_VERSION__: string
 type Doc = import('jspdf').jsPDF
 type Translate = (key: DictKey, params?: Record<string, string | number>) => string
 
-// A data url is already the bytes; the CSP's connect-src would block fetching it.
+// Uma data url já são os bytes; o connect-src da CSP bloquearia um fetch dela.
 export async function fetchImageAsDataUrl(path: string): Promise<string> {
   if (path.startsWith('data:')) return path
   const res = await fetch(path)
@@ -37,8 +37,8 @@ async function getImageDimensions(dataUrl: string): Promise<{ width: number; hei
   })
 }
 
-// Alpha baked into the pixels: WhatsApp's preview paints ExtGState opacity as a block.
-// Resampled to the stamped size: a whole 1024px logo made a 3.9MB report.
+// Alpha gravado nos pixels: a prévia do WhatsApp pinta opacidade de ExtGState como bloco.
+// Reamostrado ao tamanho carimbado: um logo inteiro de 1024px fazia um relatório de 3,9MB.
 async function loadImageWithOpacity(
   dataUrl: string,
   opacity: number,
@@ -72,8 +72,8 @@ async function loadImageWithOpacity(
 }
 
 
-// One chrome for every report, so the comparison and single-calculation reports
-// cannot drift apart.
+// Uma moldura para todo relatório, para o de comparação e o de cálculo único não
+// divergirem.
 export const PDF_COLORS = {
   primary: [198, 232, 208] as [number, number, number],
   primaryDark: [156, 203, 171] as [number, number, number],
@@ -83,7 +83,7 @@ export const PDF_COLORS = {
   text: [52, 58, 64] as [number, number, number],
   textLight: [108, 117, 125] as [number, number, number],
   white: [255, 255, 255] as [number, number, number],
-  // logoPlateDark (gray.900): light-ink artwork disappears on the white page without it.
+  // logoPlateDark (gray.900): sem ele, arte de tinta clara some na página branca.
   logoPlateDark: [21, 26, 22] as [number, number, number],
 }
 
@@ -130,7 +130,7 @@ export function drawHeader(
     .map((field) => ({ ...field, lines: doc.splitTextToSize(field.value, boxInnerWidth) as string[] }))
 
   const dateY = lastHeadlineY + header.dateOffset
-  // A phone has no room beside the headline, so the box sits under the date instead.
+  // O celular não tem espaço ao lado do título, então a caixa fica sob a data.
   const boxY = beside ? 10 : dateY + 6
   const fieldsEndY = fields.reduce(
     (y, field) => y + header.labelToValue + field.lines.length * leading.clientValue + header.fieldGap,
@@ -210,23 +210,23 @@ export function clientNoticeLines(doc: Doc, t: Translate, layout: PdfLayoutSpec)
   return doc.splitTextToSize(t('pdf.clientDataNotice'), layout.contentWidth)
 }
 
-/** Returns false when a report must be abandoned rather than mis-branded. */
+/** Retorna false quando o relatório tem de ser abandonado em vez de sair com a marca errada. */
 export async function drawWatermarksAndFooter(
   doc: Doc,
   watermarkData: WatermarkData,
   watermarkFallbacks: WatermarkFallbacks,
   t: Translate,
   layout: PdfLayoutSpec,
-  // The seller and the brand belong to the watermark; the footer shows only these.
+  // O vendedor e a marca são da marca d'água; o rodapé mostra só estes.
   footerItems: FooterItem[] = BUNDLED_FOOTER_ITEMS,
 ): Promise<boolean> {
   const colors = PDF_COLORS
   const { pageWidth, pageHeight, marginX, watermark, footer } = layout
   const WATERMARK_OPACITY = 0.09
-  // A ghost at 9% alpha needs no more; 300dpi only inflated the file.
+  // Um fantasma a 9% de alpha não precisa de mais; 300dpi só inflava o arquivo.
   const WATERMARK_DPI = 200
 
-  // Every bundled stand-in is Basso's artwork (BUNDLED_FALLBACK_LOGO); brands have no site of their own.
+  // Todo substituto embutido é arte da Basso (BUNDLED_FALLBACK_LOGO); marcas não têm site próprio.
   const loaded = await loadLogos([
     { url: watermarkData.partnerLogoUrl || null, fallback: watermarkFallbacks.partnerLogo,
       link: watermarkData.partnerWebsiteUrl || undefined, fallbackLink: BASSO_WEBSITE_URL },
@@ -238,8 +238,8 @@ export async function drawWatermarksAndFooter(
     return false
   }
 
-  // Decoded once and stamped per page: a two-page report would otherwise pay for the
-  // fetch and alpha bake twice.
+  // Decodificado uma vez e carimbado por página: senão um relatório de duas páginas pagaria
+  // o fetch e a gravação do alpha duas vezes.
   const stamps: { dataUrl: string; width: number; height: number }[] = []
 
   for (const logo of loaded) {
@@ -290,8 +290,8 @@ export async function drawWatermarksAndFooter(
 
   const noticeLines = footer.clientNotice ? clientNoticeLines(doc, t, layout) : []
 
-  // Every page carries them: a comparison spills onto a second page, and drawing
-  // only on the current one left page one bare.
+  // Toda página os leva: uma comparação transborda para a segunda página, e desenhar só
+  // na atual deixava a primeira vazia.
   const pageCount = doc.getNumberOfPages()
 
   for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
@@ -317,8 +317,8 @@ export async function drawWatermarksAndFooter(
       const y = logoY + (footer.logoHeight - slot.height) / 2
       let art = { x: slot.x, y, width: slot.width, height: slot.height }
       if (img.plate === 'dark') {
-        // Inset inside the slot rather than padded out of it: a padded plate ran into
-        // the line of text under the row.
+        // Recuado dentro do slot, não com padding para fora: uma placa com padding batia na
+        // linha de texto sob a fileira.
         const pad = FOOTER_PLATE_PAD_MM
         const height = slot.height - 2 * pad
         const width = height * img.aspect

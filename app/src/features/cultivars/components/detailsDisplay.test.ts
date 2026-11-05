@@ -51,7 +51,7 @@ describe('sourceLine', () => {
 
     it('cites nothing when the record has no sources', () => {
         expect(sourceLine(withSources([]), 'pt-BR', t)).toBeNull()
-        // A record cached before `sources` existed carries the key not at all.
+        // Um registro em cache de antes de `sources` não tem essa chave.
         expect(sourceLine({ id: 'd', cultivar_id: 'c' }, 'pt-BR', t)).toBeNull()
         expect(sourceLine({ id: 'd', cultivar_id: 'c', source: 'embrapa' } as CultivarDetailsResponse, 'pt-BR', t)).toBeNull()
     })

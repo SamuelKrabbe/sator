@@ -1,11 +1,11 @@
-// Exact values from androidx.compose.material3's motion tokens. Expressive is the
-// default; Standard is there for utilitarian surfaces.
+// Valores exatos dos motion tokens do androidx.compose.material3. Expressive é o padrão;
+// Standard serve às superfícies utilitárias.
 
 export interface Spring {
   dampingRatio: number
   stiffness: number
   mass: number
-  /** c = 2ζ√(k·m) — what an animation library takes, derived from M3's ratio. */
+  /** c = 2ζ√(k·m): o que uma biblioteca de animação recebe, derivado da razão do M3. */
   damping: number
 }
 
@@ -16,9 +16,9 @@ export interface SpringSpeeds {
 }
 
 export interface SpringScheme {
-  /** Position, size, shape, rotation. Allowed to overshoot. */
+  /** Posição, tamanho, forma, rotação. Pode passar do alvo. */
   spatial: SpringSpeeds
-  /** Colour and opacity. Never overshoots — ζ is exactly 1. */
+  /** Cor e opacidade. Nunca passa do alvo: ζ é exatamente 1. */
   effects: SpringSpeeds
 }
 

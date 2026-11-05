@@ -33,12 +33,12 @@ const {
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     login: loginMock,
-    // getMe runs on mount and on every route change, so this must stay resolvable.
+    // getMe roda na montagem e a cada troca de rota, então precisa continuar resolvendo.
     getMe: getMeMock,
 }))
 
-// All three providers bootstrap as soon as isAuthenticated flips, whatever route
-// is rendered, so every authenticated render needs all three mocked.
+// Os três providers fazem bootstrap assim que isAuthenticated vira, seja qual for a rota, então
+// todo render autenticado precisa dos três mockados.
 vi.mock('@/features/partners/api', () => ({
     getPartners: getPartnersMock,
     getAllPartnerBrands: vi.fn().mockResolvedValue([]),
@@ -62,8 +62,7 @@ vi.mock('@/features/users/api', () => ({
     resendInvite: resendInviteMock,
 }))
 
-// UserResponse is a superset of AuthUserResponse, so one fixture serves as both
-// the identity and a table row.
+// UserResponse é superconjunto de AuthUserResponse, então uma fixture serve de identidade e de linha da tabela.
 function ownerUser(): UserResponse {
     return {
         id: 'user-1',
@@ -120,8 +119,8 @@ beforeEach(() => {
     getCultivarsWithDetailsMock.mockResolvedValue([])
     getUsersMock.mockResolvedValue([])
 
-    // Stub matchMedia wide: the compact header layout is HeaderActionOverlay's own
-    // test, and these flows need the controls inline.
+    // matchMedia largo: o layout compacto do cabeçalho é teste do próprio HeaderActionOverlay, e
+    // estes fluxos precisam dos controles em linha.
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
         matches: true,
         media: query,
@@ -134,16 +133,16 @@ beforeEach(() => {
     }))
 })
 
-// Navigates by the real nav anchor, and waits for the landing route to settle —
-// the route change is not necessarily flushed when loginAs resolves.
+// Navega pela âncora real da navegação e espera a rota de destino assentar: a troca de rota não
+// está necessariamente aplicada quando loginAs resolve.
 async function loginAndGoToUsers(identity: AuthUserResponse) {
     loginMock.mockResolvedValue(identity)
     getMeMock.mockResolvedValueOnce(null)
     getMeMock.mockResolvedValue(identity)
 
     const { container } = await loginAs(identity.email, 'password')
-    // The page title lives in the app bar as text, so scope to the banner — the same
-    // words are also nav link labels.
+    // O título da página fica na app bar como texto, então restringe ao banner: as mesmas palavras
+    // também são rótulos de link da navegação.
     await waitFor(() =>
         expect(within(screen.getByRole('banner')).getByText('Parceiros')).toBeInTheDocument(),
     )
@@ -155,8 +154,7 @@ async function loginAndGoToUsers(identity: AuthUserResponse) {
     await waitFor(() =>
         expect(within(screen.getByRole('banner')).getByText('Usuários')).toBeInTheDocument(),
     )
-    // The header title arrives before the fetch resolves, so wait on real page content
-    // as well.
+    // O título do cabeçalho chega antes de a busca resolver, então espera também conteúdo real da página.
     await screen.findByPlaceholderText('Buscar usuário…')
 
     return { container, testUser }
@@ -175,7 +173,7 @@ describe('UsersTable flow', () => {
             getMeMock.mockResolvedValueOnce(null)
             getMeMock.mockResolvedValue(ownerUser())
 
-            // Keep the fetch pending so the loading branch stays mounted to assert against.
+            // Mantém a busca pendente para o ramo de carregamento seguir montado na asserção.
             let resolveUsers: (users: UserResponse[]) => void = () => {}
             getUsersMock.mockReturnValue(new Promise<UserResponse[]>((resolve) => { resolveUsers = resolve }))
 
@@ -207,13 +205,13 @@ describe('UsersTable flow', () => {
                 emailSent: true,
             }
             createUserMock.mockResolvedValue(created)
-            // The unconditional post-invite refetch would otherwise wipe the new row.
+            // Senão o refetch incondicional após o convite apagaria a linha nova.
             getUsersMock.mockResolvedValue([ownerUser(), created])
 
             const { testUser } = await loginAndGoToUsers(ownerUser())
 
-            // jsdom applies no CSS layout, so the label never reaches the accessible name;
-            // text queries ignore visibility, so target the text.
+            // O jsdom não aplica layout CSS, então o rótulo nunca chega ao nome acessível; buscas por texto
+            // ignoram visibilidade, então mira o texto.
             const inviteButton = screen.getByText('Convidar usuário').closest('button')
             await testUser.click(inviteButton as HTMLButtonElement)
             const emailInput = await screen.findByPlaceholderText('nome@empresa.com')
@@ -235,10 +233,10 @@ describe('UsersTable flow', () => {
 
             await waitFor(() => expect(screen.getByText('target@example.com')).toBeInTheDocument())
 
-            // The ⋮ menu is the row's only control, so scope it by the row's email.
+            // O menu ⋮ é o único controle da linha, então restringe pelo email da linha.
             await openRowMenu(testUser, 'target@example.com')
 
-            // The menu item opens a confirmation dialog naming the account.
+            // O item do menu abre um diálogo de confirmação que nomeia a conta.
             await testUser.click(await screen.findByRole('menuitem', { name: 'Excluir usuário' }))
             await testUser.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Excluir' }))
 
@@ -266,7 +264,7 @@ describe('UsersTable flow', () => {
             expect(within(row).getByText('Convite pendente')).toBeInTheDocument()
             expect(screen.queryByText('—')).not.toBeInTheDocument()
 
-            // An invite has no account to promote: delete is the only action left.
+            // Um convite não tem conta a promover: excluir é a única ação que resta.
             await testUser.click(within(row).getByRole('button', { name: 'Mais ações' }))
             expect(await screen.findByRole('menuitem', { name: 'Excluir usuário' })).toBeInTheDocument()
             expect(screen.queryByRole('menuitem', { name: 'Tornar superusuário' })).not.toBeInTheDocument()
@@ -283,8 +281,7 @@ describe('UsersTable flow', () => {
 
             await openRowMenu(testUser, 'target@example.com')
 
-            // Promotion is confirmed in a dialog that spells out what a
-            // superuser may do.
+            // A promoção é confirmada num diálogo que explica o que um superuser pode fazer.
             await testUser.click(await screen.findByRole('menuitem', { name: 'Tornar superusuário' }))
             await testUser.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Tornar superusuário' }))
 
@@ -315,7 +312,7 @@ describe('UsersTable flow', () => {
             expect(await screen.findByText('Nenhum resultado para a busca')).toBeInTheDocument()
             expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument()
 
-            // The search field has its own clear button; the empty state's action comes last.
+            // O campo de busca tem o próprio botão de limpar; a ação do estado vazio vem por último.
             const clears = screen.getAllByRole('button', { name: 'Limpar busca' })
             await testUser.click(clears[clears.length - 1])
             expect(await screen.findByText('target@example.com')).toBeInTheDocument()
@@ -346,7 +343,7 @@ describe('UsersTable flow', () => {
 })
 
 describe('UsersTable resend invite', () => {
-    // The toaster is a module singleton: toasts from earlier tests otherwise crowd this one out.
+    // O toaster é singleton de módulo: toasts de testes anteriores tirariam este da tela.
     beforeEach(() => toaster.remove())
 
     it('offers the resend only on a pending invite', async () => {
@@ -437,13 +434,13 @@ describe('UsersTable resend invite', () => {
 })
 
 describe('UsersTable failed invite', () => {
-    // The toaster is a module singleton: toasts from earlier tests otherwise crowd this one out.
+    // O toaster é singleton de módulo: toasts de testes anteriores tirariam este da tela.
     beforeEach(() => toaster.remove())
 
     it('keeps the dialog open with the email and toasts the conflict once, by code', async () => {
         acceptLegalTerms()
         getUsersMock.mockResolvedValue([ownerUser()])
-        // The message is deliberately not the API's current prose: only the code may drive the copy.
+        // A mensagem difere de propósito do texto atual da API: só o código pode decidir o texto.
         createUserMock.mockRejectedValue(new ApiError('reworded prose', 409, 'email_unavailable'))
 
         const { testUser } = await loginAndGoToUsers(ownerUser())

@@ -338,8 +338,8 @@ type UpdateCultivarDetailsParams struct {
 	UpdatedBy             uuid.UUID                    `json:"updated_by"`
 }
 
-// The admin always sends the whole record, so every column is replaced as sent:
-// NULL clears it.
+// O admin sempre manda o registro inteiro, então toda coluna é substituída como veio:
+// NULL limpa.
 func (q *Queries) UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error) {
 	row := q.db.QueryRow(ctx, updateCultivarDetails,
 		arg.CultivarID,

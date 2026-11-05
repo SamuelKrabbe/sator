@@ -7,8 +7,10 @@ type Translate = (key: DictKey, params?: Record<string, string | number>) => str
 type FormatIndicator = (key: IndicatorKey, value: number) => string
 type FormatPercent = (value: number) => string
 
-// One template per sentence: fragments concatenated in Portuguese clause order do
-// not survive translation.
+/**
+ * Um template por frase: fragmentos concatenados na ordem das orações em português
+ * não sobrevivem à tradução.
+ */
 export function buildComparisonReport(
   metrics: ComparisonMetrics,
   a: ComparisonEntry,
@@ -38,8 +40,8 @@ export function buildComparisonReport(
       t('comparison.reportStand', {
         plants: format('plantsPerHectare', Math.abs(plants.a - plants.b)),
         loser: labels[loser.id].short,
-        // Not format('plantsAdvantage', ...): that key formats a plant count, so
-        // a 12,3% advantage was reading as "12%" beside the card's "12,3%".
+        // Não format('plantsAdvantage', ...): essa chave formata contagem de plantas, então uma
+        // vantagem de 12,3% aparecia como "12%" ao lado do "12,3%" do card.
         percent: formatPercent(plants.deltaPercent),
       }),
     )
@@ -55,8 +57,8 @@ export function buildComparisonReport(
     )
   }
 
-  // The objection this answers is "the other one is cheaper", so it belongs
-  // only when the agronomic winner really is the pricier hectare.
+  // A objeção respondida é "o outro é mais barato", então só cabe quando o vencedor
+  // agronômico é de fato o hectare mais caro.
   const perHectare = pick('costPerHectare')
   if (perHectare && perHectare.winner !== null && perHectare.winner !== metrics.overallWinner) {
     paragraphs.push(

@@ -75,7 +75,7 @@ describe('NegotiationDetailPage', () => {
         const rows = within(screen.getByRole('list', { name: 'Envios' })).getAllByRole('listitem')
         expect(rows).toHaveLength(2)
         expect(rows[0]).toHaveTextContent('Resumo · Copiado')
-        // Date first, so it lines up under the first column of facts like a log.
+        // Data primeiro, para alinhar sob a primeira coluna de fatos como um log.
         expect(rows[0].firstElementChild).toHaveTextContent('15/10/2026')
         expect(rows[0]).toHaveTextContent('15/10/2026')
         expect(rows[1]).toHaveTextContent('PDF · Baixado')
@@ -109,7 +109,7 @@ describe('NegotiationDetailPage', () => {
         api.getNegotiation.mockResolvedValue(detail({ items: [raw] }))
         renderPage()
         expect((await screen.findByText('Investimento por hectare')).nextSibling).toHaveTextContent('R$ 170,00')
-        // The cultivar and standard already give the PMS, or the input above it does.
+        // A cultivar e o padrão já dão o PMS, ou o input acima dele dá.
         expect(screen.queryByText('PMS')).not.toBeInTheDocument()
         expect(screen.getByText('Sementes puras viáveis por m²').nextSibling).toHaveTextContent(/^38$/)
         expect(screen.getByText('Plantas estabelecidas por m²').nextSibling).toHaveTextContent(/^4,3$/)

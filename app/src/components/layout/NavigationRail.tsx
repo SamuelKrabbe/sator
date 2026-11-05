@@ -21,8 +21,8 @@ export function NavigationRail({ items, activePath }: NavigationVariantProps) {
       position="sticky"
       top={HEADER_TOTAL_HEIGHT_MD}
       height={`calc(100dvh - ${HEADER_TOTAL_HEIGHT_MD})`}
-      // Four items never overflow, but a fifth is one commit away and the
-      // scroll container costs nothing.
+      // Quatro itens nunca transbordam, mas um quinto está a um commit, e o container de
+      // rolagem não custa nada.
       overflowY="auto"
       bg="surfaceContainer"
       borderInlineEnd="1px solid"

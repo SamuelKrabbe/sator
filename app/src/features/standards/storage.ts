@@ -3,8 +3,8 @@ import { openDB } from "@/lib/db";
 
 const STORE = "standards";
 
-// Not exported: each row also records the fetching brand so a read can refuse
-// another session's data.
+// Não exportado: cada linha também registra a marca que buscou, para uma leitura
+// poder recusar dados de outra sessão.
 type CachedStandard = StandardWithPms & { sessionBrandId: string };
 
 export async function saveStandards(standards: StandardWithPms[], sessionBrandId: string): Promise<void> {
@@ -18,7 +18,7 @@ export async function saveStandards(standards: StandardWithPms[], sessionBrandId
   });
 }
 
-// Another brand's cache is no cache at all — treat the mismatch as a miss.
+/** Cache de outra marca não é cache: a divergência conta como miss. */
 export async function getAllStandards(sessionBrandId: string): Promise<StandardWithPms[]> {
   const db = await openDB();
   const cached = await new Promise<CachedStandard[]>((resolve, reject) => {
@@ -33,8 +33,10 @@ export async function getAllStandards(sessionBrandId: string): Promise<StandardW
   return cached.map((s) => ({ id: s.id, name: s.name, pms: s.pms }));
 }
 
-// Clear and write in one transaction: a clear that commits on its own leaves a
-// window where a concurrent read sees a brand with no standards at all.
+/**
+ * Limpa e grava numa transação só: um clear que commita sozinho abre uma janela em que
+ * uma leitura concorrente vê uma marca sem padrões.
+ */
 export async function replaceAllStandards(standards: StandardWithPms[], sessionBrandId: string): Promise<void> {
   const db = await openDB();
   return new Promise((resolve, reject) => {

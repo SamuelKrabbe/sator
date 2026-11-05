@@ -47,7 +47,7 @@ func refreshWith(t *testing.T, check func(context.Context, string) error) (*http
 	return rec, store
 }
 
-// A database failure is not a verdict on the seller: a 403 plus a revoke signs every device out.
+// Falha de banco não é veredito sobre o vendedor: um 403 mais um revoke desconecta todo aparelho.
 func TestSessionRefresh_ADatabaseFailureAnswers500AndRevokesNothing(t *testing.T) {
 	rec, store := refreshWith(t, func(context.Context, string) error { return errors.New("connection reset") })
 	if rec.Code != http.StatusInternalServerError {
@@ -56,7 +56,7 @@ func TestSessionRefresh_ADatabaseFailureAnswers500AndRevokesNothing(t *testing.T
 	if store.revokedAll != 0 {
 		t.Fatalf("a failed lookup must revoke nothing, revoked %d time(s)", store.revokedAll)
 	}
-	// The old token was already rotated away, so the client must get the new one or its retry is a 401.
+	// O token antigo já foi rotacionado, então o cliente precisa receber o novo ou o retry vira 401.
 	var refresh *http.Cookie
 	for _, c := range rec.Result().Cookies() {
 		if c.Name == "refresh" {

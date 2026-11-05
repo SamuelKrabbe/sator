@@ -27,7 +27,7 @@ const payload = (id: string): NegotiationPayload => ({
     items: [],
 })
 
-// A fresh element per call: rerendering the same one lets React bail out.
+// Um elemento novo por chamada: re-renderizar o mesmo deixa o React pular o render.
 const tree = () => <NegotiationSyncProvider><span /></NegotiationSyncProvider>
 
 const queuedIds = async () => (await getQueuedNegotiations()).map((item) => item.id).sort()
@@ -80,7 +80,7 @@ describe('NegotiationSyncProvider', () => {
         expect(console.warn).toHaveBeenCalled()
     })
 
-    // Go's router answers a missing route with plain text, which the app deployed ahead of the API hits.
+    // O router do Go responde rota inexistente em texto puro, que o app publicado antes da API recebe.
     it('keeps an item when the API answers a 4xx with no code', async () => {
         const fetchMock = vi.fn(async () => new Response('404 page not found\n', { status: 404 }))
         globalThis.fetch = fetchMock as unknown as typeof fetch
@@ -119,7 +119,7 @@ describe('NegotiationSyncProvider', () => {
     })
 
     describe('retrying without an online event', () => {
-        // Only the timers: fake-indexeddb settles on setImmediate, which must keep running.
+        // Só os timers: o fake-indexeddb resolve via setImmediate, que precisa continuar rodando.
         beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) })
         afterEach(() => { vi.useRealTimers() })
 
@@ -131,8 +131,8 @@ describe('NegotiationSyncProvider', () => {
             throw new Error(`condition not met within ${ms}ms`)
         }
 
-        // Android fires "online" before the network carries traffic; that drain failed and
-        // nothing retried it until the next launch.
+        // O Android dispara "online" antes de a rede trafegar; esse drain falhava e nada
+        // o repetia até o próximo launch.
         it('retries a drain that failed on its own', async () => {
             const fetchMock = vi.fn()
                 .mockRejectedValueOnce(new TypeError('Failed to fetch'))
@@ -149,7 +149,7 @@ describe('NegotiationSyncProvider', () => {
         it('retries when the app comes back to the foreground', async () => {
             const fetchMock = answer(201)
             render(tree())
-            // Let the mount drain finish on the empty queue, or it picks up the item itself.
+            // Deixa o drain do mount terminar com a fila vazia, senão ele mesmo pega o item.
             for (let tick = 0; tick < 50; tick++) await new Promise((resolve) => setImmediate(resolve))
 
             await enqueueNegotiation(payload('n-1'), 'brand-a')
@@ -173,7 +173,7 @@ describe('NegotiationSyncProvider', () => {
         })
     })
 
-    // About the session or the moment, not the item: it may still go through later.
+    // Dizem respeito à sessão ou ao momento, não ao item: ele ainda pode passar depois.
     it.each([401, 403, 408, 429])('keeps an item rejected with %i', async (status) => {
         const fetchMock = answer(status)
         await enqueueNegotiation(payload('n-1'), 'brand-a')
@@ -181,14 +181,14 @@ describe('NegotiationSyncProvider', () => {
 
         render(tree())
 
-        // A 401 is retried once after the session refresh, so count items, not requests.
+        // Um 401 é repetido uma vez após o refresh da sessão, então conte itens, não requisições.
         await waitFor(() => expect([...new Set(sentIds(fetchMock))]).toEqual(['n-1']))
         await new Promise((resolve) => setTimeout(resolve, 20))
         expect([...new Set(sentIds(fetchMock))]).toEqual(['n-1'])
         expect(await queuedIds()).toEqual(['n-1', 'n-2'])
     })
 
-    // The API credits a negotiation to whoever's session sends it.
+    // A API credita a negociação a quem for dono da sessão que a envia.
     describe('attribution (Review Focus 1)', () => {
         it('never uploads a brand A record under a brand B session, and keeps it queued', async () => {
             const fetchMock = answer(201)

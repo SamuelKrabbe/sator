@@ -47,7 +47,7 @@ func (s *PartnerService) CreatePartner(
 		return PartnerModel{}, myerrors.ErrPartnerLogoRequired
 	}
 
-	// Ahead of the upload: a rejected plate must not leave an orphan image in R2.
+	// Antes do upload: uma placa rejeitada não pode deixar imagem órfã no R2.
 	logoPlate, err := image.ResolveLogoPlate(image.LogoPlateLight, req.LogoPlate)
 	if err != nil {
 		return PartnerModel{}, err
@@ -77,8 +77,8 @@ func (s *PartnerService) CreatePartner(
 		Metadata:    req.Metadata,
 	})
 	if err != nil {
-		// If partner creation fails, attempt to delete the image just created.
-		// If another entity already uses this deduplicated image, DeleteImage safely aborts!
+		// Se a criação do parceiro falhar, tenta apagar a imagem recém-criada; se outra
+		// entidade usa esta imagem deduplicada, DeleteImage aborta sem dano.
 		_ = s.img.DeleteImage(ctx, imgModel.ID)
 
 		if helpers.IsUniqueViolation(err) {
@@ -127,7 +127,7 @@ func (s *PartnerService) UpdatePartner(
 		return PartnerModel{}, fmt.Errorf("getting partner by id for update: %w", err)
 	}
 
-	// Ahead of the upload: a rejected plate must not leave an orphan image in R2.
+	// Antes do upload: uma placa rejeitada não pode deixar imagem órfã no R2.
 	logoPlate, err := image.ResolveLogoPlate(existing.LogoPlate, req.LogoPlate)
 	if err != nil {
 		return PartnerModel{}, err
@@ -158,8 +158,8 @@ func (s *PartnerService) UpdatePartner(
 		if committed {
 			return
 		}
-		// Rolled back first: the tx's own update holds a lock on the image row, so deleting
-		// it while the tx is open waits on itself.
+		// Rollback primeiro: o update da própria tx trava a linha da imagem, então apagá-la
+		// com a tx aberta espera por si mesma.
 		_ = tx.Rollback(ctx)
 		if newImgModel != nil {
 			_ = s.img.DeleteImage(ctx, newImgModel.ID)
@@ -217,7 +217,7 @@ func (s *PartnerService) UpdatePartner(
 		}
 	}
 
-	// A footer entry reads this partner's name, logo and site live, so the footer must refetch.
+	// Uma entrada de rodapé lê nome, logo e site deste parceiro ao vivo, então o rodapé precisa rebuscar.
 	inFooter, err := qtx.IsPartnerInFooter(ctx, &partnerID)
 	if err != nil {
 		return PartnerModel{}, fmt.Errorf("checking whether the partner is in the footer: %w", err)
@@ -267,13 +267,13 @@ func (s *PartnerService) UpdatePartner(
 	if brsFallbackNeedsRefresh(ownsDefaultBrs, existing.LogoImageID, logoImageID) {
 		s.e.RefreshAllSessions(genericauth.PartnerBrandSubjectType)
 	}
-	// The guard already refuses their next request; this makes an open app leave now.
+	// O guard já recusa a próxima requisição deles; isto faz um app aberto sair agora.
 	for _, id := range deactivatedCodeIDs {
 		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String(), genericauth.CodePartnerInactive)
 	}
 
-	// Automatic Cleanup: If logo changed, attempt to delete the old logo!
-	// If another partner, brand, or user still uses oldLogoID, DeleteImage safely ignores it.
+	// Se o logo mudou, tenta apagar o antigo; se outro parceiro, marca ou usuário
+	// ainda usa oldLogoID, DeleteImage ignora.
 	if logoFile != nil && oldLogoID != logoImageID {
 		_ = s.img.DeleteImage(ctx, oldLogoID)
 	}
@@ -301,7 +301,7 @@ func (s *PartnerService) DeletePartner(
 
 	qtx := sqlc.New(tx)
 
-	// The FK would refuse the delete too; asking first names the reason.
+	// A FK também recusaria o delete; perguntar antes dá nome ao motivo.
 	inFooter, err := qtx.IsPartnerInFooter(ctx, &partner.ID)
 	if err != nil {
 		return fmt.Errorf("checking whether the partner is in the footer: %w", err)
@@ -310,8 +310,8 @@ func (s *PartnerService) DeletePartner(
 		return myerrors.ErrPartnerInFooter
 	}
 
-	// Its codes cascade with it, so their sessions have to go in the same
-	// transaction; another partner's code on one of its brands refuses the delete.
+	// Os códigos vão em cascata com ele, então suas sessões caem na mesma transação;
+	// o código de outro parceiro numa de suas marcas recusa o delete.
 	codeIDs, err := qtx.ListPartnerBrandIDsByPartnerID(ctx, partner.ID)
 	if err != nil {
 		return fmt.Errorf("listing the partner's codes: %w", err)
@@ -327,7 +327,7 @@ func (s *PartnerService) DeletePartner(
 	if err != nil {
 		return fmt.Errorf("checking default BRS ownership: %w", err)
 	}
-	// The brands cascade with the partner, so their logos must be read before the delete.
+	// As marcas vão em cascata com o parceiro, então seus logos precisam ser lidos antes do delete.
 	brands, err := qtx.ListBrandsByPartnerID(ctx, partner.ID)
 	if err != nil {
 		return fmt.Errorf("listing the partner's brands: %w", err)
@@ -366,13 +366,13 @@ func (s *PartnerService) DeletePartner(
 	for _, id := range codeIDs {
 		s.e.RevokeSessions(genericauth.PartnerBrandSubjectType, id.String(), genericauth.CodePartnerInactive)
 	}
-	// The default BRS brand goes with its owner, and every fallback session holds it.
+	// A marca BRS padrão vai com o dono, e toda sessão de fallback a usa.
 	if ownsDefaultBrs {
 		s.e.RefreshAllSessions(genericauth.PartnerBrandSubjectType)
 	}
 
-	// Automatic Cleanup: attempt to delete the partner's and its brands' logos from R2 and Postgres.
-	// CheckImageIsReferenced will abort if another partner, brand or user still shares an image.
+	// Tenta apagar do R2 e do Postgres os logos do parceiro e das marcas; CheckImageIsReferenced
+	// aborta se outro parceiro, marca ou usuário ainda compartilha a imagem.
 	for _, id := range distinctImageIDs(partner.LogoImageID, brandLogoIDs) {
 		_ = s.img.DeleteImage(ctx, id)
 	}
@@ -391,7 +391,8 @@ func (s *PartnerService) ListPartners(
 	return FromListRows(dbPartners), nil
 }
 
-// A brand session may read only the partner its code sells as.
+// IsVisibleToBrandSession diz se o parceiro é o que o código da sessão vende;
+// uma sessão de marca só pode ler esse.
 func (s *PartnerService) IsVisibleToBrandSession(ctx context.Context, partnerBrandID, partnerID uuid.UUID) (bool, error) {
 	sellerID, err := s.q.GetPartnerBrandSellerID(ctx, partnerBrandID)
 	if err != nil {
@@ -431,8 +432,8 @@ func (s *PartnerService) GetPartnerBySlug(
 	return FromSlugRow(dbPartner), nil
 }
 
-// Nil when the error is not a foreign-key violation. The footer entries FK also restricts the delete,
-// so the constraint name is what tells a partner in the footer from another partner's code.
+// Nil quando o erro não é violação de FK. A FK de footer entries também restringe o delete,
+// então o nome da constraint separa um parceiro no rodapé do código de outro parceiro.
 func classifyDeleteError(err error) error {
 	if !helpers.IsForeignKeyViolation(err) {
 		return nil
@@ -443,7 +444,7 @@ func classifyDeleteError(err error) error {
 	return myerrors.ErrBrandResold
 }
 
-// Brands deduplicate their artwork, so one image id may repeat; a second delete would only fail.
+// Marcas deduplicam a arte, então um id de imagem pode se repetir; um segundo delete só falharia.
 func distinctImageIDs(first uuid.UUID, rest []uuid.UUID) []uuid.UUID {
 	seen := map[uuid.UUID]struct{}{first: {}}
 	ids := []uuid.UUID{first}
@@ -457,7 +458,7 @@ func distinctImageIDs(first uuid.UUID, rest []uuid.UUID) []uuid.UUID {
 	return ids
 }
 
-// A name of only spaces is as empty as "", and padding would make "Acme" and "Acme " two partners.
+// Um nome só de espaços é tão vazio quanto "", e o padding faria de "Acme" e "Acme " dois parceiros.
 func resolveName(current string, req *string) (string, error) {
 	if req == nil {
 		return current, nil
@@ -469,8 +470,8 @@ func resolveName(current string, req *string) (string, error) {
 	return name, nil
 }
 
-// Of a partner's fields the BRS payload carries only its logo, and only through the
-// default brand that every brand unable to sell BRS falls back to.
+// Dos campos do parceiro, o payload BRS só leva o logo, e só pela marca padrão
+// para a qual cai toda marca que não pode vender BRS.
 func brsFallbackNeedsRefresh(ownsDefaultBrs bool, logoBefore, logoAfter uuid.UUID) bool {
 	return ownsDefaultBrs && logoBefore != logoAfter
 }

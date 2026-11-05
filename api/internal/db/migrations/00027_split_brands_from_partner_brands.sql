@@ -1,7 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
--- The product leaves partner_brands, which keeps only who sells which brand and the
--- code that proves it; that row stays the brand session's subject.
+-- O produto sai de partner_brands, que guarda só quem vende qual marca e o código que
+-- o prova; essa linha continua sendo o subject da sessão de marca.
 CREATE TABLE brands (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     partner_id UUID NOT NULL REFERENCES partners(id) ON DELETE CASCADE,
@@ -15,8 +15,8 @@ CREATE TABLE brands (
     CONSTRAINT brands_default_brs_must_sell_brs CHECK (NOT is_default_brs_brand OR can_sell_brs)
 );
 
--- Every row was its own product, so the product keeps the row's id and every
--- brand_standards value and session subject stays valid unchanged.
+-- Cada linha era um produto próprio, então o produto herda o id da linha e todo valor de
+-- brand_standards e subject de sessão continua válido sem mudança.
 INSERT INTO brands (id, partner_id, name, logo_image_id, logo_plate, can_sell_brs, is_default_brs_brand, created_at, updated_at)
 SELECT id, partner_id, name, logo_image_id, logo_plate, can_sell_brs, is_default_brs_brand, created_at, updated_at
 FROM partner_brands;
@@ -27,8 +27,8 @@ CREATE UNIQUE INDEX brands_one_default_brs ON brands (is_default_brs_brand) WHER
 
 ALTER TABLE partner_brands ADD COLUMN brand_id UUID;
 UPDATE partner_brands SET brand_id = id;
--- NO ACTION, checked at the end of the statement: deleting an owner cascades its own
--- codes first, and only another partner's code still selling the brand refuses it.
+-- NO ACTION, checado no fim da instrução: apagar um dono cascateia antes os próprios códigos,
+-- e só o código de outro parceiro ainda vendendo a marca recusa o delete.
 ALTER TABLE partner_brands
     ALTER COLUMN brand_id SET NOT NULL,
     ADD CONSTRAINT partner_brands_brand_id_fkey FOREIGN KEY (brand_id) REFERENCES brands(id),
@@ -55,8 +55,8 @@ ALTER TABLE partner_brands
 
 -- +goose Down
 -- +goose StatementBegin
--- Lossless only while codes and brands pair one to one under shared ids; past that
--- there is no right answer to which copy keeps the standards.
+-- Sem perda só enquanto códigos e marcas pareiam um a um com ids compartilhados; fora
+-- disso não há resposta certa para qual cópia fica com os padrões.
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM partner_brands WHERE brand_id <> id)

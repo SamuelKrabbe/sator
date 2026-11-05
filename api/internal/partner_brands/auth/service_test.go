@@ -14,10 +14,10 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// (RateLimiter itself is unit-tested in internal/auth/ratelimit_test.go,
-// since it's now shared with the staff auth system.)
+// (O RateLimiter tem teste unitário próprio em internal/auth/ratelimit_test.go,
+// pois agora é compartilhado com o sistema de auth de staff.)
 
-// Nil embed: any unstubbed method panics loudly. Only Login's reads are stubbed.
+// Embed nil: qualquer método sem stub entra em panic. Só as leituras do Login têm stub.
 type fakeBrandQuerier struct {
 	sqlc.Querier
 	byCode   map[string]sqlc.GetBrandSessionByCodeRow
@@ -35,12 +35,12 @@ func (f *fakeBrandQuerier) ConsumeTestCodeUnlock(_ context.Context, id uuid.UUID
 func (f *fakeBrandQuerier) GetBrandSessionByCode(_ context.Context, code string) (sqlc.GetBrandSessionByCodeRow, error) {
 	row, ok := f.byCode[code]
 	if !ok {
-		return sqlc.GetBrandSessionByCodeRow{}, context.DeadlineExceeded // any non-nil error
+		return sqlc.GetBrandSessionByCodeRow{}, context.DeadlineExceeded // qualquer erro não nil
 	}
 	return row, nil
 }
 
-// Enough for GenerateRefreshToken not to nil-panic; Login never resolves a subject.
+// O bastante para GenerateRefreshToken não dar panic de nil; o Login nunca resolve um subject.
 type fakeTokenStore struct{}
 
 func (fakeTokenStore) CreateRefreshToken(context.Context, string, string, string, time.Time) error {
@@ -97,13 +97,13 @@ func TestLogin_PerIPRateLimitTripsAfterFiveAttempts(t *testing.T) {
 	}
 }
 
-// F-4: the backstop's budget sits well above honest mistyping, so ordinary traffic
-// cannot close brand login for everyone.
+// F-4: o orçamento do backstop fica bem acima do erro de digitação honesto, então tráfego
+// comum não fecha o login de marca para todos.
 func TestLogin_OrdinaryFailuresNeverTripTheGlobalBackstop(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
 
-	// Nobody mistypes more than twice, and 80 failures in one window is a busy day.
+	// Ninguém erra mais de duas vezes, e 80 falhas numa janela é um dia cheio.
 	for i := 0; i < 40; i++ {
 		ip := fmt.Sprintf("10.0.%d.1", i)
 		for try := 0; try < 2; try++ {
@@ -118,8 +118,8 @@ func TestLogin_OrdinaryFailuresNeverTripTheGlobalBackstop(t *testing.T) {
 	}
 }
 
-// An attacker rotating addresses stops one short of each per-IP limit, so only a
-// charge per failed code ever reaches the backstop.
+// Um atacante que rotaciona endereços para um antes de cada limite por IP, então só
+// cobrar cada código errado chega ao backstop.
 func TestLogin_GlobalBackstopTripsUnderIPRotation(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
@@ -138,7 +138,7 @@ func TestLogin_GlobalBackstopTripsUnderIPRotation(t *testing.T) {
 	}
 }
 
-// One IPv6 subscriber is handed a whole /64, so a per-address key is no limit.
+// Um assinante IPv6 recebe um /64 inteiro, então uma chave por endereço não limita nada.
 func TestLogin_IPv6AddressesInOneSlash64ShareABudget(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	s := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
@@ -168,14 +168,14 @@ func TestLogin_SuccessResetsPerIPCounterButNotGlobal(t *testing.T) {
 			t.Fatalf("warm-up attempt %d: expected ErrInvalidBrandCode, got %v", i+1, err)
 		}
 	}
-	// A success needs only token generation from the store, so use the real code here.
+	// Um sucesso só precisa gerar tokens no store, então use o código real aqui.
 	_, _, _, err := s.Login(context.Background(), "1234", ip, "test-agent/1.0", "", "")
 	if err != nil {
 		t.Fatalf("expected successful login on valid code, got %v", err)
 	}
 
-	// Per-IP budget was reset by the success, so 4 more failed attempts are
-	// allowed again before hitting the per-IP limit.
+	// O sucesso zerou o orçamento por IP, então mais 4 tentativas falhas
+	// são permitidas antes de bater no limite por IP.
 	for i := 0; i < 4; i++ {
 		if _, _, _, err := s.Login(context.Background(), "0000", ip, "test-agent/1.0", "", ""); err != myerrors.ErrInvalidBrandCode {
 			t.Fatalf("post-success attempt %d: expected ErrInvalidBrandCode, got %v", i+1, err)
@@ -243,7 +243,7 @@ func TestLogin_RejectsInactivePartner(t *testing.T) {
 	}
 }
 
-// Locked, a test code answers exactly as a code that does not exist, inactive seller or not.
+// Bloqueado, um código de teste responde igual a um código inexistente, vendedor inativo ou não.
 func TestLogin_LockedTestCodeAnswersLikeAWrongCode(t *testing.T) {
 	for _, active := range []bool{true, false} {
 		brand := sqlc.GetBrandSessionByCodeRow{ID: uuid.New(), Code: "1234", IsTest: true, PartnerIsActive: active}
@@ -260,7 +260,7 @@ func TestLogin_LockedTestCodeAnswersLikeAWrongCode(t *testing.T) {
 	}
 }
 
-// A refused test code charges the backstop like any wrong code, or it is a free guess.
+// Um código de teste recusado é cobrado no backstop como qualquer código errado, ou vira palpite grátis.
 func TestLogin_LockedTestCodeChargesTheGlobalBackstop(t *testing.T) {
 	brand := sqlc.GetBrandSessionByCodeRow{ID: uuid.New(), Code: "1234", IsTest: true, PartnerIsActive: true}
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{"1234": brand}}

@@ -4,8 +4,10 @@ import { useFooterEntries } from "./context";
 import { BUNDLED_FOOTER_ITEMS, resolveFooterItems } from "./footerItems";
 import type { FooterItem } from "./types";
 
-// null while the cache or the logos are still being read, so the bundled pair does
-// not flash before configured footer entries replace it.
+/**
+ * null enquanto o cache ou os logos ainda são lidos, para o par embutido não piscar antes
+ * de as entradas configuradas o substituírem.
+ */
 export function useFooterItems(): FooterItem[] | null {
   const { entries } = useFooterEntries();
   const { brand } = useAuth();
@@ -21,6 +23,6 @@ export function useFooterItems(): FooterItem[] | null {
 
   if (entries === null) return null;
   if (entries.length === 0 || !brandId) return BUNDLED_FOOTER_ITEMS;
-  // An update keeps the previous logos up until the new ones are in.
+  // Numa atualização, os logos anteriores ficam até os novos chegarem.
   return resolved;
 }

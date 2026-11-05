@@ -165,7 +165,7 @@ type ListFooterEntriesRow struct {
 	WebsiteUrl  *string    `json:"website_url"`
 }
 
-// A partner entry reads name, logo, plate and site live from its partner.
+// Entrada de parceiro lê nome, logo, placa e site direto do parceiro.
 func (q *Queries) ListFooterEntries(ctx context.Context) ([]ListFooterEntriesRow, error) {
 	rows, err := q.db.Query(ctx, listFooterEntries)
 	if err != nil {
@@ -222,8 +222,8 @@ const lockFooterEntries = `-- name: LockFooterEntries :exec
 SELECT pg_advisory_xact_lock(7283501)
 `
 
-// One transaction-scoped lock for every footer entries write, so two adds cannot both pass the
-// cap check and a reorder cannot interleave with a delete's renumbering.
+// Um lock por transação em toda escrita de entradas do rodapé: dois adds não passam juntos pelo
+// limite, e um reorder não se intercala com a renumeração de um delete.
 func (q *Queries) LockFooterEntries(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, lockFooterEntries)
 	return err
@@ -250,7 +250,7 @@ FROM (
 WHERE c.id = r.id AND c.position <> r.rn
 `
 
-// Closes the gap a delete leaves; the position key is deferred, so the shift is safe.
+// Fecha o buraco que um delete deixa; a chave de posição é deferred, então o deslocamento é seguro.
 func (q *Queries) RenumberFooterEntries(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, renumberFooterEntries)
 	return err
@@ -290,7 +290,7 @@ type UpdateOwnFooterEntryParams struct {
 	ID          uuid.UUID  `json:"id"`
 }
 
-// NULL leaves a column alone; an empty website_url clears it. Own entries only.
+// NULL mantém a coluna; website_url vazio a limpa. Só entradas próprias.
 func (q *Queries) UpdateOwnFooterEntry(ctx context.Context, arg UpdateOwnFooterEntryParams) (FooterEntry, error) {
 	row := q.db.QueryRow(ctx, updateOwnFooterEntry,
 		arg.Name,

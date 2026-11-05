@@ -4,14 +4,18 @@ import type { ComparisonEntry } from '../types/comparison';
 import type { ComparisonLoad } from '../types/comparisonLoad';
 import { normalizeForm } from './formState';
 
-// replace: a load sent from an overlay on this same route should not leave that overlay
-// one back-press away.
+/**
+ * replace: uma carga enviada de um overlay nesta mesma rota não deve deixar esse overlay
+ * a um toque de voltar.
+ */
 export function openInCalculator(navigate: NavigateFunction, load: CalculatorLoad, options?: { replace?: boolean }): void {
   navigate('/', { state: { calculatorLoad: load }, replace: options?.replace });
 }
 
-// history.state outlives the app and is not typed by anyone, so the shape is checked
-// before it is trusted.
+/**
+ * history.state sobrevive ao app e ninguém o tipa, então o formato é checado antes de
+ * se confiar nele.
+ */
 export function readCalculatorLoad(state: unknown): CalculatorLoad | null {
   if (typeof state !== 'object' || state === null) return null;
   const load = (state as { calculatorLoad?: unknown }).calculatorLoad;
@@ -32,7 +36,7 @@ export function readCalculatorLoad(state: unknown): CalculatorLoad | null {
     return {
       kind: 'restore',
       historyId: candidate.historyId,
-      // An entry saved by an older build lacks the fields added since.
+      // Uma entrada salva por um build antigo não tem os campos adicionados depois.
       form: normalizeForm(candidate.form),
       ...(typeof candidate.areaHa === 'string' ? { areaHa: candidate.areaHa } : {}),
     };
@@ -40,7 +44,10 @@ export function readCalculatorLoad(state: unknown): CalculatorLoad | null {
   return null;
 }
 
-// replace: the pair is opened from the history sheet, whose entry (?history) back must not return to.
+/**
+ * replace: o par é aberto da folha de histórico, cuja entrada (?history) o voltar não
+ * deve reabrir.
+ */
 export function openInComparison(navigate: NavigateFunction, entries: [ComparisonEntry, ComparisonEntry]): void {
   navigate('/comparison', { state: { comparisonLoad: { entries } }, replace: true });
 }
@@ -55,7 +62,7 @@ export function readComparisonLoad(state: unknown): ComparisonLoad | null {
     (entry) => isObject(entry) && typeof entry.id === 'string' && isObject(entry.form) && isObject(entry.result),
   );
   if (!readable) return null;
-  // Snapshots saved by an older build lack the fields added since.
+  // Snapshots salvos por um build antigo não têm os campos adicionados depois.
   const [a, b] = (entries as ComparisonEntry[]).map((entry) => ({ ...entry, form: normalizeForm(entry.form) }));
   return { entries: [a, b] };
 }

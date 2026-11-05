@@ -39,7 +39,7 @@ export function SearchBar({ value, onChange, placeholder }: SearchBarProps) {
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
                 bg="surface" borderRadius="control" textStyle="body" color="text"
                 _placeholder={{ color: "muted" }}
-                // CloseButton is the clear control; Chrome would draw its own beside it.
+                // O CloseButton é o controle de limpar; o Chrome desenharia o seu ao lado.
                 css={{ "&::-webkit-search-cancel-button": { display: "none" } }}
             />
         </InputGroup>

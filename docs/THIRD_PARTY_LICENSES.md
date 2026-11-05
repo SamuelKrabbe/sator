@@ -1,30 +1,30 @@
-# Third-party software
+# Software de terceiros
 
-Sator incorporates the open-source components listed below. Each remains under
-its own licence and its own copyright; nothing here is covered by the Sator
-licence in `/LICENSE`.
+O Sator incorpora os componentes de código aberto listados abaixo. Cada um segue
+sob a própria licença e o próprio copyright; nada aqui é coberto pela licença do
+Sator em `/LICENSE`.
 
-**This file is generated — do not edit it by hand.** Regenerate after any
-dependency change:
+**Este arquivo é gerado; não o edite à mão.** Gere de novo após qualquer mudança
+de dependência:
 
 ```sh
 node scripts/gen-third-party-licenses.mjs
 ```
 
-Only production dependencies are listed. Build and test tooling is not
-distributed and carries no attribution obligation. A dash in the copyright
-column means the package ships no licence file with a parseable copyright line;
-the licence named still governs it.
+Só dependências de produção são listadas. Ferramentas de build e teste não são
+distribuídas e não exigem atribuição. Um traço na coluna de copyright significa
+que o pacote não traz arquivo de licença com linha de copyright legível; a
+licença indicada continua valendo.
 
-Generated 2026-08-29.
+Gerado em 2026-08-29.
 
 ---
 
-## Customer application (`app/`)
+## Aplicação do cliente (`app/`)
 
-MIT (282), Apache-2.0 (5), ISC (4), BSD-3-Clause (2), OFL-1.1 (1), MPL-2.0 (1), (MPL-2.0 OR Apache-2.0) (1), (MIT AND Zlib) (1), MIT OR SEE LICENSE IN FEEL-FREE.md (1), 0BSD (1) — 299 packages.
+MIT (282), Apache-2.0 (5), ISC (4), BSD-3-Clause (2), OFL-1.1 (1), MPL-2.0 (1), (MPL-2.0 OR Apache-2.0) (1), (MIT AND Zlib) (1), MIT OR SEE LICENSE IN FEEL-FREE.md (1), 0BSD (1) — 299 pacotes.
 
-| Package | Version | Licence | Copyright |
+| Pacote | Versão | Licença | Copyright |
 | --- | --- | --- | --- |
 | `@ark-ui/react` | 5.37.2 | MIT | Copyright (c) 2024 Chakra UI |
 | `@babel/code-frame` | 7.29.7 | MIT | Copyright (c) 2014-present Sebastian McKenzie and other contributors |
@@ -329,11 +329,11 @@ MIT (282), Apache-2.0 (5), ISC (4), BSD-3-Clause (2), OFL-1.1 (1), MPL-2.0 (1), 
 
 ---
 
-## Staff console (`admin/`)
+## Console da equipe (`admin/`)
 
-MIT (284), ISC (8), Apache-2.0 (3), BSD-3-Clause (3), OFL-1.1 (1), 0BSD (1) — 300 packages.
+MIT (284), ISC (8), Apache-2.0 (3), BSD-3-Clause (3), OFL-1.1 (1), 0BSD (1) — 300 pacotes.
 
-| Package | Version | Licence | Copyright |
+| Pacote | Versão | Licença | Copyright |
 | --- | --- | --- | --- |
 | `@ark-ui/react` | 5.37.2 | MIT | Copyright (c) 2024 Chakra UI |
 | `@babel/code-frame` | 7.29.7 | MIT | Copyright (c) 2014-present Sebastian McKenzie and other contributors |
@@ -640,12 +640,12 @@ MIT (284), ISC (8), Apache-2.0 (3), BSD-3-Clause (3), OFL-1.1 (1), 0BSD (1) — 
 
 ## API (`api/`)
 
-Go modules linked into the server binary. Each is distributed under the licence
-in its own repository; the great majority are BSD-3-Clause, MIT or Apache-2.0.
+Módulos Go linkados no binário do servidor. Cada um é distribuído sob a licença
+do próprio repositório; a grande maioria é BSD-3-Clause, MIT ou Apache-2.0.
 
-46 modules.
+46 módulos.
 
-| Module | Version |
+| Módulo | Versão |
 | --- | --- |
 | `github.com/aws/aws-sdk-go-v2` | v1.42.1 |
 | `github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream` | v1.7.14 |

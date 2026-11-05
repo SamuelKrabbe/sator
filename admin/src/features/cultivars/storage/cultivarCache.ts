@@ -4,8 +4,8 @@ import { openDB } from "@/lib/db";
 const CULTIVARS = "cultivars";
 const DETAILS = "cultivar_details";
 
-// The whole domain swaps in one transaction: clearing each store on its own left a
-// window where a concurrent read saw no cultivars at all.
+/** O domínio inteiro troca numa transação: limpar cada store sozinho deixava uma janela em que
+    uma leitura concorrente não via cultivar nenhuma. */
 export async function replaceCultivarCache(
   cultivars: CultivarResponse[],
   details: CultivarDetailsResponse[]

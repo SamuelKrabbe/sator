@@ -9,8 +9,8 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
-// Production's shape at 00026: Basso owns Ponto Alto and Nova Safra; Sempre holds
-// two copies of them under its own name; Alvorada has its own label.
+// O formato de produção em 00026: Basso é dono de Ponto Alto e Nova Safra; Sempre tem
+// duas cópias delas com o próprio nome; Alvorada tem a própria marca.
 func seedProductionShape(t *testing.T, db *sql.DB) {
 	t.Helper()
 	stmts := []string{
@@ -72,11 +72,11 @@ func TestMigration00027_SplitsProductsAndKeepsEveryId(t *testing.T) {
 	if def := scalar[string](t, db, `SELECT name FROM brands WHERE is_default_brs_brand`); def != "Ponto Alto" {
 		t.Fatalf("default BRS brand: got %q", def)
 	}
-	// Standards resolve through brands now, with unchanged values.
+	// Os padrões agora resolvem via brands, com valores inalterados.
 	if n := scalar[int](t, db, `SELECT COUNT(*) FROM brand_standards bs JOIN brands b ON b.id = bs.brand_id`); n != 2 {
 		t.Fatalf("standards joined to brands: got %d, want 2", n)
 	}
-	// The live session's subject still names an existing code.
+	// O subject da sessão ativa ainda aponta para um código existente.
 	if n := scalar[int](t, db, `SELECT COUNT(*) FROM refresh_tokens rt JOIN partner_brands pb ON pb.id = rt.subject_id`); n != 1 {
 		t.Fatalf("live refresh tokens resolving to a code: got %d, want 1", n)
 	}
@@ -119,7 +119,7 @@ func TestMigration00027_DownRefusesOnceACodeIsMoved(t *testing.T) {
 	if err := goose.UpTo(db, MigrationsDir(), 27); err != nil {
 		t.Fatalf("migrating up: %v", err)
 	}
-	// The admin merge of Sempre's copy: 1010 now sells the real Nova Safra.
+	// O merge da cópia da Sempre no admin: 1010 agora vende a Nova Safra real.
 	if _, err := db.Exec(`UPDATE partner_brands SET brand_id = '00000000-0000-0000-0000-0000000000c2' WHERE code = '1010'`); err != nil {
 		t.Fatalf("moving the code: %v", err)
 	}
@@ -134,7 +134,7 @@ func TestMigration00027_DownRefusesOnceABrandChangesOwner(t *testing.T) {
 	if err := goose.UpTo(db, MigrationsDir(), 27); err != nil {
 		t.Fatalf("migrating up: %v", err)
 	}
-	// PATCH /brands/{id} handing Nova Safra to Alvorada: its same-id code stays with Basso.
+	// PATCH /brands/{id} passando Nova Safra para Alvorada: o código de mesmo id fica com Basso.
 	if _, err := db.Exec(`UPDATE brands SET partner_id = '00000000-0000-0000-0000-0000000000b3' WHERE id = '00000000-0000-0000-0000-0000000000c2'`); err != nil {
 		t.Fatalf("changing the owner: %v", err)
 	}

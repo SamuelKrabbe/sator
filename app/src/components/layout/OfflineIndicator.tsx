@@ -16,7 +16,7 @@ const transition = {
   opacity: { type: 'spring', stiffness: fade.stiffness, damping: fade.damping, mass: fade.mass },
 } as const
 
-// Only while offline, as Google Docs does: a permanent "online" mark would be noise.
+// Só enquanto offline, como no Google Docs: uma marca "online" permanente seria ruído.
 export function OfflineIndicator() {
   const offline = useOffline()
 
@@ -61,7 +61,7 @@ function OfflineButton() {
         color="muted"
         _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
       >
-        {/* 24px like the history glyph beside it: a 20px glyph in the same 48px box read as extra gap. */}
+        {/* 24px como o glifo do histórico ao lado: um glifo de 20px na mesma caixa de 48px parecia um vão a mais. */}
         <Icon as={MdCloudOff} boxSize="24px" />
       </Flex>
     </ToggleTip>

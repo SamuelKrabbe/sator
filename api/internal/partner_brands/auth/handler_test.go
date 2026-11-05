@@ -17,7 +17,7 @@ func loginBody(code string) *strings.Reader {
 	return strings.NewReader(string(b))
 }
 
-// bodyError decodes the {"status":..,"error":".."} envelope helpers.WriteError writes.
+// bodyError decodifica o envelope {"status":..,"error":".."} que helpers.WriteError escreve.
 func bodyError(t *testing.T, rec *httptest.ResponseRecorder) string {
 	t.Helper()
 	var resp struct {
@@ -29,8 +29,8 @@ func bodyError(t *testing.T, rec *httptest.ResponseRecorder) string {
 	return resp.Error
 }
 
-// With TrustProxyHeaders off, X-Forwarded-For must be ignored, or rotating it
-// resets the per-IP budget and the 4-digit code space falls.
+// Com TrustProxyHeaders desligado, X-Forwarded-For deve ser ignorado, senão rotacioná-lo
+// zera o orçamento por IP e o espaço de códigos de 4 dígitos cai.
 func TestPartnerAuthHandler_Login_IgnoresSpoofedXFFByDefault(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	svc := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
@@ -41,7 +41,7 @@ func TestPartnerAuthHandler_Login_IgnoresSpoofedXFFByDefault(t *testing.T) {
 	for i := 0; i < 6; i++ {
 		req := httptest.NewRequest(http.MethodPost, "/auth/brand/login", loginBody("0000"))
 		req.RemoteAddr = sameRemoteAddr
-		// A different spoofed IP on every request — must be ignored.
+		// Um IP falso diferente a cada requisição: deve ser ignorado.
 		req.Header.Set("X-Forwarded-For", "10.0.0."+strconv.Itoa(i))
 		rec := httptest.NewRecorder()
 		h.Login(rec, req)
@@ -63,19 +63,19 @@ func TestPartnerAuthHandler_Login_TrustsXRealIPWhenEnabled(t *testing.T) {
 	for i := 0; i < 6; i++ {
 		req := httptest.NewRequest(http.MethodPost, "/auth/brand/login", loginBody("0000"))
 		req.RemoteAddr = sameRemoteAddr
-		req.Header.Set("X-Real-IP", "10.0.0."+strconv.Itoa(i)) // a new IP each time
+		req.Header.Set("X-Real-IP", "10.0.0."+strconv.Itoa(i)) // um IP novo a cada vez
 		rec := httptest.NewRecorder()
 		h.Login(rec, req)
 		lastStatus = rec.Code
 	}
 
-	// Distinct IPs never trip the limiter, so the expected failure is the code lookup.
+	// IPs distintos nunca disparam o limiter, então a falha esperada é a busca do código.
 	if lastStatus == http.StatusTooManyRequests {
 		t.Fatalf("expected rotating trusted X-Real-IP values to bypass the per-IP limiter, got 429")
 	}
 }
 
-// Even behind the proxy, the leftmost X-Forwarded-For entry is the client's own claim.
+// Mesmo atrás do proxy, a entrada mais à esquerda do X-Forwarded-For é alegação do próprio cliente.
 func TestPartnerAuthHandler_Login_IgnoresXFFEvenWhenTrusted(t *testing.T) {
 	q := &fakeBrandQuerier{byCode: map[string]sqlc.GetBrandSessionByCodeRow{}}
 	svc := NewPartnerAuthService(testGenericAuth(), q, &config.Config{}, nil)
@@ -140,7 +140,7 @@ func TestPartnerAuthHandler_Login_Success(t *testing.T) {
 	if len(setCookies) != 2 {
 		t.Fatalf("expected auth_token and refresh_token cookies to be set, got %v", setCookies)
 	}
-	// The audience is what keeps this session apart from a staff one in the same browser.
+	// A audience é o que separa esta sessão de uma de staff no mesmo navegador.
 	claims, err := testGenericAuth().ValidateAccessToken(access)
 	if err != nil {
 		t.Fatalf("ValidateAccessToken: %v", err)

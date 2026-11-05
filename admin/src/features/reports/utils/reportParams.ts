@@ -16,7 +16,7 @@ export const DIMENSIONS: readonly Dimension[] = ["partner", "code", "brand", "ci
 export const METRICS: readonly Metric[] = ["count", "volume_kg", "value_brl", "value_usd"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-// Partner by default: the seller is who staff look for, and unlike a code its row drills in.
+// Parceiro por padrão: o vendedor é quem o staff procura e, ao contrário de um código, a linha dele detalha.
 const DEFAULTS = { range: "thisMonth", compare: "previous", dim: "partner", sort: "count" } as const;
 
 function oneOf<T extends string>(allowed: readonly T[], value: string | null, fallback: T): T {
@@ -56,8 +56,8 @@ const FILTER_PARAM: Record<keyof ReportFilters, string> = {
   client: "client",
 };
 
-// The URL is the state, so a filtered view can be reloaded or sent to a colleague.
-// Defaults stay out of it to keep that link short.
+/** A URL é o estado, para uma visão filtrada poder ser recarregada ou enviada a um colega.
+    Os padrões ficam fora dela para o link continuar curto. */
 export function useReportParams(): ReportParams {
   const [search, setSearch] = useSearchParams();
   const [today] = useState(() => saoPauloToday());
@@ -118,7 +118,7 @@ export function useReportParams(): ReportParams {
       update((next) => {
         setOrDelete(next, "range", value, DEFAULTS.range);
         if (value === "custom") {
-          // Seeded with the range on screen so choosing "Personalizado" starts from something real.
+          // Semeado com o período na tela para escolher "Personalizado" começar de algo real.
           if (!next.get("from") || !next.get("to")) {
             next.set("from", range.from);
             next.set("to", range.to);

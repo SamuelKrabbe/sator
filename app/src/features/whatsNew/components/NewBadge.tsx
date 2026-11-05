@@ -5,7 +5,7 @@ import type { NewFeatureId } from '../storage'
 
 interface NewBadgeProps {
   featureId: NewFeatureId
-  // A dot rides the corner of an icon button; a pill sits beside a text control.
+  // Ponto vai no canto de um botão de ícone; pílula fica ao lado de um controle com texto.
   variant: 'dot' | 'pill'
 }
 

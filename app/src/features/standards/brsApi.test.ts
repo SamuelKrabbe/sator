@@ -44,7 +44,7 @@ async function readCache(): Promise<CachedBrsStandard[]> {
     })
 }
 
-// getAll orders by keyPath, so sort before comparing.
+// getAll ordena pela keyPath, então ordene antes de comparar.
 function byId<T extends { id: string }>(items: T[]): T[] {
     return [...items].sort((a, b) => a.id.localeCompare(b.id))
 }
@@ -71,7 +71,7 @@ describe('getBrsStandards', () => {
         expect(byId(cached)).toEqual(byId(STANDARDS.map((s) => ({ ...s, sessionBrandId: 'brand-1' }))))
     })
 
-    // A response that lands after the session ended must not overwrite the store.
+    // Uma resposta que chega depois do fim da sessão não pode sobrescrever o store.
     it('does not cache a response once the caller reports its session is over', async () => {
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(STANDARDS), { status: 200 }))
 
@@ -80,8 +80,8 @@ describe('getBrsStandards', () => {
         expect(await readCache()).toEqual([])
     })
 
-    // The caller holds the cached list already; swallowing the failure here would
-    // make an offline sync indistinguishable from a brand with no standards.
+    // Quem chama já tem a lista em cache; engolir a falha aqui tornaria um sync offline
+    // indistinguível de uma marca sem padrões.
     it('propagates a network failure instead of silently answering from cache', async () => {
         await seedCache(STANDARDS.map((s) => ({ ...s, sessionBrandId: 'brand-1' })))
         fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
@@ -97,19 +97,19 @@ describe('getBrsStandards', () => {
 
     it('re-throws SessionExpiredError instead of falling back to the cache', async () => {
         await seedCache(STANDARDS.map((s) => ({ ...s, sessionBrandId: 'brand-1' })))
-        // 1st call: GET /standards/brs with an expired access token cookie -> 401
+        // 1ª chamada: GET /standards/brs com cookie de access token expirado -> 401
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
-        // 2nd call: POST /auth/brand/refresh -> also fails, refresh token is gone too
+        // 2ª chamada: POST /auth/brand/refresh -> também falha, o refresh token também se foi
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
-        // 3rd call: the one retry, in case another tab had already rotated the session
+        // 3ª chamada: o único retry, caso outra aba já tenha rotacionado a sessão
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
 
         await expect(getBrsStandards('brand-1', () => true)).rejects.toBeInstanceOf(SessionExpiredError)
     })
 })
 
-// Exported so the provider can paint from cache before the network answers, and
-// decide for itself what a failed sync means.
+// Exportado para o provider pintar do cache antes de a rede responder e decidir
+// sozinho o que significa um sync que falhou.
 describe('getCachedBrsStandards', () => {
     beforeEach(async () => {
         await clearCache()
@@ -121,7 +121,7 @@ describe('getCachedBrsStandards', () => {
         expect(byId(await getCachedBrsStandards('brand-1'))).toEqual(byId(STANDARDS))
     })
 
-    // A previous brand's cache must never surface as this brand's data.
+    // O cache de uma marca anterior nunca pode aparecer como dado desta marca.
     it('treats a cache written by a different session brand as a miss', async () => {
         await seedCache(STANDARDS.map((s) => ({ ...s, sessionBrandId: 'brand-2' })))
 

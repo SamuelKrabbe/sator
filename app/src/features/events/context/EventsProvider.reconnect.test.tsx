@@ -5,8 +5,8 @@ import { EventsProvider } from './EventsProvider'
 import { useEvents } from './EventsContext'
 import { clearLastEvent } from '@/features/events/storage'
 
-// Real storage on purpose: the bug lived in the seam between the provider and the store,
-// which the sibling suite mocks away.
+// Storage real de propósito: o bug morava na junção entre o provider e o store, que
+// a suíte irmã mocka.
 class FakeEventSource {
     static instances: FakeEventSource[] = []
     onmessage: ((e: MessageEvent) => void) | null = null
@@ -48,10 +48,10 @@ describe('EventsProvider reconnect', () => {
             first.onmessage!(new MessageEvent('message', { data: JSON.stringify({ id: 41, entity: 'standards' }) }))
             first.onmessage!(new MessageEvent('message', { data: JSON.stringify({ id: 42, entity: 'standards' }) }))
         })
-        // The handler stores before it publishes, so a published event is a stored one.
+        // O handler grava antes de publicar, então um evento publicado é um evento gravado.
         await waitFor(() => expect(first.onmessage).not.toBeNull())
 
-        // 'online' reconnects at once; the backoff timer would need fake timers over IndexedDB.
+        // 'online' reconecta na hora; o timer de backoff exigiria fake timers sobre o IndexedDB.
         await act(async () => { window.dispatchEvent(new Event('online')) })
         await waitFor(() => expect(FakeEventSource.instances).toHaveLength(2))
 

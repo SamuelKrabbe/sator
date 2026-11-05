@@ -1,5 +1,5 @@
-// Imported by main.tsx before React mounts: beforeinstallprompt can fire before any
-// component exists, and it is app/-only, which is why it is not in the shared pwa.ts.
+// Importado pelo main.tsx antes de o React montar: beforeinstallprompt pode disparar antes de
+// qualquer componente existir, e é só do app/, por isso não está no pwa.ts compartilhado.
 export type InstallAvailability = 'prompt' | 'ios' | null
 export type InstallSnapshot = { availability: InstallAvailability; iosStepsOpen: boolean }
 
@@ -18,8 +18,8 @@ function isStandalone(): boolean {
   return iosStandalone || window.matchMedia('(display-mode: standalone)').matches
 }
 
-// Safari is the only iOS browser that can add to the home screen from its share
-// sheet; Chrome, Firefox and Edge there cannot, so offering the steps would mislead.
+// O Safari é o único navegador do iOS que adiciona à tela inicial pela folha de compartilhar;
+// Chrome, Firefox e Edge lá não conseguem, então oferecer os passos enganaria.
 function isIosSafari(): boolean {
   const ua = navigator.userAgent
   const isIos = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
@@ -53,7 +53,7 @@ export function getInstallSnapshot(): InstallSnapshot {
 export function requestInstall(): void {
   if (deferred) {
     const event = deferred
-    // prompt() works once per event; a spent one must not keep the row alive.
+    // prompt() funciona uma vez por evento; um já gasto não pode manter a linha viva.
     deferred = null
     refresh()
     const warn = (err: unknown) => console.warn('[install] The install prompt failed:', err)
@@ -76,7 +76,7 @@ export function closeIosSteps(): void {
 }
 
 window.addEventListener('beforeinstallprompt', (event) => {
-  // Also silences Chrome's own mini-infobar; the account row and one toast replace it.
+  // Também silencia a mini-infobar do próprio Chrome; a linha da conta e um toast a substituem.
   event.preventDefault()
   deferred = event as BeforeInstallPromptEvent
   refresh()

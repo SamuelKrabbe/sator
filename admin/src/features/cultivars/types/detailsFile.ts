@@ -86,12 +86,12 @@ export interface ImportPlan {
 
 export type EntryPick = { entry: RawEntry; sameName: boolean } | { error: "empty" | "noMatch" };
 
-// Outer space, case and Unicode form never tell two names apart; the API's UNIQUE is exact.
+/** Espaço nas pontas, caixa e forma Unicode nunca distinguem dois nomes; o UNIQUE da API é exato. */
 export function nameKey(name: string): string {
   return name.trim().normalize("NFC").toLowerCase();
 }
 
-// Only for the near-miss warning: "Aruanã" typed as "Aruana" is a duplicate, not a new cultivar.
+// Só para o aviso de quase igual: "Aruanã" digitado como "Aruana" é duplicata, não cultivar nova.
 function looseKey(name: string): string {
   return name.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
@@ -113,7 +113,7 @@ export function buildDetailsFile(list: CultivarWithDetailsResponse[], now: Date 
   return envelope(sorted, now);
 }
 
-// One shape for both places: a single-cultivar export is the same envelope with one entry.
+/** Um formato para os dois lugares: o export de uma cultivar é o mesmo envelope com uma entrada. */
 export function buildSingleDetailsFile(cultivar: CultivarWithDetailsResponse, now: Date = new Date()): DetailsFile {
   return envelope([toEntry(cultivar)], now);
 }
@@ -123,7 +123,7 @@ export function detailsFileName(now: Date, cultivarName?: string): string {
   return `detalhes-${subject}-${todayISO(now)}.json`;
 }
 
-// Far above the real catalogue; the review lists every entry, and thousands would stall the console.
+// Muito acima do catálogo real; a revisão lista cada entrada, e milhares travariam o console.
 const MAX_FILE_ENTRIES = 1000;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -161,7 +161,7 @@ function isCalendarDate(v: string): boolean {
 
 const textOrNull = (v: unknown): string | null | undefined => (v === null || v === undefined ? null : typeof v === "string" ? v : undefined);
 
-// A missing text key is null: unlike a whole-record key it has no stored value to keep.
+// Chave de texto ausente é null: diferente de uma chave do registro inteiro, não há valor gravado a manter.
 function readSource(raw: unknown): DetailsSource | null {
   if (!isObject(raw) || typeof raw.type !== "string" || !SOURCE_TYPES.includes(raw.type)) return null;
   const title = textOrNull(raw.title);
@@ -179,7 +179,7 @@ function readBound(v: unknown): string | null | undefined {
   return undefined;
 }
 
-// Keeps only the keys the file carries, so an absent key can mean "leave as is" to the caller.
+/** Guarda só as chaves que o arquivo traz, para uma chave ausente poder significar "deixe como está". */
 export function readDetails(raw: unknown): { ok: true; details: Partial<CultivarDetailsRequest> } | { ok: false; issue: DetailsIssue } {
   if (!isObject(raw)) return { ok: false, issue: { code: "notObject" } };
   const out: Record<string, unknown> = {};
@@ -236,16 +236,16 @@ export function readDetails(raw: unknown): { ok: true; details: Partial<Cultivar
   return { ok: true, details: out as Partial<CultivarDetailsRequest> };
 }
 
-// The form's own checks, so a file cannot send what the form would have refused.
+// As checagens do próprio formulário, para um arquivo não enviar o que o formulário recusaria.
 function formIssue(dto: CultivarDetailsRequest): DetailsIssue | null {
   const errors = detailsFieldErrors(detailsToForm({ id: "", cultivar_id: "", ...dto }));
   const first = Object.keys(errors)[0] as keyof typeof errors | undefined;
   if (!first) return null;
-  // Every per-entry error is reported against the list: the issue names a field, not an index.
+  // Todo erro por entrada é reportado na lista: o problema nomeia um campo, não um índice.
   return { code: errors[first]!, field: first.startsWith("sources") ? "sources" : (first as DetailsField) };
 }
 
-// Ranges compare as numbers: the server may hand "8" back as "8.0".
+// Faixas comparam como números: o servidor pode devolver "8" como "8.0".
 function detailsSignature(d: CultivarDetailsRequest): string {
   const bound = (v: string | null) => (v !== null && v.trim() !== "" && Number.isFinite(Number(v)) ? String(Number(v)) : v);
   const canon: Record<string, unknown> = { ...d };
@@ -253,7 +253,7 @@ function detailsSignature(d: CultivarDetailsRequest): string {
     const r = d[key];
     canon[key] = r && { lower: bound(r.lower), upper: bound(r.upper) };
   }
-  // Not an array replacer: that whitelists keys at every depth and drops lower/upper.
+  // Não um replacer em array: ele filtra chaves em toda profundidade e descarta lower/upper.
   return JSON.stringify(Object.fromEntries(Object.entries(canon).sort(([a], [b]) => (a < b ? -1 : 1))));
 }
 
@@ -305,14 +305,14 @@ export function planImport(entries: RawEntry[], local: CultivarWithDetailsRespon
     }
 
     const candidates = byKey.get(key) ?? [];
-    // Two cultivars can differ only by case here; the file's exact spelling then decides.
+    // Aqui duas cultivares podem diferir só pela caixa; a grafia exata do arquivo decide.
     const existing = candidates.length > 1 ? candidates.filter((c) => c.name === name) : candidates;
     if (candidates.length > 1 && existing.length !== 1) {
       skip(name, { code: "ambiguous" });
       continue;
     }
 
-    // A key the file omits keeps the stored value, as on the record page; only an explicit null clears.
+    // Chave que o arquivo omite mantém o valor gravado, como na página de registro; só null explícito limpa.
     const stored = existing[0]?.details;
     const details = fileDetails && toDetailsRequest(stored ? { ...toDetailsRequest(stored), ...fileDetails } : fileDetails);
     const issue = details && formIssue(details);
@@ -339,7 +339,7 @@ export function planImport(entries: RawEntry[], local: CultivarWithDetailsRespon
     }
     if ((cultivar.species ?? null) !== fileSpecies) {
       changes.push({ field: "species", from: cultivar.species ?? null, to: fileSpecies });
-      // A null species means "leave it" to PATCH; only the empty string clears.
+      // Para o PATCH species null quer dizer "deixe como está"; só a string vazia limpa.
       patch.species = fileSpecies ?? "";
     }
     let detailsAction: PlannedEntry["detailsAction"] = null;
@@ -359,7 +359,7 @@ export function planImport(entries: RawEntry[], local: CultivarWithDetailsRespon
   return plan;
 }
 
-// The file's own entry for this cultivar, else its only entry (copying from another cultivar).
+/** A entrada do arquivo para esta cultivar, senão a única entrada (cópia de outra cultivar). */
 export function pickEntryForCultivar(entries: RawEntry[], cultivarName: string): EntryPick {
   if (entries.length === 0) return { error: "empty" };
   const key = nameKey(cultivarName);
@@ -369,7 +369,7 @@ export function pickEntryForCultivar(entries: RawEntry[], cultivarName: string):
   return { error: "noMatch" };
 }
 
-// Unlike the Pasto Certo fill, a field the file lacks stays as it is; only changed fields are marked.
+/** Ao contrário do preenchimento do Pasto Certo, campo que o arquivo não tem fica como está; só os alterados são marcados. */
 export function applyFileDetails(
   form: DetailsForm,
   partial: Partial<CultivarDetailsRequest>,

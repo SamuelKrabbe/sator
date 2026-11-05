@@ -15,11 +15,11 @@ describe('logout', () => {
     })
 
     it('refreshes an expired access token and retries logout instead of throwing', async () => {
-        // 1st call: POST /auth/brand/logout with an expired access token cookie -> 401
+        // 1ª chamada: POST /auth/brand/logout com cookie de access token expirado -> 401
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
-        // 2nd call: POST /auth/brand/refresh -> succeeds, new access token cookie set
+        // 2ª chamada: POST /auth/brand/refresh -> sucesso, novo cookie de access token
         fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
-        // 3rd call: retried POST /auth/brand/logout -> succeeds
+        // 3ª chamada: POST /auth/brand/logout repetido -> sucesso
         fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
 
         await expect(logout()).resolves.toBeUndefined()
@@ -32,13 +32,13 @@ describe('logout', () => {
     })
 
     it('resolves without throwing when the session is already fully expired', async () => {
-        // Both the access token and the refresh token are expired/invalid.
+        // Access token e refresh token expirados/inválidos.
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'expired' }), { status: 401 }))
 
-        // handleLogout has no catch, so a throw here aborts clearing local state — which
-        // is exactly what "logout doesn't work" looks like.
+        // handleLogout não tem catch: um throw aqui interrompe a limpeza do estado local,
+        // e é exatamente essa a cara de "o logout não funciona".
         await expect(logout()).resolves.toBeUndefined()
     })
 })
@@ -66,8 +66,8 @@ describe('getMe', () => {
         await expect(getMe()).resolves.toBeNull()
     })
 
-    // Another tab can rotate the refresh token first: this one's refresh then misses,
-    // but the cookie jar already holds the new access token.
+    // Outra aba pode girar o refresh token antes: o refresh desta falha, mas o
+    // cookie jar já guarda o novo access token.
     it('retries once with whatever session another tab left behind', async () => {
         fetchMock.mockResolvedValueOnce(unauthorized())
         fetchMock.mockResolvedValueOnce(unauthorized())
@@ -85,8 +85,8 @@ describe('getMe', () => {
         await expect(getMe()).rejects.toMatchObject({ code: 'partner_inactive' })
     })
 
-    // Signing a seller out on a server blip loses nothing on the server and
-    // everything in front of the customer.
+    // Deslogar um vendedor por uma oscilação do servidor não perde nada no servidor
+    // e perde tudo diante do cliente.
     it('treats a failed refresh as transient, not as the end of the session', async () => {
         fetchMock.mockResolvedValueOnce(unauthorized())
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'internal server error' }), { status: 500 }))
@@ -115,8 +115,8 @@ describe('login', () => {
         const [, options] = fetchMock.mock.calls[0]
         const body = JSON.parse(String((options as RequestInit).body))
         expect(body.code).toBe('1234')
-        // Cross-checks the IP-derived location the backend records; it is the
-        // one field the client has to supply, since the server cannot infer it.
+        // Confere a localização derivada do IP que o backend grava; é o único campo
+        // que o cliente precisa enviar, pois o servidor não consegue inferi-lo.
         expect(body.client_timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone)
     })
 })

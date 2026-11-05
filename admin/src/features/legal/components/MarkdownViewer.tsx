@@ -173,8 +173,8 @@ interface MarkdownViewerProps {
     children: string;
 }
 
-// The screen owns the title, in the app's language. The .md keeps its h1 because
-// those files are also read standalone, so it is dropped here instead.
+// A tela é dona do título, no idioma do app. O .md mantém o h1 porque esses arquivos também
+// são lidos sozinhos, então ele cai aqui.
 const LEADING_TITLE = /^#[^\S\n]+[^\n]*\n+/;
 
 export const MarkdownViewer = memo(function MarkdownViewer({

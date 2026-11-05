@@ -14,14 +14,12 @@ sql:
         emit_pointers_for_null_types: true
         sql_package: "pgx/v5"
         overrides:
-          # UUID NOT NULL
           - db_type: "uuid"
             nullable: false
             go_type:
               import: "github.com/google/uuid"
               type: "UUID"
 
-              # UUID NULL
           - db_type: "uuid"
             nullable: true
             go_type:
@@ -29,14 +27,12 @@ sql:
               type: "UUID"
               pointer: true
 
-              # TIMESTAMPTZ NOT NULL
           - db_type: "timestamptz"
             nullable: false
             go_type:
               import: "time"
               type: "Time"
 
-              # TIMESTAMPTZ NULL
           - db_type: "timestamptz"
             nullable: true
             go_type:
@@ -49,7 +45,7 @@ sql:
               import: "encoding/json"
               type: "RawMessage"
 
-          # A view's window aggregate is inferred NOT NULL; no send anonymised means NULL.
+          # O sqlc infere NOT NULL no agregado de janela da view; sem envio anonimizado é NULL.
           - column: "negotiation_quotes.anonymized_at"
             go_type:
               import: "time"

@@ -129,7 +129,7 @@ var (
 
 func HTTPStatus(err error) int {
 	switch {
-	// 400: malformed data or missing required fields.
+	// 400: dados malformados ou campos obrigatórios ausentes.
 	case errors.Is(err, ErrCultivarNameRequired),
 		errors.Is(err, ErrCultivarIDRequired),
 		errors.Is(err, ErrScaleOutOfRange),
@@ -180,7 +180,7 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrInvalidUsagePing):
 		return http.StatusBadRequest
 
-	// 401: authentication failures.
+	// 401: falhas de autenticação.
 	case errors.Is(err, ErrUnauthenticated),
 		errors.Is(err, ErrInvalidToken),
 		errors.Is(err, ErrInvalidInviteToken),
@@ -192,7 +192,7 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrSubjectTypeMismatch):
 		return http.StatusUnauthorized
 
-	// 403: authorization failures.
+	// 403: falhas de autorização.
 	case errors.Is(err, ErrForbidden),
 		errors.Is(err, ErrInvalidCurrentPassword),
 		errors.Is(err, ErrPartnerInactive),
@@ -200,7 +200,7 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrCannotRemoveSuperuser):
 		return http.StatusForbidden
 
-	// 404: resource does not exist.
+	// 404: o recurso não existe.
 	case errors.Is(err, ErrCultivarNotFound),
 		errors.Is(err, ErrCultivarDetailsNotFound),
 		errors.Is(err, ErrPartnerNotFound),
@@ -216,7 +216,7 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrNegotiationNotFound):
 		return http.StatusNotFound
 
-	// 409: state conflicts, mostly uniqueness constraints.
+	// 409: conflitos de estado, em geral restrições de unicidade.
 	case errors.Is(err, ErrBrandCodeUnavailable),
 		errors.Is(err, ErrPartnerBrandExists),
 		errors.Is(err, ErrNotTestCode),
@@ -238,33 +238,33 @@ func HTTPStatus(err error) int {
 		errors.Is(err, ErrNegotiationIDTaken):
 		return http.StatusConflict
 
-	// 429: rate limiter tripped.
+	// 429: o rate limiter disparou.
 	case errors.Is(err, ErrRateLimitExceeded),
 		errors.Is(err, ErrPasswordResetRateLimitExceeded),
 		errors.Is(err, ErrCurrentPasswordRateLimited):
 		return http.StatusTooManyRequests
 
-	// 502: an upstream dependency failed (Resend, or Pasto Certo down or changed shape).
+	// 502: uma dependência externa falhou (Resend, ou Pasto Certo fora do ar ou com outro formato).
 	case errors.Is(err, ErrFeedbackDeliveryFailed),
 		errors.Is(err, ErrPastoCertoPageUnrecognised),
 		errors.Is(err, ErrPastoCertoUnreachable):
 		return http.StatusBadGateway
 
-	// 503: the reader service is not configured or not answering.
+	// 503: o serviço reader não está configurado ou não responde.
 	case errors.Is(err, ErrReaderUnavailable):
 		return http.StatusServiceUnavailable
 
-	// 504: the reader answered, but the page did not render in time.
+	// 504: o reader respondeu, mas a página não renderizou a tempo.
 	case errors.Is(err, ErrPastoCertoNotLoaded):
 		return http.StatusGatewayTimeout
 
-	// 500: database errors, bugs, anything unmapped.
+	// 500: erros de banco, bugs, tudo que não foi mapeado.
 	default:
 		return http.StatusInternalServerError
 	}
 }
 
-// The identifier a client branches on; the message is prose and may be reworded.
+// Code é o identificador em que o cliente se baseia; a mensagem é prosa e pode mudar.
 func Code(err error) string {
 	switch {
 	case errors.Is(err, ErrBrandResold):

@@ -34,12 +34,12 @@ const {
 vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     login: loginMock,
-    // getMe runs on mount and on every route change, so this must stay resolvable.
+    // getMe roda na montagem e a cada troca de rota, então precisa continuar resolvendo.
     getMe: getMeMock,
 }))
 
-// All three providers bootstrap as soon as isAuthenticated flips. The brand stubs
-// ride along because the barrel is imported wholesale.
+// Os três providers fazem bootstrap assim que isAuthenticated vira. Os stubs de marca vão
+// junto porque o barrel é importado inteiro.
 vi.mock('@/features/partners/api', () => ({
     getPartners: getPartnersMock,
     getPartnerByID: vi.fn(),
@@ -81,8 +81,7 @@ function authUser(): AuthUserResponse {
     }
 }
 
-// logo_image_id: '' is safe here — useImageURL/useImageURLs guard on a
-// falsy id and never actually fetch.
+// logo_image_id: '' é seguro aqui: useImageURL/useImageURLs ignoram id falsy e nunca buscam.
 function partner(overrides: Partial<PartnerResponse> = {}): PartnerResponse {
     return {
         id: 'partner-1',
@@ -117,8 +116,8 @@ async function loginToPartners() {
     return loginAs()
 }
 
-// The fire-and-forget refetch would race a static mock and wipe the new card, so
-// the mutation mocks keep this in-memory server array in sync.
+// O refetch sem espera correria contra um mock estático e apagaria o card novo, então os mocks
+// de mutação mantêm este array de servidor em memória sincronizado.
 let serverPartners: PartnerResponse[] = []
 
 beforeEach(() => {
@@ -135,7 +134,7 @@ beforeEach(() => {
 })
 
 
-// Card actions live behind a ⋮ menu now: open it, then pick the named item.
+// As ações do card ficam atrás de um menu ⋮: abre-o e escolhe o item pelo nome.
 async function pickCardAction(
     testUser: ReturnType<typeof userEvent.setup>,
     name: string | RegExp,
@@ -146,7 +145,7 @@ async function pickCardAction(
     await testUser.click(await screen.findByRole('menuitem', { name }))
 }
 
-// Deactivating signs every seller out, so it asks first; the dialog's button repeats the verb.
+// Desativar desconecta todo vendedor, então pergunta antes; o botão do diálogo repete o verbo.
 async function deactivate(testUser: ReturnType<typeof userEvent.setup>) {
     await pickCardAction(testUser, 'Desativar')
     await testUser.click(await screen.findByRole('button', { name: 'Desativar' }))
@@ -176,7 +175,7 @@ describe('PartnersList flow', () => {
         expect(screen.getByTestId(`partner-info-${activePartner.id}`)).not.toHaveStyle({ opacity: '0.6' })
     })
 
-    // A full CRUD sequence through dialogs outruns the 5000ms default on CI's runner.
+    // Uma sequência CRUD completa por diálogos estoura o padrão de 5000ms no runner do CI.
     it('runs a full create -> update -> delete cycle on a partner', async () => {
         acceptLegalTerms()
 
@@ -189,12 +188,12 @@ describe('PartnersList flow', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        // PartnersList renders a LoadingState skeleton in place of the whole
-        // toolbar and list until the bootstrap sync (mocked getPartners) resolves.
+        // PartnersList mostra um skeleton LoadingState no lugar da barra e da lista até a sincronização
+        // de bootstrap (getPartners mockado) resolver.
         await screen.findByText('Nenhum parceiro ainda')
 
-        // The label is responsive-hidden at jsdom's base breakpoint, so the accessible
-        // name is empty — find the text, then click its button ancestor.
+        // O rótulo some no breakpoint base do jsdom, então o nome acessível fica vazio: acha o texto e
+        // clica no botão ancestral.
         await testUser.click((await screen.findAllByRole('button', { name: 'Adicionar parceiro' }))[0])
 
         const nameInput = await screen.findByPlaceholderText('Nome do parceiro')
@@ -213,7 +212,6 @@ describe('PartnersList flow', () => {
             ),
         )
 
-        // --- Update ---
         const updated = { ...created, name: 'Acme Seeds Renamed' }
         updatePartnerMock.mockImplementation(async () => {
             serverPartners = serverPartners.map((p) => (p.id === created.id ? updated : p))
@@ -268,7 +266,7 @@ describe('PartnersList flow', () => {
 
         expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Inativo')
 
-        // Let the in-flight write settle so it doesn't leak into the next test.
+        // Deixa a gravação em andamento assentar para não vazar no próximo teste.
         resolveUpdate!({ ...activePartner, is_active: false })
         await waitFor(() => expect(updatePartnerMock).toHaveBeenCalled())
     })
@@ -306,8 +304,8 @@ describe('PartnersList flow', () => {
 
         await deactivate(testUser)
 
-        // Flipped optimistically to "Ativar", and disabled until the write settles, which is
-        // what stops a second request.
+        // Vira "Ativar" de forma otimista e fica desabilitado até a gravação assentar, o que impede uma
+        // segunda requisição.
         await testUser.click((await screen.findAllByRole('button', { name: 'Mais ações' }))[0])
         expect(await screen.findByRole('menuitem', { name: 'Ativar' })).toHaveAttribute('data-disabled')
 
@@ -333,7 +331,7 @@ describe('PartnersList flow', () => {
         await deactivate(testUser)
         await waitFor(() => expect(screen.getByTestId(`partner-status-${activePartner.id}`)).toHaveTextContent('Inativo'))
 
-        // Another staff member reactivates it; the edit save below carries that row back.
+        // Outro membro do staff o reativa; o salvamento da edição abaixo traz essa linha de volta.
         updatePartnerMock.mockImplementation(async () => {
             const reactivated = { ...activePartner, name: 'Renamed Seeds', is_active: true }
             serverPartners = [reactivated]
@@ -364,8 +362,8 @@ describe('PartnersList flow', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        // getPartners is only ever called during the initial bootstrap sync
-        // here: a second call would mean the deleted refetch() came back.
+        // Aqui getPartners só é chamado na sincronização de bootstrap: uma segunda chamada
+        // significaria que o refetch() removido voltou.
         getPartnersMock.mockClear()
 
         await deactivate(testUser)
@@ -425,7 +423,7 @@ describe('PartnersList empty states', () => {
         expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument()
         expect(screen.queryByRole('button', { name: 'Próxima' })).not.toBeInTheDocument()
 
-        // The page's create action and the empty state's are the same handler.
+        // A ação de criar da página e a do estado vazio são o mesmo handler.
         const buttons = screen.getAllByRole('button', { name: 'Adicionar parceiro' })
         await testUser.click(buttons[buttons.length - 1])
         expect(await screen.findByRole('dialog')).toBeInTheDocument()
@@ -440,7 +438,7 @@ describe('PartnersList empty states', () => {
         const testUser = userEvent.setup()
         await screen.findByText('Basso')
 
-        // Below md the search sits behind its icon.
+        // Abaixo de md a busca fica atrás do ícone.
         await testUser.click(await screen.findByRole('button', { name: 'Buscar parceiro…' }))
         await testUser.type(await screen.findByPlaceholderText('Buscar parceiro…'), 'zzz')
 
@@ -454,8 +452,8 @@ describe('PartnersList empty states', () => {
     })
 })
 
-// The old fallback pointed <img src> at ui-avatars.com while the real URL was
-// still resolving, so every card painted a stranger's avatar and then swapped.
+// O fallback antigo apontava <img src> para ui-avatars.com enquanto a URL real resolvia, então
+// todo card pintava o avatar de um estranho e depois trocava.
 describe('PartnersList logo states', () => {
     it('never requests a third-party avatar', async () => {
         acceptLegalTerms()
@@ -501,7 +499,7 @@ describe('PartnersList logo states', () => {
 })
 
 describe('Partners, their brands and their codes', () => {
-    // Two delete-refusal toasts in a row: the first one's would crowd the second out.
+    // Dois toasts de recusa de exclusão seguidos: o do primeiro tiraria o segundo da tela.
     beforeEach(() => toaster.remove())
 
     it('explains why a partner whose brand is resold cannot be deleted', async () => {
@@ -539,14 +537,14 @@ describe('Partners, their brands and their codes', () => {
         getAllPartnerBrandsMock.mockResolvedValue([code('c1', 'p1', 'b3'), code('c2', 'p1', 'b3'), code('c3', 'p2', 'b1')])
         await loginToPartners()
         await screen.findByText('Basso')
-        // Brands and codes arrive on separate fetches, so each count waits on its own.
+        // Marcas e códigos chegam em requisições separadas, então cada contagem espera a sua.
         expect(await screen.findByText('2 marcas')).toBeInTheDocument()
         expect(screen.getByText('1 marca')).toBeInTheDocument()
         expect(await screen.findByText('2 códigos')).toBeInTheDocument()
         expect(screen.getByText('1 código')).toBeInTheDocument()
     })
 
-    // The partner list's own counts only refresh on a `partners` event, which a code write never sends.
+    // As contagens da própria lista de parceiros só atualizam com evento `partners`, que gravar um código nunca envia.
     it('counts from the live brand and code lists, not the partner list metadata', async () => {
         acceptLegalTerms()
         serverPartners = [partner({ id: 'p1', name: 'Basso', metadata: { brandsCount: 0, codesCount: 0 } })]
@@ -598,8 +596,8 @@ describe('PartnerPage', () => {
         await testUser.click(screen.getByRole('button', { name: /Ver o logo de Sementes Germano/i }))
         expect(await screen.findByRole('radio', { name: /escuro/i })).toBeInTheDocument()
 
-        // The focus trap restores focus on a timer; leaving the dialog open lets
-        // that fire after jsdom has torn the document down.
+        // O focus trap devolve o foco num timer; deixar o diálogo aberto o faz disparar depois que o
+        // jsdom desmontou o documento.
         await testUser.keyboard('{Escape}')
         await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
     })
@@ -615,8 +613,8 @@ describe('PartnerPage', () => {
         expect(await screen.findByText('1111')).toBeInTheDocument()
         expect(screen.queryByText('3333')).not.toBeInTheDocument()
         expect(screen.getByRole('tab', { name: 'Códigos · 1' })).toHaveAttribute('aria-selected', 'true')
-        // The partner is the page: a filter that could pick another one would contradict it.
-        // PageActions mounts a commit after its slot does: wait on what should be there first.
+        // O parceiro é a página: um filtro que escolhesse outro a contradiria.
+        // PageActions monta um commit depois do slot: espere primeiro pelo que deve estar lá.
         expect(await screen.findByRole('combobox', { name: 'Filtrar por marca' })).toBeInTheDocument()
         expect(screen.queryByRole('combobox', { name: 'Filtrar por parceiro' })).not.toBeInTheDocument()
     })
@@ -665,7 +663,7 @@ function futureISO() {
     return new Date(Date.now() + 60 * 60 * 1000).toISOString()
 }
 
-// Last: the toggle tests open a card menu without waiting for the sync, and after this test that race loses.
+// Por último: os testes de toggle abrem um menu de card sem esperar a sincronização, e depois deste teste essa corrida perde.
 describe('PartnersList edit clears', () => {
     it('sends a cleared website and description so the API can drop them', async () => {
         acceptLegalTerms()
@@ -681,7 +679,7 @@ describe('PartnersList edit clears', () => {
         await loginToPartners()
         const testUser = userEvent.setup()
 
-        // Wait for the synced row: a menu opened before the sync re-renders it never opens.
+        // Espera a linha sincronizada: um menu aberto antes do re-render da sincronização nunca abre.
         await screen.findByRole('link', { name: 'Acme Seeds' })
         await pickCardAction(testUser, 'Editar')
         await testUser.clear(await screen.findByDisplayValue('https://acme.com.br'))
@@ -694,18 +692,18 @@ describe('PartnersList edit clears', () => {
                 expect.objectContaining({ website_url: '', description: '' }),
             ),
         )
-        // Let the dialog close so its focus trap doesn't bleed into the next test.
+        // Deixa o diálogo fechar para o focus trap não vazar no próximo teste.
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     })
 })
 
 describe('PartnersList failed save', () => {
-    // The toaster is a module singleton: toasts from earlier tests in the file otherwise crowd this one out.
+    // O toaster é singleton de módulo: toasts de testes anteriores do arquivo tirariam este da tela.
     beforeEach(() => toaster.remove())
 
     it('keeps the dialog open with the input and toasts the slug conflict once, by code', async () => {
         acceptLegalTerms()
-        // The message is deliberately not the API's current prose: only the code may drive the copy.
+        // A mensagem difere de propósito do texto atual da API: só o código pode decidir o texto.
         createPartnerMock.mockRejectedValue(new ApiError('reworded prose', 409, 'slug_unavailable'))
 
         await loginToPartners()

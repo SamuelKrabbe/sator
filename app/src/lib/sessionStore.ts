@@ -1,5 +1,5 @@
-// Best-effort: sessionStorage only carries state across Android's forced reload, so a
-// failed write costs nothing until then, which is why the user has to be told.
+// Melhor esforço: o sessionStorage só leva estado através do reload forçado do Android,
+// então uma escrita falha não custa nada até lá; por isso o usuário tem de ser avisado.
 let hasWarned = false
 
 export function writeSession(key: string, value: unknown): boolean {
@@ -22,15 +22,15 @@ export function removeSession(key: string): boolean {
   }
 }
 
-// The form persists on every keystroke, so a broken sessionStorage would raise
-// one toast per character. The first failure is the whole message.
+// O formulário persiste a cada tecla, então um sessionStorage quebrado daria um toast
+// por caractere. A primeira falha já é a mensagem inteira.
 export function claimPersistenceWarning(): boolean {
   if (hasWarned) return false
   hasWarned = true
   return true
 }
 
-/** Test seam: the once-flag is module state and would otherwise leak between cases. */
+/** Ponto de teste: a flag de uma vez é estado de módulo e vazaria entre os casos. */
 export function resetPersistenceWarning(): void {
   hasWarned = false
 }

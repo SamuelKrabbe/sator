@@ -17,8 +17,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Read from the database on every call, never from the JWT claim: a demotion must end
-// access to client names at once, not when the token expires.
+// Lido do banco a cada chamada, nunca da claim do JWT: um rebaixamento precisa cortar
+// o acesso a nomes de cliente na hora, não quando o token expira.
 func (s *Service) isSuperuser(ctx context.Context, actorID uuid.UUID) (bool, error) {
 	u, err := s.q.GetUserByID(ctx, actorID)
 	if err != nil {
@@ -295,7 +295,7 @@ func (s *Service) AnonymizeClient(ctx context.Context, actorID uuid.UUID, client
 	})
 }
 
-// The write and its event share one transaction; nothing is announced when no row changed.
+// A escrita e o evento compartilham uma transação; nada é anunciado se nenhuma linha mudou.
 func (s *Service) anonymize(
 	ctx context.Context, actorID uuid.UUID, eventType string, write func(*sqlc.Queries) (int64, error),
 ) (int64, error) {
@@ -422,7 +422,7 @@ func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 		`attachment; filename="negociacoes-%s-%s.csv"`, q.Range.From.Format(reportquery.DateLayout), q.Range.To.Format(reportquery.DateLayout),
 	))
 	if err := writeCSV(w, exportHeader, exportRecords(rows)); err != nil {
-		// Headers are already out; the truncated body is all the caller can be left with.
+		// Os headers já saíram; o corpo truncado é tudo que resta ao chamador.
 		h.s.logger.Error("negotiation: writing csv export failed", "error", err)
 	}
 }

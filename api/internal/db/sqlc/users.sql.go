@@ -398,7 +398,7 @@ type ReissueUserInviteParams struct {
 	InviteTokenExpiresAt *time.Time `json:"invite_token_expires_at"`
 }
 
-// Guarded on a live invite so an accepted account can never get a fresh link.
+// Exige convite vivo, para uma conta já aceita nunca ganhar link novo.
 func (q *Queries) ReissueUserInvite(ctx context.Context, arg ReissueUserInviteParams) (User, error) {
 	row := q.db.QueryRow(ctx, reissueUserInvite, arg.ID, arg.InviteToken, arg.InviteTokenExpiresAt)
 	var i User

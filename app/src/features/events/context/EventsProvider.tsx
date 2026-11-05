@@ -6,15 +6,15 @@ import {
   getLastEventID, 
   EventsContext 
 } from "@/features/events";
-// Imported by path, not through the auth barrel: that barrel pulls in
-// AuthProvider, which imports this module back.
+// Importado por caminho, não pelo barrel de auth: esse barrel puxa o AuthProvider,
+// que importa este módulo de volta.
 import { refreshSession } from "@/features/auth/api/auth";
 import { apiURL } from "@/lib/api";
 
 const API_URL = apiURL("");
 
-// Anything but a deactivation reads as staff ending the session, which is also
-// what an API older than the reason means by its bare frame.
+// Tudo que não for desativação conta como a equipe encerrando a sessão, que é também
+// o que uma API anterior ao motivo quer dizer com o frame vazio.
 function revokeReasonOf(data: unknown): SessionEndReason {
     try {
         const parsed = typeof data === "string" ? JSON.parse(data) : null;
@@ -39,8 +39,8 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (sessionKey === null) return;
 
-        // Per run, not refs: a connect still awaiting for the previous brand must see
-        // its own run cancelled, not the next run's fresh flag.
+        // Por execução, não refs: um connect ainda aguardando pela marca anterior precisa ver
+        // a própria execução cancelada, não a flag nova da execução seguinte.
         let cancelled = false;
         let es: EventSource | null = null;
         let retryTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -64,11 +64,11 @@ export function EventsProvider({ children }: { children: ReactNode }) {
                 retryTimeout = null;
             }
 
-            // The error is not cleared here: only onopen proves the link is back, and a
-            // clear at every retry makes useOffline drop the icon and restart its delay.
+            // O erro não é limpo aqui: só o onopen prova que a conexão voltou, e limpar a cada
+            // tentativa faz o useOffline esconder o ícone e reiniciar a espera.
             try {
-                // A stream that died on an expired access cookie stays dead:
-                // EventSource sends no header and cannot renew one itself.
+                // Um stream que morreu por cookie de acesso expirado continua morto:
+                // o EventSource não envia header nem consegue renová-lo.
                 if (attempts > 0) await refreshSession();
                 if (cancelled) return;
 
@@ -99,15 +99,15 @@ export function EventsProvider({ children }: { children: ReactNode }) {
                     }
                 };
 
-                // A named frame, carried outside the numbered stream: this is not a
-                // change to catch up on, it is an order to stop.
+                // Um frame nomeado, fora do stream numerado: não é uma mudança a recuperar,
+                // é uma ordem para parar.
                 source.addEventListener("session_revoked", (e) => {
                     setRevokeReason(revokeReasonOf(e.data));
                     setRevokedAt(Date.now());
                 });
 
-                // Not a change to catch up on either: an order to refetch this
-                // session's own brand and the standards resolved under it.
+                // Também não é uma mudança a recuperar: é uma ordem para buscar de novo a marca
+                // desta sessão e os standards resolvidos sob ela.
                 source.addEventListener("session_refresh", () => {
                     setRefreshAt(Date.now());
                 });
@@ -133,8 +133,8 @@ export function EventsProvider({ children }: { children: ReactNode }) {
                 clearTimeout(retryTimeout);
                 retryTimeout = null;
             }
-            // The wait was for the network, not for a server that keeps refusing:
-            // don't make a device that just came back sit through a long backoff.
+            // A espera era pela rede, não por um servidor que segue recusando: um aparelho
+            // que acabou de voltar não deve passar por um backoff longo.
             attempts = Math.min(attempts, 1);
             connect();
         };

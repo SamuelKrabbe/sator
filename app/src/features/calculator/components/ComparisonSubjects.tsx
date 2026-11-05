@@ -12,8 +12,10 @@ interface ComparisonSubjectsProps {
     ref?: Ref<HTMLDivElement>
 }
 
-// The chip is the identity every cramped surface below uses, so this list is the
-// legend that gives it meaning — and the only place that spells out what differs.
+/**
+ * O chip é a identidade que toda superfície apertada abaixo usa, então esta lista é a
+ * legenda que lhe dá sentido, e o único lugar que diz o que difere.
+ */
 export function ComparisonSubjects({ entries, labels, onRemove, ref }: ComparisonSubjectsProps) {
     const { t } = useLanguage()
 
@@ -83,16 +85,17 @@ export function SubjectChip({ chip }: { chip: string }) {
     )
 }
 
-// Takes over once the full legend scrolls away: below it the chips are the only
-// identity on screen, and a legend you cannot see is worse than none at all.
+/**
+ * Assume quando a legenda completa sai da tela: abaixo dela os chips são a única
+ * identidade visível, e uma legenda que não se vê é pior que nenhuma.
+ */
 export function ComparisonLegendBar({ labels, isVisible }: { labels: EntryLabel[]; isVisible: boolean }) {
     const { t } = useLanguage()
 
     return (
         <Box
-            // Fixed, not sticky: an in-flow bar would reserve a blank strip
-            // directly under the legend it duplicates. Full-bleed and square like the
-            // app bar it hangs from; from md it starts past the navigation rail.
+            // Fixa, não sticky: uma barra no fluxo reservaria uma faixa vazia sob a legenda que
+            // duplica. Sangrada e reta como a app bar de onde pende; a partir de md, após o rail.
             position="fixed"
             top={HEADER_TOTAL_HEIGHT}
             left={{ base: 0, md: NAV_RAIL_WIDTH }}
@@ -111,8 +114,8 @@ export function ComparisonLegendBar({ labels, isVisible }: { labels: EntryLabel[
                 {labels.map((label) => (
                     <Flex key={label.id} align="center" gap={2} minW={0}>
                         {label.chip && <SubjectChip chip={label.chip} />}
-                        {/* The shared name is noise here — what differs is the whole
-                            reason this bar exists, and all that fits at 360px. */}
+                        {/* O nome em comum é ruído aqui: o que difere é a razão de existir
+                            desta barra, e é tudo o que cabe em 360px. */}
                         <Text textStyle="bodySm" color="muted" truncate translate="no">
                             {label.detail ?? label.full}
                         </Text>

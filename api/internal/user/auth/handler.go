@@ -91,8 +91,8 @@ func (h *UserAuthHandler) ForgotPassword(w http.ResponseWriter, r *http.Request)
 	}
 
 	clientIP := genericauth.ClientIP(r, h.trustProxy)
-	// 202 either way: RequestPasswordReset returns nil for an unknown email so this
-	// cannot tell the cases apart. Rate-limit and allowlist errors still surface.
+	// 202 em qualquer caso: RequestPasswordReset devolve nil para email desconhecido, então
+	// isto não distingue os casos. Erros de rate limit e allowlist ainda aparecem.
 	if err := h.s.RequestPasswordReset(r.Context(), req.Email, req.AppURL, req.Lang, clientIP); err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
 		return

@@ -1,6 +1,6 @@
 const listeners = new Set<() => void>()
 
-// The provider is mounted once at the root, far from the dialogs that queue a record.
+/** O provider é montado uma vez na raiz, longe dos diálogos que enfileiram um registro. */
 export function subscribeNegotiationFlush(listener: () => void): () => void {
   listeners.add(listener)
   return () => {

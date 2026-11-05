@@ -1,4 +1,4 @@
-// jsdom's Blob has no text(); FileReader is what it does ship.
+// O Blob do jsdom não tem text(); o FileReader ele tem.
 export function textOf(blob: Blob | null | undefined): Promise<string | undefined> {
     if (!blob) return Promise.resolve(undefined)
     return new Promise((resolve, reject) => {

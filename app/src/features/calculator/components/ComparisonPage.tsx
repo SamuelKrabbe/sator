@@ -22,8 +22,8 @@ import { CalculationTrace } from './CalculationTrace'
 import { ComparisonCultivars } from './ComparisonCultivars'
 import { ComparisonDashboard } from './ComparisonDashboard'
 import { ComparisonDetails } from './ComparisonDetails'
-// By path, never through the feature barrel: this dialog pulls in the PDF
-// stack, and the barrel is imported eagerly.
+// Por caminho, nunca pelo barrel da feature: este diálogo puxa a stack de PDF, e o
+// barrel é importado de forma eager.
 import { ComparisonPdfDialog } from './ComparisonPdfDialog'
 import type { ClientData } from './GeneratePDFDialog'
 import { ComparisonReport } from './ComparisonReport'
@@ -43,7 +43,7 @@ export function ComparisonPage() {
         const previous = comparisons
         const incoming = new Set(load.entries.map((entry) => entry.id))
         replaceComparisons(load.entries)
-        // Only work that would be lost needs a way back.
+        // Só trabalho que se perderia precisa de volta.
         if (!previous.some((entry) => !incoming.has(entry.id))) return
         showUndoToast({
             title: t('comparison.openedToast'),
@@ -51,8 +51,8 @@ export function ComparisonPage() {
             onUndo: () => replaceComparisons(previous),
         })
     })
-    // Router state is kept in history.state and survives a reload, so a load is cleared as it is
-    // read. The ref stops a StrictMode re-run applying it twice.
+    // O estado do router fica em history.state e sobrevive a um reload, então um load é limpo
+    // ao ser lido. O ref impede que um re-run do StrictMode o aplique duas vezes.
     const consumedLoadKey = useRef<string | null>(null)
     useEffect(() => {
         const load = readComparisonLoad(location.state)
@@ -74,24 +74,24 @@ export function ComparisonPage() {
         })
     }
 
-    // The calculator takes the entry over; it removes it there so a failed
-    // navigation never loses the calculation.
+    // A calculadora assume a entrada e a remove lá, para uma navegação que falhe
+    // nunca perder o cálculo.
     const handleEdit = (id: string) => openInCalculator(navigate, { kind: 'edit', entryId: id })
 
     const [a, b] = comparisons
-    // Snapshots are frozen, so entry identity changes only on add or remove — exactly
-    // when the metrics should recompute.
+    // Snapshots são congelados, então a identidade da entrada só muda ao adicionar ou
+    // remover, exatamente quando as métricas devem recalcular.
     const metrics = useMemo(() => (a && b ? computeComparisonMetrics(a, b, language) : null), [a, b, language])
-    // Two entries of the same cultivar under the same standard read identically,
-    // so the pair — never one entry alone — decides how each is named.
+    // Duas entradas do mesmo cultivar sob o mesmo padrão se leem iguais, então o par,
+    // nunca uma entrada sozinha, decide como cada uma é nomeada.
     const labelList = useMemo(() => comparisonLabels(comparisons, t, language), [comparisons, t, language])
     const labels = useMemo(() => comparisonLabelsById(comparisons, t, language), [comparisons, t, language])
     const subjectsRef = useRef<HTMLDivElement>(null)
     const [isLegendOffscreen, setIsLegendOffscreen] = useState(false)
     const isAmbiguous = labelList.some((label) => label.isAmbiguous)
 
-    // The compact bar exists only to replace the legend once it leaves the
-    // viewport; showing both at once just prints the same thing twice.
+    // A barra compacta só existe para substituir a legenda quando ela sai da viewport;
+    // mostrar as duas juntas só imprime a mesma coisa duas vezes.
     useEffect(() => {
         const subjects = subjectsRef.current
         if (!isAmbiguous || !subjects) return
@@ -119,7 +119,7 @@ export function ComparisonPage() {
         [metrics, a, b, t, language, locale, labels],
     )
 
-    // Built in the click, not ahead: navigator.share must run inside the gesture.
+    // Montado no clique, não antes: navigator.share precisa rodar dentro do gesto.
     const handleShare = () => {
         if (!a) return
         void shareOrCopyText(buildComparisonShareText({ a, b, metrics, labels, t, language, locale }), {
@@ -141,7 +141,7 @@ export function ComparisonPage() {
         })
     }
 
-    // A failed write only warns: the PDF is already in the client's hands.
+    // Uma gravação que falha só avisa: o PDF já está nas mãos do cliente.
     const handlePdfDelivered = (client: ClientData) => {
         const [first, second] = comparisons
         if (!brand || !first || !second) return
@@ -162,8 +162,8 @@ export function ComparisonPage() {
     }
 
     return (
-        // The argument is a column of prose and paired numbers; past ~900px the
-        // two value cells stretch so far apart they stop reading as a pair.
+        // O argumento é uma coluna de texto e números em par; passado de ~900px as duas
+        // células de valor se afastam tanto que deixam de ler como par.
         <Box maxW="900px" mx="auto">
             <Heading textStyle="sectionTitle" color="text" mb={6}>{t('comparison.title')}</Heading>
 
@@ -172,8 +172,8 @@ export function ComparisonPage() {
 
                 {metrics && a && b ? (
                     <>
-                        {/* Everything below names the entries by chip alone, so the
-                            legend has to stay reachable once the list scrolls off. */}
+                        {/* Tudo abaixo nomeia as entradas só pelo chip, então a legenda
+                            tem de seguir alcançável quando a lista rola para fora. */}
                         {isAmbiguous && (
                             <ComparisonLegendBar labels={labelList} isVisible={isLegendOffscreen} />
                         )}
@@ -195,8 +195,8 @@ export function ComparisonPage() {
                     defaultOpen={comparisons.length < 2}
                 />
 
-                {/* No clear-all: with two entries each removable, it saved one tap and cost a third
-                    button with no symmetric place to stand. */}
+                {/* Sem limpar tudo: com duas entradas removíveis, poupava um toque e custava um
+                    terceiro botão sem lugar simétrico. */}
                 <Stack
                     direction={{ base: 'column', sm: 'row' }}
                     gap={2}

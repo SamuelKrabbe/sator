@@ -56,8 +56,8 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // Reruns once login completes: sign-in is a client-side nav, so this app-root
-    // provider never remounts and the pre-login fetch would never retry.
+    // Roda de novo quando o login termina: entrar é navegação no cliente, então este provider da
+    // raiz nunca remonta e a busca anterior ao login nunca se repetiria.
     if (!isAuthenticated) return;
 
     let isMounted = true;
@@ -97,7 +97,7 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     return () => { isMounted = false; };
   }, [runBackgroundSync, runBrandsSync, runCodesSync, isAuthenticated]);
 
-  // Fire-and-forget background sync, same as the sibling providers.
+  // Sincronização em segundo plano sem espera, como nos providers irmãos.
   useEntitySync(SSE_ENTITIES.partners, () => {
     void runBackgroundSync();
   });
@@ -135,14 +135,14 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     setAllBrands(prev => prev.map(b => b.id === id ? updated : b));
   };
 
-  // Deleting a brand also deletes its owner's own codes server-side.
+  // Excluir uma marca também exclui no servidor os códigos do próprio dono.
   const removeBrand = async (id: string) => {
     await PartnersRepository.deleteBrand(id);
     setAllBrands(prev => prev.filter(b => b.id !== id));
     void runCodesSync();
   };
 
-  // A brand's codes_count moves with its codes, so every code write resyncs brands.
+  // O codes_count de uma marca muda com os códigos, então toda gravação de código ressincroniza as marcas.
   const createCode = async (data: CreatePartnerBrandRequest) => {
     const fresh = await PartnersRepository.createCode(data);
     setAllCodes(prev => [...prev, fresh]);
@@ -161,8 +161,8 @@ export function PartnersProvider({ children }: { children: ReactNode }) {
     void runBrandsSync();
   };
 
-  // Stable on purpose: the form dialogs list both in their reset effects, and a new
-  // identity per render would wipe an open form.
+  // Estável de propósito: os diálogos de formulário listam os dois nos effects de reset, e uma
+  // identidade nova por render apagaria um formulário aberto.
   const suggestCode = useCallback(() => PartnersRepository.suggestCode(), []);
 
   const getDefaultBrsBrandInfo = useCallback(() => PartnersRepository.getDefaultBrsBrandInfo(), []);

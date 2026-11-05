@@ -6,8 +6,8 @@ import { openDB } from '@/lib/db'
 import { screen, userEvent, waitFor, render, renderApp, loginAs, acceptLegalTerms } from '@/test/utils'
 import { SignIn } from './SignIn'
 
-// The toaster is a module singleton whose auto-dismiss timer outlives the test
-// that raised it. Nothing here asserts on toasts, so stub it inert.
+// O toaster é um singleton de módulo cujo timer de auto-dismiss sobrevive ao teste
+// que o disparou. Nada aqui verifica toasts, então vira stub inerte.
 vi.mock('@/components/ui/toaster', () => ({
     Toaster: () => null,
 }))
@@ -83,18 +83,18 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     logout: logoutMock,
 }))
 
-// AuthProvider loads the seller with getPartnerByID, so every authenticated render needs it.
+// O AuthProvider carrega o vendedor com getPartnerByID; todo render autenticado precisa dele.
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
 }))
 
-// CultivarsProvider bootstraps on every mount, sign-in included.
+// O CultivarsProvider faz bootstrap em toda montagem, inclusive no login.
 vi.mock('@/features/cultivars/api', () => ({
     getCultivars: getCultivarsMock,
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
 }))
 
-// The landing route bootstraps standards on mount too.
+// A rota inicial também faz bootstrap dos padrões ao montar.
 vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
 }))
@@ -102,7 +102,7 @@ vi.mock('@/features/standards/api', () => ({
 function brand(): AuthBrandResponse {
     return {
         id: 'brand-1',
-        // An empty partner_id early-returns the partner sync, so no second mock is needed.
+        // partner_id vazio encerra cedo o sync do parceiro, então não precisa de segundo mock.
         partner_id: '',
         logo_image_id: '',
         name: 'Test Brand',
@@ -169,8 +169,8 @@ describe('SignIn flow', () => {
         await loginAs('ABCD')
         const user = userEvent.setup()
 
-        // The layout mounts a beat after loginAs's wait condition, so the trigger needs
-        // its own wait.
+        // O layout monta um instante depois da condição de espera do loginAs, então o
+        // gatilho precisa da própria espera.
         const accountTrigger = await waitFor(() => screen.getByRole('button', { name: /^Conta/ }))
         await user.click(accountTrigger)
         await user.click(await screen.findByRole('button', { name: 'Sair' }))
@@ -179,8 +179,8 @@ describe('SignIn flow', () => {
         await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(4))
     })
 
-    // On a shared device the next brand must not see this one's cached standards or
-    // its last-picked selection.
+    // Num aparelho compartilhado, a próxima marca não pode ver os padrões em cache
+    // nem a última seleção desta.
     it('logout clears the cached standards store and the persisted cultivarStandard selection', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -191,17 +191,17 @@ describe('SignIn flow', () => {
 
         await loginAs('ABCD')
 
-        // Wait for the calculator's background sync to actually land the
-        // fetched standard in IndexedDB before logging out.
+        // Espera o sync em segundo plano da calculadora gravar o padrão no IndexedDB
+        // antes do logout.
         await waitFor(async () => {
             expect(await readCachedStandards()).toHaveLength(1)
         })
 
-        // useSpvCalculator persists its live form on mount, so a seed written before
-        // that effect lands is overwritten with the empty form.
+        // useSpvCalculator persiste o formulário ao montar, então uma semente gravada antes
+        // desse efeito é sobrescrita pelo formulário vazio.
         await waitFor(() => expect(sessionStorage.getItem(FORM_STORAGE_KEY)).not.toBeNull())
 
-        // Simulate a standard the user had picked earlier in this session.
+        // Simula um padrão escolhido antes nesta sessão.
         sessionStorage.setItem(
             FORM_STORAGE_KEY,
             JSON.stringify({ cultivarName: 'BRS Piatã', cultivarStandard: 'podium' }),
@@ -222,8 +222,8 @@ describe('SignIn flow', () => {
         expect(persistedForm.cultivarName).toBe('BRS Piatã')
     })
 
-    // brs_standards is session-scoped like the plain store and must be cleared on
-    // logout for the same reason, even though a brand-id mismatch already guards reads.
+    // brs_standards é escopado por sessão como o store simples e precisa ser limpo no logout
+    // pelo mesmo motivo, mesmo com o brand-id divergente já protegendo as leituras.
     it('logout clears the cached BRS standards store', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -249,8 +249,8 @@ describe('SignIn flow', () => {
         })
     })
 
-    // Comparison entries carry brand-scoped ids and names, so they must not survive
-    // into the next brand's session.
+    // Entradas de comparação carregam ids e nomes da marca, então não podem sobreviver
+    // à sessão da próxima marca.
     it('logout clears the persisted comparisons', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(brand())
@@ -258,7 +258,7 @@ describe('SignIn flow', () => {
 
         await loginAs('ABCD')
 
-        // Simulate a comparison entry the user had built up earlier in this session.
+        // Simula uma entrada de comparação montada antes nesta sessão.
         sessionStorage.setItem(
             'spv-calculator-comparisons',
             JSON.stringify([
@@ -309,8 +309,8 @@ describe('SignIn partner-deactivated banner', () => {
 })
 
 describe('SignIn pin cells', () => {
-    // jsdom cannot compute layout, so this only guards the loginAs()-critical
-    // cell count, not the 44px touch floor itself — that's a Chromium-gate check.
+    // jsdom não calcula layout, então isto só protege a contagem de células de que o
+    // loginAs() depende, não o piso de toque de 44px — isso é checagem no Chromium.
     it('keeps the pin cells at or above the 44px touch floor', () => {
         render(<MemoryRouter><SignIn /></MemoryRouter>)
         const cells = screen.getAllByRole('textbox')

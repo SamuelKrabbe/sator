@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Guards P5b's migrated files only. The list grows one screen at a time;
-// a repo-wide check would fail on day one against the unmigrated screens.
+// Só guarda os arquivos migrados: a lista cresce uma tela por vez, e um check do
+// repositório inteiro falharia de cara nas telas não migradas.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -10,9 +10,8 @@ const appRoot = path.resolve(here, '..')
 const files = JSON.parse(readFileSync(path.join(here, 'migrated-files.json'), 'utf8'))
 
 const SCALE_KEY = '(?:xs|sm|md|lg|xl|2xl|3xl|4xl)'
-// Explicit suffix list rather than a bare `rounded\b` — `roundedTop` etc. are
-// real Chakra props and a plain word-boundary after `rounded` never matches
-// them (the boundary fails between `d` and `T`), so they'd pass silently.
+// Lista explícita de sufixos, não `rounded\b`: entre `d` e `T` não há fronteira de
+// palavra, então `roundedTop` e afins são props reais que passariam em silêncio.
 const RADIUS_PROP = [
     'borderRadius',
     'rounded',
@@ -25,28 +24,22 @@ const RADIUS_PROP = [
     'borderStartRadius', 'borderEndRadius', 'borderInlineStartRadius', 'borderInlineEndRadius',
 ].join('|')
 
-// Matches the whole prop=value span — quoted string or a braced expression
-// (one level of nested braces, enough for the `={{ base: "md" }}` responsive
-// object shape) — so a value can be inspected as one unit regardless of
-// which quote style or how many lines the attribute spans.
+// Casa o trecho prop=valor inteiro (string ou expressão entre chaves, com um nível
+// aninhado para `={{ base: "md" }}`), seja qual for a aspa ou o número de linhas.
 const RADIUS_ATTR = new RegExp(
     `\\b(?:${RADIUS_PROP})\\b\\s*=\\s*(?:"[^"]*"|'[^']*'|\\{(?:[^{}]|\\{[^{}]*\\})*\\})`,
     'g',
 )
-// Applied to one RADIUS_ATTR match at a time, so a responsive object mixing
-// a legacy key with a valid one (`{{ base: 'md', lg: 'surface' }}`) is still
-// caught on its 'md'.
+// Aplicado a um match de RADIUS_ATTR por vez, para um objeto responsivo que mistura
+// chave legada e válida (`{{ base: 'md', lg: 'surface' }}`) ainda cair no 'md'.
 const LEGACY_RADIUS_TOKEN = new RegExp(`["']${SCALE_KEY}["']`)
 const PX_RADIUS_TOKEN = /["']\d+(?:px|rem)["']/
 
-// `[:=]` catches both the JSX attribute (`fontSize="sm"`) and the object-key
-// form Emotion's `css` prop takes (`css={{ fontSize: "14px" }}`).
+// `[:=]` pega o atributo JSX (`fontSize="sm"`) e a chave de objeto do `css` do
+// Emotion (`css={{ fontSize: "14px" }}`).
 const RAW_FONT_SIZE = /\bfontSize\s*[:=]/g
-// The roles carry weight as well as size, so a hand-tuned numeric weight
-// silently re-tunes one — three survived a migrated file because nothing
-// here looked for them. Named weights are the theme's own vocabulary
-// (`fontWeight={isActive ? 'label' : 'normal'}` is M3's active nav label),
-// so only the numbers are caught.
+// Os papéis definem peso além de tamanho, e um peso numérico à mão reajusta um em
+// silêncio. Pesos nomeados (`'label'`, `'normal'`) são do tema; só números caem.
 const RAW_FONT_WEIGHT = /\bfontWeight\s*[:=]\s*\{?\s*["']?\d{3}["']?/g
 
 const SPACING_PROP = [
@@ -60,9 +53,8 @@ const SPACING_PROP = [
     'marginLeft', 'marginRight', 'marginStart', 'marginEnd',
     'marginInline', 'marginBlock',
 ].join('|')
-// No whitespace around `=`, so this reads JSX attributes only and never a
-// local like `const gap = 5`. Numeric values only: named tokens, calc strings
-// and the odd approved px hairline are all deliberate and stay legal.
+// Sem espaço em volta do `=`: só lê atributos JSX, nunca `const gap = 5`. Só valores
+// numéricos; tokens nomeados, calc e o hairline em px aprovado são deliberados.
 const SPACING_ATTR = new RegExp(
     `\\b(?:${SPACING_PROP})=(?:\\{(?:[^{}]|\\{[^{}]*\\})*\\}|"[^"]*"|'[^']*')`,
     'g',
@@ -70,8 +62,7 @@ const SPACING_ATTR = new RegExp(
 const SPACING_NUMBER = /(?<![\w.$])(\d+(?:\.\d+)?)(?![\w.])/g
 const SPACING_SCALE = new Set(['0', '1', '2', '3', '4', '6', '8', '12'])
 
-// `[^>]` matches newlines too, so this already spans a multiline opening tag
-// — the bug was scanning line-by-line above this regex, not the regex itself.
+// `[^>]` também casa quebra de linha, então já cobre uma tag de abertura multilinha.
 const HEADING_TAG = /<Heading\b[^>]*>/g
 const HEADING_SIZE_INNER = /\bsize\s*=/
 

@@ -58,8 +58,8 @@ describe('RenameStandardDialog name field', () => {
         const nameInput = await screen.findByLabelText('Name');
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-        // aria-invalid flips a commit before the error text mounts, so the id has
-        // to be read inside the wait rather than after it.
+        // aria-invalid vira um commit antes de o texto de erro montar, então o id precisa ser lido
+        // dentro da espera, não depois.
         let describedBy: string | null = null;
         await waitFor(() => {
             expect(nameInput).toHaveAttribute('aria-invalid', 'true');

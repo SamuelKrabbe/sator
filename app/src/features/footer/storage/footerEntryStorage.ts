@@ -3,7 +3,7 @@ import type { FooterEntry } from "../types";
 
 const STORE = "footer_entries";
 
-// Global rather than brand-scoped: every store shows the same footer entries.
+/** Global, não por marca: todas as lojas mostram as mesmas entradas de rodapé. */
 export async function getAllFooterEntries(): Promise<FooterEntry[]> {
   const db = await openDB();
   const entries = await new Promise<FooterEntry[]>((resolve, reject) => {
@@ -14,8 +14,10 @@ export async function getAllFooterEntries(): Promise<FooterEntry[]> {
   return entries.sort((a, b) => a.position - b.position);
 }
 
-// Clear and write in one transaction, or a read in between sees no footer entries and the
-// footer flashes the bundled pair.
+/**
+ * Limpa e grava numa só transação, ou uma leitura no meio não vê entradas e o rodapé
+ * pisca o par embutido.
+ */
 export async function replaceFooterEntries(entries: FooterEntry[]): Promise<void> {
   const db = await openDB();
   return new Promise((resolve, reject) => {

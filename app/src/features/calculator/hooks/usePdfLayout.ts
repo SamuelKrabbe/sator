@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react';
-// By path: the barrel re-exports the builders, which would pull jsPDF out of its lazy chunk.
+// Por caminho: o barrel reexporta os builders, o que tiraria o jsPDF do chunk lazy.
 import { readPdfLayout, writePdfLayout, type PdfLayout } from '@/lib/pdf/layout';
 
-// The choice is the device's, not the report's: it is written the moment it is made, so a
-// dialog dismissed unsent still keeps it, and re-read on open in case another dialog changed it.
+/**
+ * A escolha é do aparelho, não do relatório: gravada assim que é feita, sobrevive a um
+ * diálogo fechado sem envio, e é relida ao abrir caso outro diálogo a tenha mudado.
+ */
 export function usePdfLayout() {
     const [layout, setLayout] = useState<PdfLayout>(readPdfLayout);
 

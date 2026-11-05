@@ -5,24 +5,24 @@ import { useLanguage } from "@/i18n";
 interface ConfirmDialogProps {
     open: boolean;
     title: string;
-    /** What the action does, in the user's words. Skipped when the title says it all. */
+    /** O que a ação faz, nas palavras do usuário. Omitido quando o título já diz tudo. */
     description?: string;
-    /** A second line for the part that cannot be undone. */
+    /** Uma segunda linha para a parte que não se desfaz. */
     detail?: string;
     confirmLabel: string;
     tone?: "danger" | "warning";
     isLoading?: boolean;
     confirmDisabled?: boolean;
-    /** A result with nothing to cancel. */
+    /** Um resultado sem nada a cancelar. */
     hideCancel?: boolean;
-    /** Body content past the two lines, e.g. a list of what the action touches. */
+    /** Conteúdo além das duas linhas, por exemplo a lista do que a ação afeta. */
     children?: ReactNode;
     onConfirm: () => void;
     onClose: () => void;
 }
 
-// Confirming in place swapped an icon for "Confirmar" in a five-button row, cramping
-// it and never saying what it would do; this is the account surface's dialog, shared.
+/** Confirmar no lugar trocava um ícone por "Confirmar" numa linha de cinco botões, apertando-a
+    sem dizer o que faria; este é o diálogo da superfície de conta, compartilhado. */
 export function ConfirmDialog({
     open,
     title,

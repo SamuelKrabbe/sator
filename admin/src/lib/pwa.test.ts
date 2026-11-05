@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerServiceWorker, reloadOnStaleChunk } from './pwa'
 
-// Covers what broke on a real phone: a build that is downloaded but never taken
-// over, and a worker the OS froze that answers nothing at all.
+// Cobre o que quebrou num celular real: um build baixado mas nunca assumido, e um
+// worker congelado pelo SO que não responde nada.
 
 interface FakeWorker {
     state: string
     postMessage: ReturnType<typeof vi.fn>
     addEventListener: ReturnType<typeof vi.fn>
     removeEventListener: ReturnType<typeof vi.fn>
-    /** Drives the worker through its lifecycle the way the browser would. */
+    /** Leva o worker pelo ciclo de vida como o navegador faria. */
     advance: (state: string) => void
 }
 
@@ -25,7 +25,7 @@ function worker(state = 'installed'): FakeWorker {
             listeners.forEach((fn) => fn())
         },
     }
-    // The real worker activates when it is told to skip waiting.
+    // O worker real ativa quando mandado pular a espera.
     w.postMessage.mockImplementation(() => w.advance('activated'))
     return w
 }
@@ -97,7 +97,7 @@ describe('registerServiceWorker', () => {
     })
 
     it('leaves a build that arrives while the app is open for the next launch', async () => {
-        // A salesman is showing this screen to a farmer: nothing reloads under them.
+        // Um vendedor está mostrando esta tela a um produtor: nada recarrega por baixo dele.
         registration.waiting = null
         register()
         await vi.advanceTimersByTimeAsync(100)
@@ -110,8 +110,8 @@ describe('registerServiceWorker', () => {
     })
 
     it('drops a worker that ignores SKIP_WAITING and reloads without it', async () => {
-        // Measured on a real device: a worker Android froze receives nothing, so
-        // this is the path a frozen app updates through.
+        // Medido em aparelho real: um worker congelado pelo Android não recebe nada, então
+        // é por aqui que um app congelado se atualiza.
         const waiting = registration.waiting!
         waiting.postMessage.mockImplementation(() => { })
         register()
@@ -160,8 +160,8 @@ describe('registerServiceWorker', () => {
     })
 
     it('reloads at most once per session, however stuck the worker is', async () => {
-        // Without this a worker that cannot activate costs a reload, and a full
-        // re-precache, on every launch of the same session.
+        // Sem isto, um worker que não ativa custa um reload, e um re-precache completo, a
+        // cada launch da mesma sessão.
         sessionStorage.setItem('pwa-update-reload', '1')
         const waiting = registration.waiting!
         register()
@@ -172,8 +172,8 @@ describe('registerServiceWorker', () => {
     })
 
     it('clears the session cap once a startup finds nothing waiting', async () => {
-        // Android keeps a PWA document alive for days, so a cap that is never
-        // cleared stops that install from ever updating again.
+        // O Android mantém um documento PWA vivo por dias, então um limite nunca limpo impede
+        // essa instalação de se atualizar de novo.
         sessionStorage.setItem('pwa-update-reload', '1')
         registration.waiting = null
         register()
@@ -183,8 +183,8 @@ describe('registerServiceWorker', () => {
     })
 
     it('applies a waiting build when the app comes back after a long absence', async () => {
-        // Resuming a frozen PWA reuses the document, so "at startup" would never
-        // come round again on a phone that is only ever backgrounded.
+        // Retomar um PWA congelado reaproveita o documento, então o "no início" nunca voltaria
+        // num celular que só vai para segundo plano.
         registration.waiting = null
         register()
         await vi.advanceTimersByTimeAsync(100)
@@ -203,7 +203,7 @@ describe('registerServiceWorker', () => {
     })
 
     it('leaves the build alone on a quick switch away and back', async () => {
-        // Checking WhatsApp mid-visit must not reload the screen being shown.
+        // Olhar o WhatsApp no meio da visita não pode recarregar a tela sendo mostrada.
         registration.waiting = null
         register()
         await vi.advanceTimersByTimeAsync(100)

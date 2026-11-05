@@ -1,6 +1,6 @@
 -- name: CreateRefreshToken :exec
--- Prunes the subject's expired rows on the way: nothing else removes a token
--- whose device never came back.
+-- Aproveita para apagar as linhas vencidas do sujeito: nada mais remove o token
+-- de um aparelho que nunca voltou.
 WITH pruned AS (
     DELETE FROM refresh_tokens
     WHERE subject_id = $1 AND subject_type = $2 AND expires_at <= now()

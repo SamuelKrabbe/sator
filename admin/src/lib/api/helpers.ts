@@ -29,8 +29,8 @@ export const jsonFetch = (url: string, method: string, data?: unknown) =>
     body: data ? JSON.stringify(data) : undefined,
   });
 
-// No Content-Type header: the browser sets multipart/form-data with the
-// correct boundary itself when the body is a FormData instance.
+/** Sem header Content-Type: o navegador põe multipart/form-data com o boundary certo quando o
+    corpo é um FormData. */
 export const multipartFetch = (url: string, method: string, formData: FormData) =>
   fetch(url, {
     method,

@@ -8,8 +8,10 @@ export interface CultivarResponse {
   created_at: string;
   updated_at: string;
   is_brs: boolean;
-  // null for both a cultivar with no species on file and one cached before
-  // the API grew this field — the two are indistinguishable client-side.
+  /**
+   * null tanto para cultivar sem espécie cadastrada quanto para uma em cache de antes de a
+   * API ter este campo — no cliente, os dois são indistinguíveis.
+   */
   species: string | null;
   species_genus: string | null;
   species_label: string | null;

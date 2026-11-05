@@ -18,8 +18,8 @@ function locationOf(row: LoginAnalyticsBreakdown): string {
 
 export function CodeAnalyticsDialog({ code, title, onClose }: Props) {
     const { t } = useLanguage();
-    // Five columns do not fit a 390px phone. One branch, never a CSS display toggle:
-    // two mounted surfaces mark each other aria-hidden.
+    // Cinco colunas não cabem num celular de 390px. Um branch, nunca toggle de display em CSS: duas
+    // superfícies montadas se marcam aria-hidden.
     const isNarrow = useBreakpointValue({ base: true, sm: false }, { ssr: false });
     const open = !!code;
     const codeId = code?.id ?? null;
@@ -27,7 +27,7 @@ export function CodeAnalyticsDialog({ code, title, onClose }: Props) {
     const [rows, setRows] = useState<LoginAnalyticsBreakdown[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    // Row indices only mean anything against the rows they came with.
+    // Índices de linha só valem para as linhas com que vieram.
     const [expandedRow, setExpandedRow] = useState<number | null>(null);
 
     const load = useCallback(async (id: string) => {
@@ -100,8 +100,8 @@ export function CodeAnalyticsDialog({ code, title, onClose }: Props) {
                                                             <Text textStyle="body" color="text" truncate>
                                                                 {row.browser || "—"}
                                                             </Text>
-                                                            {/* A dash here would read as a dangling suffix on the
-                                                                browser name, so an unknown OS/device says nothing. */}
+                                                            {/* Um travessão aqui pareceria sufixo solto no nome do
+                                                                 navegador, então SO/dispositivo desconhecido não diz nada. */}
                                                             {[row.os, device].filter(Boolean).length > 0 && (
                                                                 <Text textStyle="bodySm" color="muted" truncate>
                                                                     {[row.os, device].filter(Boolean).join(" · ")}
@@ -113,8 +113,8 @@ export function CodeAnalyticsDialog({ code, title, onClose }: Props) {
                                                         </Text>
                                                     </Box>
                                                     <HStack gap={2} flexShrink={0}>
-                                                        {/* Stacked there is no column header, so
-                                                            the number names itself. */}
+                                                        {/* Empilhado não há cabeçalho de coluna, então
+                                                             o número se nomeia. */}
                                                         <Box textAlign="end">
                                                             <Text textStyle="metric" color="text">
                                                                 {row.event_count}

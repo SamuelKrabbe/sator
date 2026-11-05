@@ -35,9 +35,8 @@ DELETE FROM images
 WHERE id = $1;
 
 -- name: IsImageVisibleToBrand :one
--- A brand session (brand_id is its partner_brands id) may resolve its seller's logo
--- and its brand's, plus the default BRS brand's logo and its owner's, plus every
--- footer entry's logo: the footer shows the same footer entries to every session.
+-- Uma sessão de marca (brand_id é o id em partner_brands) resolve o logo do vendedor, o da marca,
+-- o da marca BRS padrão e do dono dela, e o de toda entrada do rodapé, que é igual para todas as sessões.
 SELECT EXISTS (
     SELECT 1
     FROM partner_brands pb

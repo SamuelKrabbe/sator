@@ -18,7 +18,7 @@ vi.mock('@/lib/share', async (importOriginal) => ({
     shareOrDownloadFile: shareOrDownloadFileMock,
 }))
 
-// modern-screenshot needs a real canvas, which jsdom lacks.
+// modern-screenshot precisa de um canvas real, que o jsdom não tem.
 vi.mock('./exportCultivarSpecsImage', () => ({
     buildCultivarSpecsImageBlob: vi.fn(async () => new Blob(['png'])),
 }))
@@ -66,21 +66,21 @@ function renderDetailsWith(overrides: Partial<ContextType<typeof CultivarsContex
 
 beforeEach(() => {
     vi.clearAllMocks()
-    // Tests below pin the locale via the real LanguageProvider (render()
-    // wraps in it); clear so earlier assertions don't leak into later ones.
+    // Os testes abaixo fixam o locale pelo LanguageProvider real (render() o envolve);
+    // limpa para que asserções anteriores não vazem para as seguintes.
     window.localStorage.removeItem(LANGUAGE_STORAGE_KEY)
 })
 
 describe('CultivarDetails', () => {
-    // The provider shares isLoading and error between list and details, so this pins
-    // that a failed details fetch surfaces instead of reading as "no details".
+    // O provider compartilha isLoading e error entre lista e detalhes, então isto garante
+    // que uma falha ao buscar detalhes aparece em vez de parecer "sem detalhes".
     it('shows an ErrorState when the details fetch failed, not the raw error text', () => {
         renderDetailsWith({ details: null, isLoading: false, error: new Error('boom') })
 
         expect(screen.getByText('Verifique sua conexão e tente novamente.')).toBeInTheDocument()
         expect(screen.queryByText(/boom/)).not.toBeInTheDocument()
-        // No retry: there is no working single-cultivar refetch in the
-        // provider today (refetch only re-syncs the list) — see task report.
+        // Sem retry: o provider não tem refetch de uma cultivar só (refetch apenas
+        // ressincroniza a lista).
         expect(screen.queryByRole('button', { name: 'Tentar novamente' })).not.toBeInTheDocument()
     })
 
@@ -121,7 +121,7 @@ describe('CultivarDetails', () => {
         expect(fit).toHaveTextContent('Exigência em fertilidade')
         expect(fit).toHaveTextContent('Média/alta')
         expect(fit).toHaveTextContent('Tolerância à seca')
-        // A row without a value is left out rather than printed as a dash.
+        // Uma linha sem valor fica de fora em vez de virar um traço.
         expect(fit).not.toHaveTextContent('Resistência às cigarrinhas')
 
         const cattle = screen.getByRole('region', { name: 'Gado' })
@@ -137,7 +137,7 @@ describe('CultivarDetails', () => {
             .toHaveAttribute('href', 'https://www.pastocerto.com/details/12/piata')
     })
 
-    // Values for a use the cultivar lacks are kept on the record but are not its story.
+    // Valores de um uso que a cultivar não tem ficam no registro, mas não contam a história dela.
     it('shows no block for a use that is not ticked', () => {
         renderDetailsWith({ details: full })
 
@@ -202,7 +202,7 @@ describe('CultivarDetails', () => {
         expect(screen.queryByRole('link')).not.toBeInTheDocument()
     })
 
-    // A record cached in IndexedDB before the remodel carries none of the new fields.
+    // Um registro em cache no IndexedDB antes da remodelagem não tem nenhum dos campos novos.
     it('reads an old cached record as having no details', () => {
         renderDetailsWith({
             details: { id: 'details-1', cultivar_id: 'cultivar-1', growth_form: 'Cespitosa' } as CultivarDetailsResponse,

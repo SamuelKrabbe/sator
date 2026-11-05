@@ -52,7 +52,7 @@ describe('Footer footer entries', () => {
         expect(imgs.map((i) => i.getAttribute('alt'))).toEqual(['Acme', 'Beta', 'Gama'])
         expect(imgs[0]).toHaveAttribute('src', 'data:image/png;base64,QQ==')
         expect(imgs[0].closest('a')).toHaveAttribute('href', 'https://acme.example')
-        // An entry with no site is not a dead link.
+        // Uma entrada sem site não é um link morto.
         expect(imgs[1].closest('a')).toBeNull()
         expect(screen.getAllByRole('separator')).toHaveLength(2)
     })
@@ -65,8 +65,8 @@ describe('Footer footer entries', () => {
 })
 
 describe('Footer bottom padding', () => {
-    // Only the bar variant has a fixed bar to clear, asserted by the safe-area calc
-    // rather than the theme's pixel value.
+    // Só a variante barra tem uma barra fixa a liberar, verificado pelo calc de safe-area
+    // e não pelo valor em pixel do tema.
     it('clears the fixed nav bar in the bar variant', async () => {
         await renderFooter()
 

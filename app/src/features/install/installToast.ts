@@ -6,9 +6,10 @@ const SHOWN_KEY = 'sator-install-toast-shown'
 
 type Translate = (key: DictKey) => string
 
-// Once per device, after the first calculation: web.dev's engagement-then-ask timing.
-// The flag is set on show, not on dismiss, and an unwritable flag means no toast at
-// all, or a blocked storage would repeat it on every calculation.
+/**
+ * Uma vez por aparelho, após o primeiro cálculo (engajar e depois pedir, do web.dev). A flag é
+ * gravada ao mostrar, não ao dispensar; sem gravá-la não há toast, ou storage bloqueado o repetiria.
+ */
 export function maybeOfferInstall(t: Translate): void {
   if (getInstallSnapshot().availability === null) return
   try {

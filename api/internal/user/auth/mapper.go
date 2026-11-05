@@ -18,8 +18,8 @@ func ToAuthUserResponse(u AuthUserModel) AuthUserResponse {
 	}
 }
 
-// FromDBUserToAuthUserModel handles plain sqlc.User rows (CreateUser,
-// GetUserByInviteToken) which carry avatar_image_id but no joined image details.
+// FromDBUserToAuthUserModel trata linhas sqlc.User simples (CreateUser,
+// GetUserByInviteToken), que têm avatar_image_id mas não os dados da imagem.
 func FromDBUserToAuthUserModel(dbUser sqlc.User) AuthUserModel {
 	return AuthUserModel{
 		ID:                   dbUser.ID,
@@ -34,8 +34,8 @@ func FromDBUserToAuthUserModel(dbUser sqlc.User) AuthUserModel {
 	}
 }
 
-// FromGetUserByEmailRowToAuthUserModel handles GetUserByEmail's joined row
-// (includes avatar_storage_key etc. from the images join).
+// FromGetUserByEmailRowToAuthUserModel trata a linha com join de GetUserByEmail
+// (inclui avatar_storage_key etc. do join com images).
 func FromGetUserByEmailRowToAuthUserModel(row sqlc.GetUserByEmailRow) AuthUserModel {
 	return AuthUserModel{
 		ID:            row.ID,
@@ -53,8 +53,8 @@ func FromGetUserByEmailRowToAuthUserModel(row sqlc.GetUserByEmailRow) AuthUserMo
 	}
 }
 
-// FromGetUserByIDRowToAuthUserModel handles GetUserByID's joined row (same
-// shape as GetUserByEmailRow, just keyed by id instead of email).
+// FromGetUserByIDRowToAuthUserModel trata a linha com join de GetUserByID (mesmo
+// formato de GetUserByEmailRow, só que por id).
 func FromGetUserByIDRowToAuthUserModel(row sqlc.GetUserByIDRow) AuthUserModel {
 	return AuthUserModel{
 		ID:            row.ID,

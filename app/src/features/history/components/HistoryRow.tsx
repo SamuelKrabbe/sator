@@ -9,7 +9,7 @@ import { shouldDismissSwipe } from '../utils/swipe'
 const spatial = springs.expressive.spatial.default
 const transition = { type: 'spring' as const, stiffness: spatial.stiffness, damping: spatial.damping, mass: spatial.mass }
 
-// Under this many px the row is at rest; a tap never moves it, so anything more is a drag.
+// Abaixo disso a linha está em repouso; um toque nunca a move, então mais que isso é arrasto.
 const DRAG_SLOP = 2
 
 export interface HistoryRowAction {
@@ -24,7 +24,7 @@ interface HistoryAvatarProps {
   initial?: string
 }
 
-// Tonal circles, the M3 list-item leading element: a PDF is the thing the seller sent.
+/** Círculos tonais, o elemento inicial do item de lista M3: o PDF é o que o vendedor enviou. */
 export function HistoryAvatar({ kind, initial }: HistoryAvatarProps) {
   const isPdf = kind === 'pdf'
   return (
@@ -47,7 +47,7 @@ export function HistoryAvatar({ kind, initial }: HistoryAvatarProps) {
 interface HistoryRowProps {
   leading: ReactNode
   headline: string
-  /** Muted lines under the headline, in order; empty ones are the caller's to leave out. */
+  /** Linhas discretas sob o título, em ordem; omitir as vazias cabe a quem chama. */
   supporting: string[]
   time: string
   label: string
@@ -58,7 +58,7 @@ interface HistoryRowProps {
   onRemove: () => void
 }
 
-// The row takes its text rather than an entry, so a comparison can use the same row later.
+/** Recebe o texto, não uma entrada, para uma comparação poder usar a mesma linha depois. */
 export function HistoryRow({
   leading,
   headline,
@@ -76,7 +76,7 @@ export function HistoryRow({
   const widthRef = useRef<HTMLDivElement>(null)
   const [leaving, setLeaving] = useState(false)
 
-  // Reduced motion removes at once: no slide, no collapse.
+  // Com movimento reduzido remove na hora: sem deslizar, sem recolher.
   const dismiss = (direction: -1 | 0 | 1) => {
     if (reducedMotion) {
       onRemove()
@@ -99,7 +99,7 @@ export function HistoryRow({
     void animate(x, 0, transition)
   }
 
-  // A mouse drag ends over the button and would click it; a tap leaves the row at rest.
+  // Um arrasto de mouse termina sobre o botão e o clicaria; um toque deixa a linha em repouso.
   const swallowDragClick = (event: React.MouseEvent) => {
     if (Math.abs(x.get()) > DRAG_SLOP) event.stopPropagation()
   }
@@ -161,7 +161,7 @@ export function HistoryRow({
           </Flex>
           <Menu.Root positioning={{ placement: 'bottom-end' }}>
             <Menu.Trigger asChild>
-              {/* The glyph is 24px but the hit area is 48: the trigger is the one other control on a row. */}
+              {/* O glifo tem 24px mas a área de toque tem 48: o gatilho é o único outro controle da linha. */}
               <IconButton aria-label={moreLabel} variant="ghost" color="muted" boxSize={12} flexShrink={0} borderRadius="full" mr={1}>
                 <MdMoreVert />
               </IconButton>
@@ -175,7 +175,7 @@ export function HistoryRow({
                       {actionLabel}
                     </Menu.Item>
                   ))}
-                  {/* Also the keyboard and screen-reader route to what a swipe does. */}
+                  {/* Também é o caminho por teclado e leitor de tela para o que o swipe faz. */}
                   <Menu.Item value="remove" onSelect={() => dismiss(0)} minH={12} gap={3} color="danger">
                     <MdDelete size={20} aria-hidden="true" />
                     {removeLabel}

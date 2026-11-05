@@ -61,7 +61,7 @@ export async function deleteCultivarDetails(cultivarId: string): Promise<void> {
   return fetchWithRefresh<void>(`${ENDPOINT}/${cultivarId}/details`, "DELETE");
 }
 
-// Opens the page in a browser server-side: ~10s, up to 45s when the reader is waking.
+/** Abre a página num navegador no servidor: ~10s, até 45s quando o reader está acordando. */
 export async function readPastoCerto(url: string): Promise<PastoCertoReadResult> {
   return fetchWithRefresh<PastoCertoReadResult>(`${API_BASE}/pasto-certo/read`, "POST", { url });
 }

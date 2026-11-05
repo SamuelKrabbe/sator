@@ -9,8 +9,8 @@ import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategi
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | PrecacheEntry)[] }
 
 const IMAGE_CACHE = 'images-v2'
-// Renamed once, and cleanupOutdatedCaches() only prunes workbox's own precaches:
-// the old bucket outlived every sign-out with its private images still in it.
+// Renomeado uma vez, e cleanupOutdatedCaches() só poda os precaches do workbox: o
+// bucket antigo sobrevivia a todo sign-out com as imagens privadas dentro.
 const RETIRED_IMAGE_CACHES = ['images']
 
 const API_CACHE = 'api-cache'
@@ -18,17 +18,16 @@ const API_CACHE = 'api-cache'
 const clearImageCaches = () =>
     Promise.all([IMAGE_CACHE, ...RETIRED_IMAGE_CACHES].map((name) => caches.delete(name)))
 
-// The reason this worker is hand-written rather than generated: a worker Android
-// has stopped only restarts for `message` if the listener is attached at top level.
+// O motivo de este worker ser escrito à mão: um worker que o Android parou só reinicia
+// para `message` se o listener estiver no nível de topo.
 self.addEventListener('message', (event) => {
     const data = event.data as { type?: string } | null
     if (data?.type === 'SKIP_WAITING') void self.skipWaiting()
-    // Private images stay readable from cache long after the session that was
-    // allowed to see them, so sign-out has to evict them. waitUntil: a worker
-    // Android stops once the handler returns would drop the delete half way.
+    // Imagens privadas continuam legíveis do cache muito depois da sessão autorizada, então
+    // o sign-out as remove. waitUntil: um worker parado ao fim do handler cortaria a exclusão.
     if (data?.type === 'CLEAR_IMAGE_CACHE') event.waitUntil(clearImageCaches())
-    // Keyed by URL alone: the next brand on this device would be served the last
-    // one's /standards whenever the network is slow or down.
+    // Indexado só pela URL: a próxima marca neste aparelho receberia o /standards da última
+    // sempre que a rede estivesse lenta ou fora.
     if (data?.type === 'CLEAR_API_CACHE') event.waitUntil(caches.delete(API_CACHE))
 })
 
@@ -36,23 +35,23 @@ self.addEventListener('activate', (event) => {
     event.waitUntil(Promise.all(RETIRED_IMAGE_CACHES.map((name) => caches.delete(name))))
 })
 
-// Deliberately no skipWaiting()/clientsClaim() at install: taking over mid-session
-// swaps the precache under a page whose lazy chunks resolve to the old hashes.
+// Sem skipWaiting()/clientsClaim() na instalação, de propósito: assumir no meio da sessão
+// troca o precache sob uma página cujos chunks lazy apontam para os hashes antigos.
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
 
 registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), { denylist: [/^\/api/] }))
 
-// With no base the app talks to its own origin through the dev proxy, so the
-// path prefix is the only thing left to match on.
+// Sem base, o app fala com a própria origem pelo proxy de dev, então só resta casar o
+// prefixo do path.
 const apiBase = import.meta.env.VITE_API_BASE as string | undefined
 const apiPattern = apiBase
     ? new RegExp(`^${new URL(apiBase).origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/`)
     : /^https?:\/\/[^/]+\/api\//
 
 registerRoute(
-    // EventSource stays unrouted: its endless stream is a fetch event that never ends,
-    // and skipWaiting cannot activate a new worker while the old one has one pending.
+    // O EventSource fica sem rota: seu stream infinito é um fetch event que nunca termina, e
+    // o skipWaiting não ativa um worker novo enquanto o antigo tem um pendente.
     ({ url, request }) => apiPattern.test(url.href) && request.headers.get('Accept') !== 'text/event-stream',
     new NetworkFirst({
         cacheName: API_CACHE,
@@ -80,8 +79,8 @@ registerRoute(
         cacheName: IMAGE_CACHE,
         plugins: [
             {
-                // Every presign changes the signature, so keying on the full URL never
-                // once hit and only piled up duplicates of one object.
+                // Todo presign muda a assinatura, então indexar pela URL inteira nunca acertava e só
+                // empilhava cópias do mesmo objeto.
                 cacheKeyWillBeUsed: async ({ request }) => {
                     const url = new URL(request.url)
                     return `${url.origin}${url.pathname}`

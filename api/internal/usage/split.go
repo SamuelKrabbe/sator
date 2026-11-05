@@ -6,8 +6,8 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/reportquery"
 )
 
-// A month starting before the raw cutoff reads the rollups, since its early rows may be purged.
-// Either part is nil when the range has no day in that store.
+// Um mês que começa antes do corte bruto lê as consolidações, pois as primeiras linhas podem
+// ter sido apagadas. Qualquer parte é nil quando o intervalo não tem dia naquele store.
 func splitBySource(r reportquery.DateRange, rawCutoff time.Time) (rollup, raw *reportquery.DateRange) {
 	boundary := time.Date(rawCutoff.Year(), rawCutoff.Month(), 1, 0, 0, 0, 0, time.UTC)
 	if boundary.Before(rawCutoff) {

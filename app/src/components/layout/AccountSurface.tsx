@@ -11,8 +11,8 @@ const ACCOUNT_PARAM = 'account'
 
 const PANES: AccountPane[] = ['root', 'theme', 'language', 'whatsNew']
 
-// Carried in history state, so a close pops exactly what this surface pushed. The base flag
-// marks a cold load that arrived open: popping to it still leaves the param to strip.
+// Vai no estado do histórico, para um fechar desempilhar exatamente o que esta superfície
+// empilhou. A flag base marca uma carga a frio já aberta: desempilhar até ela ainda deixa o param.
 interface AccountHistoryState {
   accountDepth: number
   accountBaseOpen: boolean
@@ -29,8 +29,8 @@ function withoutAccount(current: URLSearchParams) {
   return params
 }
 
-// Only the phone sheet stacks history: Android back closes it. A desktop popover is a menu
-// and stays out of history, as an account menu does; a pop there raced the link clicked to dismiss it.
+// Só o sheet do celular empilha histórico: o voltar do Android o fecha. No desktop o popover
+// é um menu e fica fora do histórico; um pop ali concorria com o link clicado para fechá-lo.
 function useAccountSurface(stacked: boolean) {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -40,12 +40,12 @@ function useAccountSurface(stacked: boolean) {
   const isOpen = raw !== null
   const pane: AccountPane = PANES.includes(raw as AccountPane) ? (raw as AccountPane) : 'root'
 
-  // Set only when this surface pushed the pane, which is what tells the root-return
-  // whether there is an entry to pop.
+  // Definido só quando esta superfície empilhou o painel; é o que diz à volta à raiz
+  // se há entrada para desempilhar.
   const reachedFromRootRef = useRef(false)
 
-  // Forward pane changes push, or the back button breaks. Only the root-return pops
-  // the entry it pushed, rather than adding a third.
+  // Trocar de painel para a frente empilha, senão o botão voltar quebra. Só a volta à
+  // raiz desempilha a entrada que empilhou, em vez de acrescentar uma terceira.
   const setPane = (next: AccountPane) => {
     if (!stacked) {
       setSearchParams(
@@ -64,7 +64,7 @@ function useAccountSurface(stacked: boolean) {
         reachedFromRootRef.current = false
         navigate(-1)
       } else {
-        // A cold load onto a detail pane pushed nothing, so there is nothing to pop.
+        // Uma carga a frio num painel de detalhe não empilhou nada, então não há o que desempilhar.
         setSearchParams(
           (current) => {
             const params = new URLSearchParams(current)
@@ -93,16 +93,16 @@ function useAccountSurface(stacked: boolean) {
     )
   }
 
-  // A pop lands a tick later, so a second close in between would pop the page beneath too.
+  // Um pop chega um tick depois, então um segundo fechar no meio desempilharia a página de baixo.
   const poppingFromKeyRef = useRef<string | null>(null)
   const stripOnArrivalRef = useRef(false)
 
-  // Closing pops what the surface pushed, so Android back afterwards leaves the page rather
-  // than reopening it. A cold load pushed nothing: replace, or close would leave the app.
+  // Fechar desempilha o que a superfície empilhou, para o voltar do Android depois sair da
+  // página em vez de reabri-la. Carga a frio não empilhou nada: replace, ou fechar sairia do app.
   const close = () => {
     if (!isOpen || poppingFromKeyRef.current === location.key) return
-    // zag dismisses a quick outside click a frame late, after the link it hit has pushed; this
-    // render's location is then stale and a replace would overwrite the page just reached.
+    // O zag dispensa um clique rápido fora um frame atrasado, depois de o link clicado empilhar;
+    // a location deste render fica velha e um replace sobrescreveria a página recém-aberta.
     const liveKey = (window.history.state as { key?: string } | null)?.key
     if (liveKey !== undefined && liveKey !== location.key) return
     if (!stacked || accountDepth === 0) {
@@ -125,8 +125,8 @@ function useAccountSurface(stacked: boolean) {
   return { isOpen, pane, open: () => setPane('root'), close, setPane }
 }
 
-// On the sheet the panel's links push their own route, and that push is what closes it.
-// Popping here as well races it: Chromium runs go(-1) after the push and undoes the link.
+// No sheet, os links do painel empilham a própria rota, e é isso que o fecha. Desempilhar
+// aqui também concorre: o Chromium roda go(-1) depois do push e desfaz o link.
 const leaveHistoryToLink = () => {}
 
 export interface AccountSurfaceProps {
@@ -139,15 +139,15 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
   const variant = useBreakpointValue({ base: 'drawer', md: 'popover' }, { ssr: false }) ?? 'drawer'
   const { isOpen, pane, open, close, setPane } = useAccountSurface(variant === 'drawer')
 
-  // Run on onExitComplete, never in the same tick as close(): the outgoing focus reads
-  // as an outside click and dismisses the layer opened next before it paints.
+  // Roda em onExitComplete, nunca no mesmo tick de close(): o foco saindo conta como clique
+  // fora e dispensa a próxima camada antes de ela pintar.
   const afterExitRef = useRef<(() => void) | null>(null)
   const handleOpenSupport = () => {
     afterExitRef.current = () => setSupportOpen(true)
     close()
   }
-  // The browser's own install dialog is not a layer of ours and needs the tap's
-  // activation still fresh; only the iOS steps sheet has to wait for the exit.
+  // O diálogo de instalação do navegador não é camada nossa e precisa da ativação do toque
+  // ainda fresca; só a folha de passos do iOS tem de esperar a saída.
   const { availability } = useInstall()
   const handleInstall = () => {
     if (availability === 'ios') {
@@ -174,8 +174,8 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
     />
   )
 
-  // asChild forwards the real button so Ark's focus-restore can find it; a wrapping
-  // div cannot. It also merges onClick, so the trigger must not carry its own.
+  // O asChild repassa o botão real para o focus-restore do Ark achá-lo; uma div em volta
+  // não. Ele também junta o onClick, então o gatilho não pode ter o seu.
   const clickableTrigger = (
     <Box onClick={open} display="inline-flex">
       {trigger}
@@ -218,7 +218,7 @@ export function AccountSurface({ trigger }: AccountSurfaceProps) {
       ) : (
         <>
           {clickableTrigger}
-          {/* The same sheet as every other one here, so it leaves the same ways: drag, backdrop, Escape. */}
+          {/* O mesmo sheet de todos os outros, então sai dos mesmos jeitos: arrasto, backdrop, Escape. */}
           <BottomSheet
             open={isOpen}
             historyEntry={false}

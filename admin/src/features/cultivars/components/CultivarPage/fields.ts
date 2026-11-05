@@ -35,7 +35,7 @@ export const SCALE_STEP_LABELS: Record<number, DictKey> = {
     5: 'cultivarsDetails.scale5',
 };
 
-// Seasonal ranges run from the dry-season low to the wet-season high, as Pasto Certo pairs them.
+/** Faixas sazonais vão do mínimo da seca ao máximo das águas, como o Pasto Certo as pareia. */
 export const RANGES: Record<RangeKey, { label: DictKey; unit: DictKey; seasonal?: boolean }> = {
     dm_yield_t_ha_year: { label: 'cultivarsDetails.dmYield', unit: 'cultivarsDetails.unitDmYield' },
     crude_protein_pct: { label: 'cultivarsDetails.crudeProtein', unit: 'cultivarsDetails.unitProtein', seasonal: true },
@@ -48,8 +48,8 @@ export const RANGES: Record<RangeKey, { label: DictKey; unit: DictKey; seasonal?
 
 export type GroupId = "fit" | "cattle" | "soilCover" | "integration" | "planting";
 
-// The groups after the summary, in the app sheet's order. A group tied to a use is what
-// the app shows only for cultivars with that use.
+/** Os grupos após o resumo, na ordem da folha do app. Um grupo ligado a um uso só aparece no app
+    para cultivares com esse uso. */
 export const GROUPS: { id: GroupId; title: DictKey; use?: CultivarUse; scales?: ScaleKey[]; ranges?: RangeKey[] }[] = [
     {
         id: "fit",
@@ -74,7 +74,7 @@ const DETAIL_LABELS: Record<string, DictKey> = {
     sources: 'cultivarsDetails.sources',
 };
 
-// What the API answers a refused details save with, as the message staff read.
+/** A resposta da API a um salvamento de detalhes recusado, na mensagem que a equipe lê. */
 export const SAVE_ERRORS: Record<string, DictKey> = {
     range_inverted: 'cultivarsDetails.rangeInvertedError',
     range_negative: 'cultivarsDetails.rangeNegativeError',
@@ -85,7 +85,7 @@ export const SAVE_ERRORS: Record<string, DictKey> = {
     invalid_date: 'cultivarsDetails.invalidDateError',
 };
 
-// Names a field the way the form labels it, for the Pasto Certo summary.
+/** Nomeia um campo como o formulário o rotula, para o resumo do Pasto Certo. */
 export function fieldLabel(field: string): DictKey | null {
     if (field in SCALE_LABELS) return SCALE_LABELS[field as ScaleKey];
     if (field in RANGES) return RANGES[field as RangeKey].label;

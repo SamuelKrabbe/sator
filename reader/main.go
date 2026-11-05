@@ -1,6 +1,5 @@
-// Command reader opens one Pasto Certo cultivar page in headless Chromium and
-// returns the label/value pairs it shows. The API maps them; this service knows
-// nothing about Sator's fields.
+// Command reader abre uma página de cultivar do Pasto Certo no Chromium headless e
+// devolve os pares rótulo/valor; quem os mapeia para os campos do Sator é a API.
 package main
 
 import (
@@ -23,17 +22,17 @@ const (
 	allowedPath  = "/details/"
 )
 
-// Pair is one variable as the page shows it, under the tab it sits in.
+// Pair é uma variável como a página a mostra, sob a aba em que está.
 type Pair struct {
 	Tab   string `json:"tab"`
 	Label string `json:"label"`
 	Value string `json:"value"`
 }
 
-// ErrPageNotLoaded means the page never rendered its tabs before the deadline.
+// ErrPageNotLoaded indica que a página não renderizou as abas antes do prazo.
 var ErrPageNotLoaded = errors.New("page did not load")
 
-// ErrSiteUnreachable means Pasto Certo itself did not answer the navigation.
+// ErrSiteUnreachable indica que o próprio Pasto Certo não respondeu à navegação.
 var ErrSiteUnreachable = errors.New("site unreachable")
 
 type pageReader interface {
@@ -43,7 +42,7 @@ type pageReader interface {
 type server struct {
 	token  string
 	reader pageReader
-	// Chromium per read is the memory cost, so reads run one at a time.
+	// Cada leitura é um Chromium inteiro na memória, então rodam uma por vez.
 	slot chan struct{}
 }
 
@@ -65,8 +64,8 @@ func (s *server) authorized(r *http.Request) bool {
 	return ok && subtle.ConstantTimeCompare([]byte(got), []byte(s.token)) == 1
 }
 
-// allowedURL accepts only a Pasto Certo details page, so the service cannot be
-// pointed at anything else, internal addresses included.
+// allowedURL aceita só uma página de detalhes do Pasto Certo, para o serviço não
+// poder ser apontado para mais nada, endereços internos inclusive.
 func allowedURL(raw string) (string, bool) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Scheme != "https" || u.User != nil || u.Host != allowedHost {

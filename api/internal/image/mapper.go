@@ -59,8 +59,8 @@ func FromDBList(rows []sqlc.Image) []ImageModel {
 	return models
 }
 
-// Pass the five joined columns already unwrapped; every domain aliases them with
-// its own prefix. Nil means no image: unset, or a dangling FK.
+// SummaryFromJoinFields recebe as cinco colunas do join já desembrulhadas; cada domínio as
+// apelida com prefixo próprio. Nil é sem imagem: não definida ou FK pendente.
 func SummaryFromJoinFields(
 	storageKey, mimeType *string,
 	width, height *int32,

@@ -1,12 +1,12 @@
-// Standalone: auth clears image caches on sign-out, and importing the images feature
-// there would close an auth → images → auth cycle through fetchWithRefresh.
+// Isolado: auth limpa os caches de imagem ao sair, e importar a feature de imagens ali fecharia
+// um ciclo auth → images → auth via fetchWithRefresh.
 
 export const IMAGE_URL_STORAGE_KEY = "sator-image-urls";
 
 let clearMemoryCache: (() => void) | null = null;
 
-// Registered by the images hook module so its in-memory map is wiped too. A
-// sign-out that never touched an image leaves this null, which is nothing to do.
+/** Registrado pelo módulo do hook de imagens para o mapa em memória ser limpo também. Uma saída
+    que nunca tocou imagem deixa isto null, e não há nada a fazer. */
 export function onClearImageCache(clear: () => void): void {
   clearMemoryCache = clear;
 }
@@ -20,6 +20,6 @@ export function clearImageCache(): void {
     console.warn("[imageCache] Could not clear stored image URLs", err);
   }
 
-  // The worker holds the decoded bytes; the URLs above only point at them.
+  // O worker guarda os bytes decodificados; as URLs acima só apontam para eles.
   navigator.serviceWorker?.controller?.postMessage({ type: "CLEAR_IMAGE_CACHE" });
 }

@@ -1,9 +1,8 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Art. 8 § 2 of the LGPD puts the burden of proving acceptance on the
--- controller. localStorage cannot discharge it: the subject controls it, it is
--- cleared with site data and it never reaches us.
+-- O art. 8º § 2º da LGPD põe no controlador o ônus de provar o consentimento. localStorage
+-- não serve: o titular o controla, ele some ao limpar dados do site e nunca chega a nós.
 CREATE TABLE legal_acceptances (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     subject_id UUID NOT NULL,
@@ -12,8 +11,8 @@ CREATE TABLE legal_acceptances (
     accepted_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- One record per subject per version: the first acceptance is the one that
--- matters, so a re-submit must not overwrite its timestamp or add a duplicate.
+-- Um registro por titular por versão: vale o primeiro aceite, então um reenvio não pode
+-- sobrescrever o horário nem duplicar.
 CREATE UNIQUE INDEX legal_acceptances_subject_version
     ON legal_acceptances(subject_id, subject_type, document_version);
 

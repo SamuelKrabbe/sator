@@ -17,8 +17,8 @@ type Response struct {
 	Status int    `json:"status"`
 	Data   any    `json:"data,omitempty"`
 	Error  string `json:"error,omitempty"`
-	// Stable identifier a client can branch on. The Error string is prose and
-	// may be reworded; this may not.
+	// Identificador estável para o cliente desviar. O texto de Error é prosa e pode ser
+	// reescrito; este não.
 	Code string `json:"code,omitempty"`
 }
 
@@ -49,7 +49,7 @@ func WriteErrorCode(w http.ResponseWriter, status int, err error, code string) {
 		if err != nil {
 			log.Printf("internal error handling request: %v", err)
 		}
-		// The message can carry upstream detail; a code is a fixed identifier, so it stays.
+		// A mensagem pode carregar detalhe interno; o código é um identificador fixo e fica.
 		msg = "internal server error"
 	}
 
@@ -57,8 +57,8 @@ func WriteErrorCode(w http.ResponseWriter, status int, err error, code string) {
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
-// The largest legitimate body is a 200-id batch presign (~8KB); the cap stops an
-// unbounded one being read into memory before validation can reject it.
+// MaxJSONBodyBytes cobre o maior corpo legítimo, um presign em lote de 200 ids (~8KB); o
+// teto impede ler um corpo sem limite na memória antes de a validação recusá-lo.
 const MaxJSONBodyBytes = 1 << 20 // 1MB
 
 func ParseJSON(r *http.Request, v any) error {
@@ -73,7 +73,7 @@ func ParseJSON(r *http.Request, v any) error {
 	return validate.Struct(v)
 }
 
-// Same struct-tag rules as ParseJSON, for DTOs hand-built from multipart values.
+// ValidateStruct aplica as regras de tag de ParseJSON a DTOs montados de valores multipart.
 func ValidateStruct(v any) error {
 	return validate.Struct(v)
 }
@@ -93,7 +93,7 @@ func validateSlug(fl validator.FieldLevel) bool {
 
 var sha256HexPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
-// Lowercase only, unlike the built-in hexadecimal tag, which also takes "0x" and capitals.
+// Só minúsculas, ao contrário da tag hexadecimal nativa, que aceita "0x" e maiúsculas.
 func validateSHA256Hex(fl validator.FieldLevel) bool {
 	return sha256HexPattern.MatchString(fl.Field().String())
 }

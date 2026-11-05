@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// Every partner projection is its own generated row type, so the plate has to be
-// carried five times over — a miss in any one silently repaints that view white.
+// Cada projeção de parceiro é um tipo de linha gerado próprio, então a placa passa
+// cinco vezes; faltar em qualquer uma repinta aquela tela de branco em silêncio.
 func TestLogoPlateSurvivesEveryPartnerProjection(t *testing.T) {
 	id := uuid.New()
 

@@ -17,8 +17,8 @@ import (
 	userauth "github.com/SamuelKrabbe/calculadora-spv/back/internal/user/auth"
 )
 
-// fakeQuerier implements sqlc.Querier via a nil embed (unimplemented methods
-// panic if called, which would fail the test loudly rather than silently).
+// fakeQuerier implementa sqlc.Querier com embed nil: um método não implementado gera
+// panic e falha o teste alto, não em silêncio.
 type fakeQuerier struct {
 	sqlc.Querier
 	partnerActive     bool
@@ -52,8 +52,8 @@ func TestRequireActivePartner(t *testing.T) {
 		{"staff session is never checked", userauth.SubjectType, false, nil, now, http.StatusOK, ""},
 		{"token older than the revoke is rejected", partnerauth.SubjectType, true, &now, earlier, http.StatusForbidden, "sessions_revoked"},
 		{"token minted after the revoke passes", partnerauth.SubjectType, true, &now, later, http.StatusOK, ""},
-		// iat is second-precision and the stored stamp is truncated to match, so the
-		// sign-in that follows a revoke inside the same second must survive.
+		// iat tem precisão de segundo e o carimbo gravado é truncado igual, então o login
+		// logo após uma revogação no mesmo segundo tem de sobreviver.
 		{"token minted in the revoke's own second passes", partnerauth.SubjectType, true, &now, now, http.StatusOK, ""},
 	}
 
@@ -85,8 +85,8 @@ func TestRequireActivePartner(t *testing.T) {
 	}
 }
 
-// A session with no iat cannot be proven to predate the revoke, and a brand
-// session is reachable with a guessed 4-digit code: fail closed.
+// Sem iat não há como provar que a sessão é anterior à revogação, e uma sessão de marca
+// se alcança adivinhando um código de 4 dígitos: falha fechado.
 func TestRequireActivePartnerRejectsTokenWithoutIssuedAt(t *testing.T) {
 	now := time.Now().Truncate(time.Second)
 	q := &fakeQuerier{partnerActive: true, sessionsRevokedAt: &now}

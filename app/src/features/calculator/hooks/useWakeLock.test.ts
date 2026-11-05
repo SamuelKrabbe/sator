@@ -4,7 +4,7 @@ import { useWakeLock } from './useWakeLock'
 
 type Sentinel = EventTarget & { release: ReturnType<typeof vi.fn> }
 
-// A real sentinel is an EventTarget that fires 'release' when the lock ends, whoever ended it.
+// Um sentinel real é um EventTarget que dispara 'release' quando o lock acaba, seja quem o encerrou.
 function makeSentinel(): Sentinel {
   const target = new EventTarget() as Sentinel
   target.release = vi.fn(async () => {
@@ -87,7 +87,7 @@ describe('useWakeLock', () => {
     renderHook(() => useWakeLock(true))
     await act(async () => {})
 
-    // The browser drops the lock itself when the page is hidden.
+    // O navegador solta o lock sozinho quando a página fica oculta.
     await act(async () => {
       sentinels[0].dispatchEvent(new Event('release'))
       setVisibility('hidden')

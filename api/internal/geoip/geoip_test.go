@@ -9,8 +9,8 @@ func TestLookup_KnownTestFixtureIP(t *testing.T) {
 	}
 	defer u.Close()
 
-	// 81.2.69.142 is one of MaxMind's own documented test-fixture IPs,
-	// consistently mapped to London in their published test databases.
+	// 81.2.69.142 é um dos IPs de fixture documentados pela MaxMind, sempre mapeado
+	// para Londres nos bancos de teste publicados.
 	city, _, country, err := u.Lookup("81.2.69.142")
 	if err != nil {
 		t.Fatalf("Lookup: %v", err)
@@ -36,8 +36,8 @@ func TestLookup_PrivateIPReturnsEmptyNotError(t *testing.T) {
 	}
 }
 
-// Carrier NAT resolves to the carrier's hub, not the user, so it must short-circuit
-// like a private address.
+// NAT de operadora resolve para o hub da operadora, não para o usuário, então tem de
+// sair cedo como um endereço privado.
 func TestLookup_CGNATAddressReturnsEmpty(t *testing.T) {
 	u, err := newUpdaterFromFile("testdata/test-city.mmdb")
 	if err != nil {

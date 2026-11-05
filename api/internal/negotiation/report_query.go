@@ -42,7 +42,7 @@ func parseBreakdownQuery(v url.Values) (BreakdownQuery, error) {
 	return q, nil
 }
 
-// Dense on purpose: a quiet day is a zero column, and the comparison line aligns by index.
+// Denso de propósito: um dia parado é uma coluna zero, e a linha de comparação alinha por índice.
 func fillBuckets(r reportquery.DateRange, granularity string, found map[string]Bucket) []Bucket {
 	dates := reportquery.BucketDates(r, granularity)
 	out := make([]Bucket, len(dates))

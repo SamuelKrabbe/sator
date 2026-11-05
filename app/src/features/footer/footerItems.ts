@@ -3,14 +3,16 @@ import { getLogoDataUrl } from "@/features/images/logos";
 import { getAllFooterEntries } from "./storage";
 import type { FooterEntry, FooterItem } from "./types";
 
-// What the footer shows while staff have configured nothing, distributor first.
+/** O que o rodapé mostra enquanto a equipe não configurou nada, distribuidor primeiro. */
 export const BUNDLED_FOOTER_ITEMS: FooterItem[] = [
   { id: "basso", name: "Basso Pancotte", logo: "/logos/basso/basso_160.png", plate: "light", link: BASSO_WEBSITE_URL, bundled: "basso" },
   { id: "mhm", name: "MHM", logo: "/logos/mhm/mhm_160.png", plate: "light", link: MHM_WEBSITE_URL, bundled: "mhm" },
 ];
 
-// Through the report logo cache, so a footer seen online draws offline. An entry with
-// no logo is dropped, and with none left the bundled pair stands in.
+/**
+ * Passa pelo cache de logos dos relatórios, para um rodapé visto online aparecer offline.
+ * Entrada sem logo é descartada; sem nenhuma, o par embutido assume.
+ */
 export async function resolveFooterItems(entries: FooterEntry[], sessionBrandId: string): Promise<FooterItem[]> {
   const resolved = await Promise.all(entries.map(async (entry): Promise<FooterItem | null> => {
     try {
@@ -25,7 +27,7 @@ export async function resolveFooterItems(entries: FooterEntry[], sessionBrandId:
   return shown.length > 0 ? shown : BUNDLED_FOOTER_ITEMS;
 }
 
-// For a report: read straight from the store, which the provider keeps current.
+/** Para um relatório: lê direto do store, que o provider mantém atualizado. */
 export async function loadFooterItems(sessionBrandId: string): Promise<FooterItem[]> {
   let entries: FooterEntry[] = [];
   try {

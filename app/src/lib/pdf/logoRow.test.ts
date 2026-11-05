@@ -4,7 +4,7 @@ import { pdfLayoutSpec } from './layout'
 
 const BASSO = '/logos/basso/basso.png'
 const logo = (source: string) => ({ dataUrl: `data:${source}`, source })
-// Serves only the listed URLs; everything else fails as an expired presign would.
+// Serve só as URLs listadas; o resto falha como um presign expirado.
 const fetchOnly = (ok: string[]) => async (url: string) => {
     if (!ok.includes(url)) throw new Error(`unreachable: ${url}`)
     return `data:${url}`

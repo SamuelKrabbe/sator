@@ -16,13 +16,13 @@ import (
 
 const SubjectType = genericauth.PartnerBrandSubjectType
 
-// Distinct from the staff-user cookie names — see userauth.AuthCookieName.
+// Nomes distintos dos cookies de usuário staff; veja userauth.AuthCookieName.
 const (
 	AuthCookieName    = "brand_auth_token"
 	RefreshCookieName = "brand_refresh_token"
 )
 
-// The subset of loginanalytics.Recorder used here; exists so tests can spy.
+// A fatia de loginanalytics.Recorder usada aqui; existe para os testes espionarem.
 type analyticsRecorder interface {
 	RecordLogin(ctx context.Context, subjectID uuid.UUID, subjectType, ip, userAgent, clientTimezone string)
 }
@@ -47,16 +47,16 @@ func NewPartnerAuthService(
 		q:        q,
 		cfg:      cfg,
 		recorder: recorder,
-		rl:       genericauth.NewRateLimiter(5, 15*time.Minute), // 5 attempts per 15 minutes, per IP or IPv6 /64
-		// Global cap behind the per-IP one: the 4-digit code space is 10,000 wide and
-		// falls in minutes to an attacker rotating addresses.
+		rl:       genericauth.NewRateLimiter(5, 15*time.Minute), // 5 tentativas a cada 15 minutos, por IP ou /64 IPv6
+		// Teto global atrás do por IP: o espaço de códigos de 4 dígitos tem 10.000 e
+		// cai em minutos para um atacante que rotaciona endereços.
 		global: genericauth.NewRateLimiter(globalFailureBudget, 15*time.Minute),
 	}
 }
 
 const (
 	globalRateLimitKey = "global"
-	// Far above honest mistyping, which never reaches a fifth of it in a window.
+	// Muito acima de erro de digitação honesto, que nunca chega a um quinto disso numa janela.
 	globalFailureBudget = 100
 )
 
@@ -78,13 +78,13 @@ func (s *PartnerAuthService) Login(
 
 	brand, err := s.q.GetBrandSessionByCode(ctx, code)
 	if err != nil {
-		// Every wrong code charges: an attacker rotating addresses stops short of each
-		// per-IP limit, so charging only exhausted IPs never reached the backstop.
+		// Todo código errado é cobrado: quem rotaciona endereços para antes de cada limite
+		// por IP, então cobrar só IPs esgotados nunca chegava ao backstop.
 		_ = s.global.Allow(globalRateLimitKey)
 		return AuthBrandModel{}, "", "", myerrors.ErrInvalidBrandCode
 	}
 
-	// Locked, a test code answers as a wrong one, before anything else reveals it exists.
+	// Bloqueado, um código de teste responde como um errado, antes que algo revele que existe.
 	if brand.IsTest {
 		if _, err := s.q.ConsumeTestCodeUnlock(ctx, brand.ID); err != nil {
 			if !errors.Is(err, pgx.ErrNoRows) {
@@ -117,9 +117,8 @@ func (s *PartnerAuthService) Login(
 		return AuthBrandModel{}, "", "", err
 	}
 
-	// Recorded only once both tokens exist, so a partially-failed login
-	// never leaves an analytics row claiming a session that never started.
-	// A test code's logins are staff's own devices: nothing worth keeping about them.
+	// Registrado só quando os dois tokens existem, para um login que falhou no meio nunca deixar
+	// linha de analytics de sessão que não começou. Logins de código de teste são aparelhos do staff.
 	if s.recorder != nil && !brand.IsTest {
 		s.recorder.RecordLogin(ctx, brand.ID, SubjectType, clientIP, userAgent, clientTimezone)
 	}

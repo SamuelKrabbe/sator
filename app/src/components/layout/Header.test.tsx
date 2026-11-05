@@ -31,8 +31,8 @@ describe('Header', () => {
     localStorage.setItem('newFeatures', JSON.stringify({ history: { firstShownAt: 1, used: true } }))
   })
 
-  // No LanguageProvider: detectLanguage reads jsdom's en-US, while the context
-  // default is pt.
+  // Sem LanguageProvider: detectLanguage lê o en-US do jsdom, e o padrão do contexto
+  // é pt.
   it('keeps the account trigger as the last control, with no theme or language buttons', () => {
     render(
       <ChakraProvider value={defaultSystem}>

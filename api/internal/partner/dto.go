@@ -12,8 +12,8 @@ type PartnerCreateRequest struct {
 	Slug        string  `json:"slug"          validate:"required,slug"`
 	WebsiteURL  *string `json:"website_url"   validate:"omitempty,httpurl"`
 	Description *string `json:"description"`
-	// Validated by image.ResolveLogoPlate, not a struct tag: the frontends branch
-	// on the error code, and a tag failure carries none.
+	// Validado por image.ResolveLogoPlate, não por tag de struct: os frontends decidem
+	// pelo código do erro, e uma falha de tag não traz nenhum.
 	LogoPlate *string         `json:"logo_plate"`
 	Metadata  json.RawMessage `json:"metadata"      validate:"omitempty,json"`
 }

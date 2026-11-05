@@ -1,6 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
--- "Credits" read as money in Portuguese; the rows are the companies shown in the footer.
+-- "Créditos" soava como dinheiro; as linhas são as empresas mostradas no rodapé.
 ALTER TABLE credits RENAME TO footer_entries;
 ALTER TABLE footer_entries RENAME CONSTRAINT credits_pkey TO footer_entries_pkey;
 ALTER TABLE footer_entries RENAME CONSTRAINT credits_partner_id_fkey TO footer_entries_partner_id_fkey;

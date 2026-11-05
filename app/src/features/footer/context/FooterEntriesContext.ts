@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 import type { FooterEntry } from "../types";
 
 export interface FooterEntriesContextValue {
-  // null until the cache has been read; [] is "none configured or never fetched".
+  /** null até o cache ser lido; [] é "nenhuma entrada configurada ou nunca buscada". */
   entries: FooterEntry[] | null;
 }
 

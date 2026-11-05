@@ -4,15 +4,15 @@ import '@testing-library/jest-dom'
 import { afterEach } from 'vitest'
 import { cleanup } from '@testing-library/react'
 
-// zag's focus trap arms a return-focus timer on unmount that kills the worker if it
-// fires after the file ends. Unmount here: Testing Library's later hook would re-arm it.
+// O focus trap do zag arma um timer de devolver foco no unmount que mata o worker se disparar
+// depois do fim do arquivo. Desmonta aqui: o hook posterior do Testing Library o rearmaria.
 afterEach(async () => {
   cleanup()
   await new Promise((resolve) => setTimeout(resolve, 0))
 })
 
-// No test may reach the network: a rejection landing after its file ends is unhandled
-// and kills the worker. A test that needs a response stubs fetch itself.
+// Nenhum teste pode chegar à rede: uma rejeição após o fim do arquivo fica sem handler e
+// mata o worker. Um teste que precisa de resposta faz o próprio stub de fetch.
 globalThis.fetch = (() =>
   Promise.resolve(
     new Response(JSON.stringify({ error: 'network disabled in tests' }), {
@@ -21,8 +21,8 @@ globalThis.fetch = (() =>
     }),
   )) as typeof fetch
 
-// zag's popper runs autoUpdate from a rAF that can outlive the test, and jsdom has no
-// ResizeObserver: the throw becomes an unhandled rejection and a dead worker.
+// O popper do zag roda autoUpdate num rAF que pode sobreviver ao teste, e o jsdom não tem
+// ResizeObserver: o throw vira rejeição sem handler e worker morto.
 if (typeof globalThis.ResizeObserver === 'undefined') {
   globalThis.ResizeObserver = class {
     observe() { }
@@ -33,8 +33,8 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
 if (typeof Element.prototype.scrollTo !== 'function') {
   Element.prototype.scrollTo = () => { }
 }
-// Every NumericField focus defers a scrollIntoView by 300ms. On CI's slower runner
-// it fires mid-file, throws from a bare Timeout and kills the worker: red since 2026-08-15.
+// Todo foco de NumericField adia um scrollIntoView em 300ms. No runner mais lento do CI ele
+// dispara no meio do arquivo, lança de um Timeout solto e mata o worker: vermelho desde 2026-08-15.
 if (typeof Element.prototype.scrollIntoView !== 'function') {
   Element.prototype.scrollIntoView = () => { }
 }
@@ -48,8 +48,8 @@ if (typeof Element.prototype.releasePointerCapture !== 'function') {
   Element.prototype.releasePointerCapture = () => { }
 }
 
-// jsdom reports en-US, so without this pin every test renders English instead of
-// the pt-BR default real users get.
+// O jsdom diz en-US; sem fixar, todo teste renderiza em inglês em vez do padrão pt-BR
+// dos usuários reais.
 Object.defineProperty(window.navigator, 'language', {
     writable: true,
     configurable: true,
@@ -70,8 +70,8 @@ Object.defineProperty(window, 'matchMedia', {
   }),
 })
 
-// Zag syncs the PIN input on a microtask outside act(), which can throw against a
-// stale element after unmount. Narrowly matched so other errors still fail.
+// O zag sincroniza o input de PIN num microtask fora do act(), que pode lançar contra um
+// elemento velho após o unmount. Casamento estreito para outros erros ainda falharem.
 process.on('uncaughtException', (err) => {
   const isZagPinInputSyncNoise =
     err instanceof TypeError &&
@@ -80,8 +80,8 @@ process.on('uncaughtException', (err) => {
   if (!isZagPinInputSyncNoise) throw err
 })
 
-// jsdom ships no IntersectionObserver; components that watch an element cross the
-// fold would otherwise throw on mount rather than fail on behaviour.
+// O jsdom não tem IntersectionObserver; componentes que observam um elemento cruzar a
+// dobra lançariam no mount em vez de falhar pelo comportamento.
 class NoopIntersectionObserver {
   observe() { }
   unobserve() { }

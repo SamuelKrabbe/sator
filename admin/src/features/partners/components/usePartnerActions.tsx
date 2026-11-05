@@ -9,8 +9,8 @@ import { PartnerDialog } from "./PartnerDialog";
 import { useLanguage } from "@/i18n";
 import { ApiError } from "@/lib/api";
 
-// One set of handlers for the list and the partner page, so a row's ⋮ and the
-// page's actions cannot drift apart in what they send or how they fail.
+/** Um conjunto de handlers para a lista e a página do parceiro, para o ⋮ da linha e as ações da
+    página não divergirem no que enviam ou em como falham. */
 export function usePartnerActions({ onDeleted }: { onDeleted?: (partner: PartnerResponse) => void } = {}) {
     const { t } = useLanguage();
     const { create, update, remove, refetch } = usePartners();
@@ -20,8 +20,8 @@ export function usePartnerActions({ onDeleted }: { onDeleted?: (partner: Partner
     const [deactivatingPartner, setDeactivatingPartner] = useState<PartnerResponse | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [togglingId, setTogglingId] = useState<string | null>(null);
-    // Keyed by id, not a single boolean: the optimistic value has to survive
-    // the provider's own state patch landing mid-flight.
+    // Por id, não um boolean só: o valor otimista precisa sobreviver ao patch de estado do próprio
+    // provider chegando no meio.
     const [optimisticActive, setOptimisticActive] = useState<Record<string, boolean>>({});
 
     const isActive = (partner: PartnerResponse) => optimisticActive[partner.id] ?? partner.is_active;
@@ -34,7 +34,7 @@ export function usePartnerActions({ onDeleted }: { onDeleted?: (partner: Partner
         };
         try {
             if (editingPartner) {
-                // An emptied field must reach the API as "", which clears it; omitted keeps the old value.
+                // Um campo esvaziado precisa chegar à API como "", que o limpa; omitido mantém o valor antigo.
                 await update(editingPartner.id, data);
                 toaster.create({
                     title: t('partners.updatedToast'),
@@ -96,7 +96,7 @@ export function usePartnerActions({ onDeleted }: { onDeleted?: (partner: Partner
                 closable: true,
             });
         } finally {
-            // The provider already patched the row on success; a held override would mask later server changes.
+            // O provider já corrigiu a linha no sucesso; um override mantido esconderia mudanças posteriores do servidor.
             setOptimisticActive((prev) => {
                 const rest = { ...prev };
                 delete rest[partner.id];
@@ -164,7 +164,7 @@ export function usePartnerActions({ onDeleted }: { onDeleted?: (partner: Partner
                 label: active ? t('partners.deactivateAria') : t('partners.activateAria'),
                 icon: active ? <MdPowerOff /> : <MdPowerSettingsNew />,
                 disabled: togglingId !== null,
-                // Deactivating signs every seller of the partner out; activating undoes nothing, so it stays one tap.
+                // Desativar desconecta todo vendedor do parceiro; ativar não desfaz nada, então fica num toque.
                 onSelect: () => (active ? setDeactivatingPartner(partner) : toggleActive(partner)),
             },
             {

@@ -1,5 +1,5 @@
-// M3 roles, working subset. Byte-identical across both apps and CI-guarded — copy,
-// never hand-edit both. Every on* pairing was measured against WCAG 2.2 AA.
+// Papéis do M3, subconjunto em uso. Idêntico byte a byte nos dois apps e guardado no CI:
+// copie, nunca edite os dois à mão. Todo par on* foi medido contra WCAG 2.2 AA.
 
 export const semanticTokens = {
   colors: {
@@ -8,8 +8,8 @@ export const semanticTokens = {
     },
     surface: { value: { _light: "{colors.white}", _dark: "{colors.gray.800}" } },
 
-    // Tonal elevation. Carries structural depth without shadows, which barely
-    // register in dark mode.
+    // Elevação tonal: dá profundidade estrutural sem sombras, que quase não aparecem no
+    // modo escuro.
     surfaceContainer: {
       lowest: { value: { _light: "{colors.white}", _dark: "{colors.black}" } },
       low: { value: { _light: "{colors.gray.50}", _dark: "{colors.gray.900}" } },
@@ -18,31 +18,31 @@ export const semanticTokens = {
       highest: { value: { _light: "{colors.gray.300}", _dark: "{colors.gray.600}" } },
     },
 
-    // Uploaded logo artwork — partner or brand — is fixed dark ink that cannot
-    // be recoloured, so dark mode needs a light plate and light mode needs none.
+    // Arte de logo enviada (parceiro ou marca) é tinta escura fixa que não se recolore,
+    // então o modo escuro precisa de placa clara e o claro não precisa de nenhuma.
     logoPlate: { value: { _light: "transparent", _dark: "{colors.gray.200}" } },
-    // Opted into per entity for light ink (1.7:1 on the light plate, 10.3:1 here).
-    // Fixed in both modes: the plate follows the logo, not the viewer.
+    // Escolhida por entidade para tinta clara (1,7:1 na placa clara, 10,3:1 aqui).
+    // Fixa nos dois modos: a placa segue o logo, não quem vê.
     logoPlateDark: { value: "{colors.gray.900}" },
-    // Hairlines and text sitting on that plate, which is light in both modes.
+    // Hairlines e texto sobre essa placa, que é clara nos dois modos.
     onLogoPlate: { value: { _light: "{colors.gray.200}", _dark: "{colors.gray.400}" } },
 
     text: { value: { _light: "{colors.gray.800}", _dark: "{colors.gray.100}" } },
-    // gray.500 clears AA on bg but not the tonal levels (3.81:1, 3.27:1), and app/ is
-    // read outdoors. Dark had the same defect one level down. gray.300 is 5.21:1.
+    // gray.500 passa AA no bg mas não nos níveis tonais (3,81:1, 3,27:1), e o app/ é lido
+    // ao ar livre. O escuro tinha o mesmo defeito um nível abaixo. gray.300 dá 5,21:1.
     muted: { value: { _light: "{colors.gray.600}", _dark: "{colors.gray.300}" } },
 
-    // Decorative dividers. Not required to clear 3:1.
+    // Divisores decorativos. Não precisam passar de 3:1.
     border: {
       DEFAULT: { value: { _light: "{colors.gray.200}", _dark: "{colors.gray.700}" } },
     },
-    // Boundaries that carry meaning (input edges, unfilled controls) — these
-    // do have to clear 3:1, which is why outline is darker than border.
+    // Bordas com significado (bordas de input, controles sem preenchimento) precisam passar
+    // de 3:1, por isso outline é mais escuro que border.
     outline: { value: { _light: "{colors.gray.500}", _dark: "{colors.gray.400}" } },
     outlineVariant: { value: { _light: "{colors.gray.200}", _dark: "{colors.gray.700}" } },
 
-    // Light primary is pasture.700, not .600: .600 measures 3.88:1 on white
-    // and fails AA as text, which P1's color="primary" nav state relies on.
+    // O primary claro é pasture.700, não .600: .600 mede 3,88:1 no branco e reprova AA como
+    // texto, de que depende o estado de navegação com color="primary".
     primary: {
       DEFAULT: { value: { _light: "{colors.pasture.700}", _dark: "{colors.pasture.400}" } },
       hover: { value: { _light: "{colors.pasture.800}", _dark: "{colors.pasture.300}" } },
@@ -52,13 +52,13 @@ export const semanticTokens = {
     primaryContainer: { value: { _light: "{colors.pasture.100}", _dark: "{colors.pasture.800}" } },
     onPrimaryContainer: { value: { _light: "{colors.pasture.900}", _dark: "{colors.pasture.100}" } },
 
-    // Identical to primaryContainer on purpose — one brand hue — but kept separate so
-    // either can move alone.
+    // Igual a primaryContainer de propósito (um só matiz de marca), mas separado para
+    // qualquer um poder mudar sozinho.
     secondaryContainer: { value: { _light: "{colors.pasture.100}", _dark: "{colors.pasture.800}" } },
     onSecondaryContainer: { value: { _light: "{colors.pasture.900}", _dark: "{colors.pasture.100}" } },
 
-    // Deliberately identical to primary: the brand colour is green, so success
-    // and brand read the same. Kept as separate roles so either can move alone.
+    // Igual a primary de propósito: a cor da marca é verde, então sucesso e marca se leem
+    // iguais. Papéis separados para qualquer um poder mudar sozinho.
     success: {
       DEFAULT: { value: { _light: "{colors.pasture.700}", _dark: "{colors.pasture.400}" } },
       hover: { value: { _light: "{colors.pasture.800}", _dark: "{colors.pasture.300}" } },
@@ -77,8 +77,8 @@ export const semanticTokens = {
     dangerContainer: { value: { _light: "{colors.danger.100}", _dark: "{colors.danger.800}" } },
     onDangerContainer: { value: { _light: "{colors.danger.900}", _dark: "{colors.danger.100}" } },
 
-    // A fill role: only .800 and .900 clear 4.5:1, and both read rust. Warning text
-    // goes on warningContainer instead.
+    // Papel de preenchimento: só .800 e .900 passam de 4,5:1, e os dois parecem ferrugem.
+    // Texto de aviso vai sobre warningContainer.
     warning: {
       DEFAULT: { value: { _light: "{colors.warning.500}", _dark: "{colors.warning.400}" } },
       hover: { value: { _light: "{colors.warning.600}", _dark: "{colors.warning.300}" } },
@@ -97,13 +97,13 @@ export const semanticTokens = {
     infoContainer: { value: { _light: "{colors.blue.100}", _dark: "{colors.blue.800}" } },
     onInfoContainer: { value: { _light: "{colors.blue.900}", _dark: "{colors.blue.100}" } },
 
-    // Flat aliases kept pointing at the same ramp steps as the nested tokens
-    // above, so P1's call sites need no edit. P5 migrates them to full paths.
+    // Aliases planos apontam para os mesmos passos dos tokens aninhados acima, para os call
+    // sites antigos não precisarem de edição até migrarem para os caminhos completos.
     primaryHover: { value: { _light: "{colors.pasture.800}", _dark: "{colors.pasture.300}" } },
     dangerHover: { value: { _light: "{colors.danger.700}", _dark: "{colors.danger.300}" } },
   },
 
-  // Floating surfaces only: cards use tonal elevation, overlays translucency.
+  // Só superfícies flutuantes: cards usam elevação tonal, overlays translucidez.
   shadows: {
     popover: {
       value: {

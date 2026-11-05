@@ -7,8 +7,8 @@ import { emptyForm } from '@/features/calculator'
 import { isComparisonHistory, listHistory, putHistory, subscribeHistory, type CalculationHistoryEntry } from '@/features/history'
 import { useSPVCalculator } from './useSpvCalculator'
 
-// Mutated directly so a plain rerender picks up a new SSE event, as the real
-// provider would.
+// Mutado direto para um rerender simples pegar um novo evento SSE, como o provider
+// real faria.
 const { eventsState, authState } = vi.hoisted(() => ({
   eventsState: { lastEvent: null as SSEEvent | null },
   authState: { brand: { id: 'brand-1', can_sell_brs: false } },
@@ -16,14 +16,14 @@ const { eventsState, authState } = vi.hoisted(() => ({
 
 vi.mock('@/features/auth', () => ({ useAuth: () => authState }))
 
-// Wrapped rather than replaced, so one case can make a write fail.
+// Envolvido em vez de substituído, para um caso poder fazer uma escrita falhar.
 vi.mock('@/features/history/storage/historyStorage', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features/history/storage/historyStorage')>()
   return { ...actual, putHistory: vi.fn(actual.putHistory) }
 })
 
-// Both hooks fetch and touch IndexedDB, so they are stubbed; the lists are mutable so
-// a test can replace one under a held selection, as an SSE sync does.
+// Os dois hooks fazem fetch e mexem no IndexedDB, então são stubados; as listas são
+// mutáveis para um teste trocar uma sob uma seleção mantida, como faz um sync SSE.
 const { cultivarsState, standardsState } = vi.hoisted(() => ({
   cultivarsState: {
     cultivars: [] as { id: string; name: string; is_brs: boolean }[],
@@ -72,8 +72,8 @@ beforeEach(() => {
 
 type Hook = ReturnType<typeof useSPVCalculator>
 
-// The sequence every test needs to get an entry to assert against; pricePerKg is
-// overridable so two entries stay distinguishable.
+// A sequência que todo teste precisa para ter uma entrada; pricePerKg é sobrescrevível
+// para duas entradas continuarem distinguíveis.
 function addEntry(result: { current: Hook }, pricePerKg = '30', areaInput = '') {
   act(() => {
     result.current.setForm({
@@ -108,9 +108,9 @@ describe('useSPVCalculator comparisons', () => {
     expect(result.current.comparisons).toHaveLength(1)
     expect(result.current.comparisons[0].cultivarName).toBe('Marandu')
     expect(result.current.comparisons[0].standardName).toBe('Podium')
-    // The form survives so the user can tweak one field and add again.
+    // O form sobrevive para o usuário ajustar um campo e adicionar de novo.
     expect(result.current.form.cultivarName).toBe('Marandu')
-    // The result is cleared, forcing a fresh Calculate before adding again.
+    // O resultado é limpo, forçando um novo Calculate antes de adicionar de novo.
     expect(result.current.result).toBeNull()
   })
 
@@ -181,8 +181,8 @@ describe('useSPVCalculator BRS standards', () => {
     expect(result.current.standards).toEqual([{ id: 'b1', name: 'Ponto Alto', pms: {} }])
   })
 
-  // The endpoint would resolve to this brand itself, so its own standards already
-  // are the BRS standards — and they are already in memory.
+  // O endpoint resolveria para a própria marca, então os padrões dela já são os padrões
+  // BRS, e já estão em memória.
   it('shows its own standards for a BRS cultivar when the brand can sell BRS', () => {
     authState.brand = { id: 'brand-1', can_sell_brs: true }
     const { result } = renderHook(() => useSPVCalculator())
@@ -202,7 +202,7 @@ describe('useSPVCalculator BRS standards', () => {
     expect(result.current.standards).toEqual([{ id: 's1', name: 'Podium', pms: { c1: 8 } }])
   })
 
-  // A licensed brand never waits on, or fails at, a fetch it does not make.
+  // Uma marca licenciada nunca espera nem falha num fetch que não faz.
   it('reports neither loading nor error for a licensed brand', () => {
     authState.brand = { id: 'brand-1', can_sell_brs: true }
     const { result } = renderHook(() => useSPVCalculator())
@@ -214,13 +214,13 @@ describe('useSPVCalculator BRS standards', () => {
   })
 })
 
-// An SSE sync replaces the lists wholesale; a held selection that no longer resolved
-// left a blank select and a result computed against a deleted standard.
+// Um sync SSE troca as listas inteiras; uma seleção mantida que não resolvia mais
+// deixava o select em branco e um resultado calculado contra um padrão apagado.
 describe('useSPVCalculator stale selections', () => {
   beforeEach(() => {
     sessionStorage.clear()
     vi.restoreAllMocks()
-    // authState is module-level and the describe above leaves it licensed.
+    // authState é do módulo, e o describe acima o deixa licenciado.
     authState.brand = { id: 'brand-1', can_sell_brs: false }
   })
 
@@ -252,7 +252,7 @@ describe('useSPVCalculator stale selections', () => {
 
     expect(result.current.form.cultivarStandard).toBe('')
     expect(result.current.result).toBeNull()
-    // The cultivar itself still resolves, so the user only re-picks the standard.
+    // O cultivar ainda resolve, então o usuário só escolhe o padrão de novo.
     expect(result.current.form.cultivarName).toBe('Marandu')
     expect(toast).toHaveBeenCalledTimes(1)
   })
@@ -281,8 +281,8 @@ describe('useSPVCalculator stale selections', () => {
     expect(result.current.form.pricePerKg).toBe('30')
   })
 
-  // The lists are empty on every cold start, and the form is restored from
-  // sessionStorage before they land. Clearing there would wipe the user's work.
+  // As listas estão vazias em todo cold start, e o form é restaurado do sessionStorage
+  // antes de elas chegarem. Limpar ali apagaria o trabalho do usuário.
   it('leaves a restored selection alone while the lists are still empty', () => {
     sessionStorage.setItem(
       'spv-calculator-form',
@@ -297,8 +297,8 @@ describe('useSPVCalculator stale selections', () => {
     expect(result.current.form.cultivarStandard).toBe('s1')
   })
 
-  // Selecting a BRS cultivar swaps the whole list on purpose; the caller clears the
-  // standard itself, and the swap must not be read as a deletion in the meantime.
+  // Selecionar um cultivar BRS troca a lista inteira de propósito; quem chama limpa o
+  // padrão, e a troca não pode ser lida como exclusão nesse meio-tempo.
   it('stays silent while the BRS list for a newly selected BRS cultivar loads', () => {
     const toast = vi.spyOn(toaster, 'create')
     standardsState.brsStandardsLoading = true
@@ -317,8 +317,8 @@ describe('useSPVCalculator stale selections', () => {
   })
 })
 
-// Restore, edit and the cultivar sheet all hand the calculator a form from another
-// route: the numbers must come from today's standards, not a frozen snapshot.
+// Restaurar, editar e a ficha do cultivar entregam ao calculador um form de outra rota:
+// os números vêm dos padrões de hoje, não de um snapshot congelado.
 describe('useSPVCalculator loadEntry', () => {
   const loadable = (overrides: Partial<Hook['form']> = {}): Hook['form'] => ({
     ...emptyForm,
@@ -498,7 +498,7 @@ describe('useSPVCalculator target mode', () => {
 
     act(() => { result.current.calculate() })
 
-    // 30 x 10 / (8 g PMS: 125 x .99 x .9 x .8) = 3.367, up to 0.1.
+    // 30 x 10 / (8 g PMS: 125 x .99 x .9 x .8) = 3.367, arredondado a 0.1.
     expect(result.current.form.weightPerHectare).toBe('3,4')
     expect(result.current.result?.investmentPerHectare).toBe('102')
     expect(Number(result.current.result?.establishedPlantsPerM2)).toBeGreaterThanOrEqual(30)
@@ -518,8 +518,8 @@ describe('useSPVCalculator target mode', () => {
   })
 })
 
-// History is written after the result is on screen and in order, so each case waits for the
-// change notification of the write it caused rather than polling the store.
+// O histórico é gravado depois que o resultado está na tela, e em ordem; cada caso espera
+// a notificação da escrita que causou em vez de sondar o store.
 describe('useSPVCalculator history', () => {
   let brandCounter = 0
 
@@ -536,7 +536,7 @@ describe('useSPVCalculator history', () => {
     ...overrides,
   })
 
-  // A write left over from an earlier describe lands under 'brand-1', never in these reads.
+  // Uma escrita sobrando de um describe anterior cai em 'brand-1', nunca nestas leituras.
   beforeEach(() => {
     sessionStorage.clear()
     vi.restoreAllMocks()
@@ -545,8 +545,8 @@ describe('useSPVCalculator history', () => {
     authState.brand = { id: `history-brand-${brandCounter}`, can_sell_brs: false }
   })
 
-  // Keyed to this brand's put: a leftover write from an earlier describe also notifies, and on
-  // CI's slower runner it resolved the wait before this case's write landed.
+  // Atrelado ao put desta marca: uma escrita sobrando de um describe anterior também notifica,
+  // e no runner mais lento do CI resolvia a espera antes da escrita deste caso.
   const nextWrite = () => {
     const from = vi.mocked(putHistory).mock.calls.length
     return new Promise<void>((resolve) => {
@@ -593,7 +593,7 @@ describe('useSPVCalculator history', () => {
 
     const entries = await stored()
     expect(entries).toHaveLength(2)
-    // At least, not strictly: two writes in one millisecond share a timestamp.
+    // No mínimo, não estritamente: duas escritas no mesmo milissegundo têm o mesmo timestamp.
     const moved = entries.find((entry) => entry.form.pricePerKg === '30')!
     const other = entries.find((entry) => entry.form.pricePerKg === '40')!
     expect(moved.at).toBeGreaterThanOrEqual(other.at)
@@ -692,8 +692,8 @@ describe('useSPVCalculator history', () => {
     expect((await stored())[0].areaHa).toBe('12,5')
   })
 
-  // Every keystroke used to cost two readwrite transactions on a phone already busy
-  // painting; only the settled value is worth one.
+  // Cada tecla custava duas transações readwrite num celular já ocupado desenhando;
+  // só o valor assentado vale uma.
   it('typing an area writes the history once, after the typing settles', async () => {
     const { result } = renderHook(() => useSPVCalculator())
     await calculateWith(result, filled())
@@ -752,8 +752,8 @@ describe('useSPVCalculator history', () => {
     act(() => { result.current.calculate() })
 
     expect(result.current.result).not.toBeNull()
-    // The write is async, so a signed-in Calculate after it is the control: had the
-    // first one written, the count would be two by the time this one lands.
+    // A escrita é assíncrona, então um Calculate logado depois dela é o controle: se o
+    // primeiro tivesse gravado, a contagem seria dois quando este chegar.
     authState.brand = { id: `history-brand-${brandCounter}`, can_sell_brs: false }
     const signedIn = renderHook(() => useSPVCalculator())
     await calculateWith(signedIn.result, filled())

@@ -19,11 +19,11 @@ import type { ComparisonEntry } from '../types';
 
 interface ComparisonPdfDialogProps {
     entries: ComparisonEntry[];
-    /** Called only after the PDF actually reaches the user (share or download succeeded), with the names it carried. */
+    /** Chamado só depois que o PDF chega de fato ao usuário (compartilhado ou baixado), com os nomes que levou. */
     onPdfDelivered?: (client: ClientData) => void;
     /**
-     * Rebuilds a report from a stored history entry: no trigger and no form, the stored
-     * names are used and generation starts at once. onDone fires when the flow ends.
+     * Refaz um relatório de uma entrada salva no histórico: sem gatilho nem formulário, usa
+     * os nomes salvos e gera na hora. onDone dispara quando o fluxo termina.
      */
     reshare?: { clientData: ClientData; onDone: () => void };
 }
@@ -46,14 +46,14 @@ export function ComparisonPdfDialog({ entries, onPdfDelivered, reshare }: Compar
     const builtPdfRef = useRef<BuiltPdf | null>(null);
 
     const [a, b] = entries;
-    // One BRS cultivar on either side puts the whole document under the
-    // licensed-brand rules; there is no half-licensed report.
+    // Um cultivar BRS em qualquer lado põe o documento inteiro sob as regras da marca
+    // licenciada; não existe relatório meio licenciado.
     const liveIsBrs = entries.some(
         (entry) => cultivars.find((c) => c.name === entry.cultivarName)?.is_brs ?? false,
     );
 
-    // Frozen for the length of the flow: the cultivar list is replaced wholesale by
-    // an SSE sync, and one landing mid-dialog moves the watermark under the report.
+    // Congelado durante o fluxo: um sync SSE troca a lista de cultivares inteira, e um
+    // que chegue com o diálogo aberto troca a marca d'água sob o relatório.
     const openIsBrsRef = useRef(false);
     const isBrs = isOpen || previewUrl ? openIsBrsRef.current : liveIsBrs;
 
@@ -104,7 +104,7 @@ export function ComparisonPdfDialog({ entries, onPdfDelivered, reshare }: Compar
         });
     };
 
-    // Every delivery is a negotiation, reshares included; the history only skips the freeze.
+    // Toda entrega é uma negociação, reenvios inclusos; o histórico só pula o congelamento.
     const recordDelivery = (delivery: 'shared' | 'downloaded', client: ClientData) => {
         if (!a || !b) return;
         recordNegotiation({
@@ -112,7 +112,7 @@ export function ComparisonPdfDialog({ entries, onPdfDelivered, reshare }: Compar
             format: 'pdf',
             delivery,
             client,
-            // The PDF's own A then B, which is add order: reports count position 0.
+            // A e B do próprio PDF, que é a ordem de inclusão: os relatórios contam a posição 0.
             entries: [a, b].map((entry) => ({
                 form: entry.form,
                 result: entry.result,
@@ -122,7 +122,7 @@ export function ComparisonPdfDialog({ entries, onPdfDelivered, reshare }: Compar
         });
     };
 
-    // True once the preview is up, so a caller owning the flow knows when it has ended early.
+    // true quando a prévia abre, para quem controla o fluxo saber quando ele terminou cedo.
     const handleGenerate = async (): Promise<boolean> => {
         if (!a || !b) return false;
 
@@ -166,7 +166,7 @@ export function ComparisonPdfDialog({ entries, onPdfDelivered, reshare }: Compar
             }
 
             builtPdfRef.current = built;
-            // On generation, not delivery: the names were typed for this report either way.
+            // Na geração, não na entrega: os nomes foram digitados para este relatório de todo jeito.
             rememberTypedClient();
             setPreviewUrl(URL.createObjectURL(built.doc.output('blob')));
             setIsOpen(false);
@@ -180,12 +180,12 @@ export function ComparisonPdfDialog({ entries, onPdfDelivered, reshare }: Compar
         }
     };
 
-    // An effect event, so the stale-closure lint has nothing to chase: it reads the
-    // render it was started in, which is the one where the BRS lookup has settled.
+    // Um effect event, para o lint de closure obsoleta não ter o que perseguir: lê o
+    // render em que começou, aquele em que a busca BRS já assentou.
     const startReshare = useEffectEvent(async () => {
         openIsBrsRef.current = liveIsBrs;
         const started = await handleGenerate();
-        // The owner's "Preparando o PDF" would otherwise sit over the preview's share button.
+        // O "Preparando o PDF" do dono ficaria por cima do botão de compartilhar da prévia.
         dismissSnackbar();
         if (!started) reshare?.onDone();
     });
@@ -204,7 +204,7 @@ export function ComparisonPdfDialog({ entries, onPdfDelivered, reshare }: Compar
             setIsSharing(true);
             const { shareOrDownloadPdf } = await import('@/lib/pdf');
             const { outcome, messageCopied } = await shareOrDownloadPdf(builtPdfRef.current);
-            // A dismissed share sheet delivered nothing: keep the preview open.
+            // Uma folha de compartilhamento dispensada não entregou nada: mantém a prévia aberta.
             if (outcome === 'cancelled') return;
 
             toaster.create({

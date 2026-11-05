@@ -21,7 +21,7 @@ function readAcceptance(): LegalAcceptanceRecord | null {
 export function useLegalAcceptance() {
     const [stored] = useState(readAcceptance);
     const [accepted, setAccepted] = useState(stored?.version === LEGAL_VERSION);
-    // Someone who accepted an older version gets the short update dialog, not the welcome.
+    // Quem aceitou uma versão anterior vê o diálogo curto de atualização, não as boas-vindas.
     const isUpdate = stored !== null && !accepted;
 
     function accept() {
@@ -32,8 +32,8 @@ export function useLegalAcceptance() {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
         } catch {
-            // localStorage unavailable (private mode, etc.) — acceptance
-            // just won't persist across reloads; still let them through.
+            // localStorage indisponível (modo privado etc.): o aceite não persiste entre
+            // recargas, mas a pessoa passa mesmo assim.
         }
         setAccepted(true);
     }

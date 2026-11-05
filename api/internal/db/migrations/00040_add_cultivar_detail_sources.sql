@@ -1,9 +1,8 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- One cultivar cites several references in precedence order, so the single source
--- becomes a list of one. The four columns stay for a rollback to an older image,
--- which reads them; a later cleanup migration drops them.
+-- Uma cultivar cita várias referências em ordem de precedência, então a fonte única vira lista de um.
+-- As quatro colunas ficam para um rollback a uma imagem anterior, que as lê; uma migration de limpeza as apaga.
 ALTER TABLE cultivar_details
     ADD COLUMN sources jsonb NOT NULL DEFAULT '[]',
     ADD CONSTRAINT sources_is_array CHECK (jsonb_typeof(sources) = 'array');

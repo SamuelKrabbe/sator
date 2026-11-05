@@ -2,21 +2,21 @@ import type { PdfLayoutSpec } from './layout'
 
 export interface LogoSlot {
   url: string | null
-  // null: nothing may stand in for this logo (a BRS licence holder's), so the report is refused.
+  // null: nada pode substituir este logo (o de um licenciado BRS), então o relatório é recusado.
   fallback: string | null
-  // Where clicking the stamp leads; the stand-in has its own site.
+  // Para onde leva o clique no carimbo; o substituto tem site próprio.
   link?: string
   fallbackLink?: string
 }
 
 export interface LoadedLogo {
   dataUrl: string
-  // Where the bytes came from: two slots that fell back share one source.
+  // De onde vieram os bytes: dois slots que caíram no substituto dividem uma fonte.
   source: string
   link?: string
 }
 
-// The logos a report stamps, in order, or null when one with no stand-in failed.
+/** Os logos que um relatório carimba, em ordem, ou null quando um sem substituto falhou. */
 export async function loadLogos(
   slots: LogoSlot[],
   fetchImage: (url: string) => Promise<string>,
@@ -41,7 +41,7 @@ export async function loadLogos(
   return distinctLogos(loaded)
 }
 
-// One stamp per distinct source, in order: two failed logos must not print Basso twice.
+// Um carimbo por fonte distinta, em ordem: dois logos falhos não podem imprimir a Basso duas vezes.
 export function distinctLogos(logos: LoadedLogo[]): LoadedLogo[] {
   const seen = new Set<string>()
   return logos.filter((logo) => {
@@ -57,8 +57,8 @@ export interface FooterSlot {
   height: number
 }
 
-// One height for every footer logo, a wide wordmark capped so it cannot crowd the row,
-// and the whole row shrunk to the content width when a narrow page cannot hold it.
+// Uma altura para todo logo do rodapé, um logotipo largo limitado para não apertar a
+// fileira, e a fileira encolhida à largura do conteúdo quando a página estreita não a comporta.
 export function layoutFooterLogos(aspects: number[], layout: PdfLayoutSpec): FooterSlot[] {
   const { logoHeight, logoMaxWidth, logoGap } = layout.footer
   const widths = aspects.map((a) => Math.min(logoHeight * a, logoMaxWidth))

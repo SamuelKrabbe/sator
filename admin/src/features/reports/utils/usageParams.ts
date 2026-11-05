@@ -11,16 +11,16 @@ export function parseUsageDimension(raw: string | null): UsageDimension {
   return USAGE_DIMENSIONS.find((d) => d === raw) ?? DEFAULT_USAGE_DIMENSION;
 }
 
-// The negotiations page reads the same URL, so copying these keys lands on the same period.
+// A página de negociações lê a mesma URL, então copiar estas chaves cai no mesmo período.
 const LINKED_KEYS = ["range", "from", "to", "compare", "brand", "partner", "state"] as const;
 
-/** The negotiations report for the period and filters this page is showing. */
+/** O relatório de negociações para o período e os filtros que esta página mostra. */
 export function negotiationsLink(search: URLSearchParams): string {
   const next = new URLSearchParams();
   for (const key of LINKED_KEYS) {
     const value = search.get(key);
     if (!value) continue;
-    // A preset ignores from/to; a stale pair left in the URL must not leak into the link.
+    // Um preset ignora from/to; um par velho deixado na URL não pode vazar para o link.
     if ((key === "from" || key === "to") && search.get("range") !== "custom") continue;
     next.set(key, value);
   }

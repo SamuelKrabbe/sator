@@ -10,11 +10,9 @@ CREATE TABLE partner_brands (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     
-    -- Ensures the code is exactly 4 digits (0-9)
     CHECK (code ~ '^[0-9]{4}$')
 );
 
--- Index the foreign key for fast lookups when fetching a partner's brands
 CREATE INDEX idx_partner_brands_partner_id ON partner_brands(partner_id);
 -- +goose StatementEnd
 

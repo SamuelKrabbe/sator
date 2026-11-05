@@ -25,7 +25,7 @@ func (r *recordedSignals) RevokeSessions(_ string, id string, _ string) {
 func (r *recordedSignals) RefreshSessions(_ string, id string) { r.refreshed = append(r.refreshed, id) }
 func (r *recordedSignals) RefreshAllSessions(string)           {}
 
-// Basso owns Ponto Alto and holds a code for it; Vetmais resells it.
+// Basso é dona da Ponto Alto e tem um código dela; Vetmais a revende.
 type brandFixture struct {
 	pool         *pgxpool.Pool
 	q            *sqlc.Queries

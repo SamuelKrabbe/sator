@@ -21,7 +21,7 @@ export const Toaster = () => {
             base: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + {spacing.4})`,
             lg: "{spacing.4}",
           },
-          // M3 stacks a snackbar above the FAB rather than over it.
+          // O M3 empilha o snackbar acima do FAB, não sobre ele.
           "body:has([data-create-fab]) &": {
             [TOAST_BOTTOM_VAR]: {
               base: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + ${FAB_SIZE} + {spacing.8})`,

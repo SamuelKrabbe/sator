@@ -38,8 +38,8 @@ vi.mock('react-router-dom', async (importOriginal) => ({
     useNavigate: () => navigateMock,
 }))
 
-// Same requirement as SignIn.test.tsx: Footer reads the seller from useAuth(), which AuthProvider
-// fills with getPartnerByID.
+// Mesma exigência do SignIn.test.tsx: o Footer lê o vendedor de useAuth(), que o
+// AuthProvider preenche com getPartnerByID.
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
 }))
@@ -53,16 +53,16 @@ vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
 }))
 
-// Only getMe and login are replaced: logout and the refresh wrapper are used across
-// the app that renderApp mounts.
+// Só getMe e login são trocados: logout e o wrapper de refresh são usados por todo
+// o app que renderApp monta.
 vi.mock('@/features/auth/api', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/features/auth/api')>()),
     getMe: getMeMock,
     login: loginMock,
 }))
 
-// Spies on the real cache clearing rather than replacing it, so other tests keep
-// the behaviour.
+// Espiona a limpeza de cache real em vez de substituí-la, para os outros testes
+// manterem o comportamento.
 vi.mock('@/features/standards', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/features/standards')>()
     return {
@@ -128,8 +128,8 @@ describe('AuthProvider partner re-sync', () => {
         expect(deleteAllStandards).toHaveBeenCalled()
     })
 
-    // The logos are the brand's own artwork, cached for offline reports; the next
-    // sign-in on this device must not inherit them.
+    // Os logos são arte da própria marca, em cache para relatórios offline; o próximo
+    // login neste aparelho não pode herdá-los.
     it('empties the cached logo bytes on sign-out', async () => {
         acceptLegalTerms()
         seedBrand()
@@ -145,8 +145,8 @@ describe('AuthProvider partner re-sync', () => {
         })
     })
 
-    // The worker's API cache is keyed by URL alone, so the next brand would be served this
-    // one's responses offline; a forced end (not just the Sair button) has to sweep it too.
+    // O cache de API do worker é indexado só pela URL, então a próxima marca receberia offline
+    // as respostas desta; um fim forçado (não só o botão Sair) também precisa limpá-lo.
     it('sweeps the worker API cache and the stored event cursor when the session ends', async () => {
         acceptLegalTerms()
         seedBrand()
@@ -161,7 +161,7 @@ describe('AuthProvider partner re-sync', () => {
         await waitFor(async () => expect(await getLastEventID()).toBeNull())
     })
 
-    // Blocked site data rejects every clear; a bare `void` leaves each one unhandled.
+    // Dados do site bloqueados rejeitam todo clear; um `void` puro deixa cada um sem tratamento.
     it('warns instead of leaving an unhandled rejection when a cache clear fails on sign-out', async () => {
         acceptLegalTerms()
         seedBrand()
@@ -181,8 +181,8 @@ describe('AuthProvider partner re-sync', () => {
         warn.mockRestore()
     })
 
-    // useSpvCalculator restores the result card from this key, so a survivor would
-    // show the previous brand's numbers to the next sign-in in the same tab.
+    // useSpvCalculator restaura o card de resultado desta chave, então uma sobra mostraria
+    // os números da marca anterior ao próximo login na mesma aba.
     it('drops the stored calculator result and comparisons on sign-out', async () => {
         acceptLegalTerms()
         seedBrand()
@@ -201,7 +201,7 @@ describe('AuthProvider partner re-sync', () => {
         expect(sessionStorage.getItem('spv-calculator-area')).toBeNull()
     })
 
-    // A stamp surviving a sign-out would date the next brand's offline data with this one's.
+    // Um carimbo que sobrevive ao logout dataria os dados offline da próxima marca com os desta.
     it('clears the sync stamps on sign-out', async () => {
         acceptLegalTerms()
         seedBrand()
@@ -217,7 +217,7 @@ describe('AuthProvider partner re-sync', () => {
         removeItem.mockRestore()
     })
 
-    // History carries client names; the next code signing in on this device must not see them.
+    // O histórico guarda nomes de clientes; o próximo código a entrar neste aparelho não pode vê-los.
     it('empties the local history, client suggestions and history session on sign-out', async () => {
         acceptLegalTerms()
         seedBrand()
@@ -268,7 +268,7 @@ describe('AuthProvider partner re-sync', () => {
     })
 })
 
-// AuthProvider mounts above every error boundary, so a throw here is a white screen.
+// O AuthProvider monta acima de todo error boundary, então um throw aqui é tela branca.
 describe('AuthProvider with blocked localStorage', () => {
     const spies: Array<{ mockRestore: () => void }> = []
 
@@ -314,8 +314,8 @@ describe('AuthProvider with blocked localStorage', () => {
     })
 })
 
-// The refresh token is already dead server-side when this arrives; without it the
-// user keeps working for the rest of the access token's life.
+// O refresh token já está morto no servidor quando isto chega; sem isto o usuário
+// segue trabalhando pelo resto da vida do access token.
 describe('AuthProvider session revocation', () => {
     it('signs out when the server revokes this brand\'s sessions', async () => {
         acceptLegalTerms()
@@ -346,8 +346,8 @@ describe('AuthProvider session revocation', () => {
         })
     })
 
-    // revokedAt only moves forward, so a second sign-in in the same page sees the same
-    // stale timestamp; signing out again would lock the brand out until a reload.
+    // revokedAt só avança, então um segundo login na mesma página vê o mesmo carimbo
+    // velho; deslogar de novo trancaria a marca fora até um reload.
     it('lets the brand sign in again while the revoke timestamp still stands', async () => {
         acceptLegalTerms()
         getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
@@ -356,7 +356,7 @@ describe('AuthProvider session revocation', () => {
         const user = userEvent.setup()
         renderApp('/sign-in', { revokedAt: Date.now() })
 
-        // Zag's auto-advance drops characters under jsdom, so each cell is typed alone.
+        // O auto-advance do zag perde caracteres no jsdom, então cada célula é digitada sozinha.
         const cells = screen.getAllByRole('textbox') as HTMLInputElement[]
         for (let i = 0; i < 4; i++) {
             await user.click(cells[i])
@@ -370,8 +370,8 @@ describe('AuthProvider session revocation', () => {
         expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull()
     })
 
-    // A device nobody signed out of (data cleared, cookie lapsed offline) can still hold the
-    // last brand's cached API responses; taking a different brand is the moment to drop them.
+    // Um aparelho de que ninguém saiu (dados limpos, cookie expirado offline) ainda pode guardar
+    // respostas em cache da última marca; entrar com outra marca é a hora de descartá-las.
     it('sweeps the worker API cache when a different brand signs in', async () => {
         acceptLegalTerms()
         getPartnerByIDMock.mockResolvedValue({ id: 'partner-1', name: 'Partner', is_active: true })
@@ -401,8 +401,8 @@ describe('AuthProvider session revocation', () => {
         expect(clearApiCache).not.toHaveBeenCalled()
     })
 
-    // The SSE frame only reaches a live stream. A phone that was backgrounded or
-    // offline through the revoke hears nothing, so the 403 is the real kick.
+    // O frame SSE só chega a um stream vivo. Um celular em segundo plano ou offline
+    // durante a revogação não ouve nada, então o 403 é o que de fato derruba.
     it('signs out when a call reports the sessions were revoked', async () => {
         acceptLegalTerms()
         seedBrand()
@@ -438,8 +438,8 @@ describe('AuthProvider session revocation', () => {
         expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
     })
 
-    // An offline-first client can sit for hours making no request at all, so
-    // returning to the foreground has to ask the server whether it still exists.
+    // Um cliente offline-first pode passar horas sem fazer requisição, então voltar
+    // ao primeiro plano precisa perguntar ao servidor se a sessão ainda existe.
     it('re-checks the session when the app returns to the foreground', async () => {
         acceptLegalTerms()
         seedBrand()
@@ -475,8 +475,8 @@ describe('AuthProvider session revocation', () => {
     })
 })
 
-// A dead refresh token used to leave the cached brand on screen while every call
-// behind it failed, with no way back but signing out by hand.
+// Um refresh token morto deixava a marca em cache na tela enquanto toda chamada
+// por trás falhava, sem saída além de deslogar à mão.
 describe('AuthProvider session expiry', () => {
     it('signs out with a reason when the server no longer knows the session', async () => {
         acceptLegalTerms()

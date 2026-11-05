@@ -17,13 +17,15 @@ export function getPMS(
 
   const standard = standards.find(s => s.id === form.cultivarStandard)
   const recorded = standard?.pms[cultivar.id]
-  // No recorded value is not an error: the user types it, exactly as 'other' does.
+  // Sem valor registrado não é erro: o usuário digita, exatamente como em 'other'.
   if (recorded === undefined) return parseNumber(form.customPMS ?? '', language)
   return recorded
 }
 
-// Editable for the explicit "Other" option or a standard with no recorded PMS.
-// Computed from form and standards, so a cultivar change stays correct.
+/**
+ * Editável na opção explícita "Outro" ou num padrão sem PMS registrado. Calculado de
+ * form e standards, para continuar correto quando a cultivar muda.
+ */
 export function isCustomStandard(
   form: Pick<FormState, 'cultivarStandard'>,
   cultivar: CultivarResponse | undefined,
@@ -46,8 +48,10 @@ export interface RawResult {
   pms: number
 }
 
-// Shared with the comparison so the arithmetic exists once and nothing rounds
-// before a view formats it. Callers pass the PMS: a snapshot carries no standards.
+/**
+ * Compartilhado com a comparação para a aritmética existir uma vez e nada arredondar antes
+ * de uma view formatar. Quem chama passa o PMS: um snapshot não carrega standards.
+ */
 export function computeRawResults(form: FormState, pms: number, language: Language): RawResult {
   const viability = parsePercentage(form.viability, language)
   const germination = parsePercentage(form.germination, language)
@@ -97,15 +101,17 @@ export function calculateResults(
     pureAndViableSeedsPerLinearM: raw.pureAndViableSeedsPerLinearM.toString(),
     establishedPlantsPerM2: raw.establishedPlantsPerM2.toString(),
     establishedPlantsPerLinearM: raw.establishedPlantsPerLinearM.toString(),
-    // Money keeps its 2-decimal fix: the price input is already 2-decimal, and
-    // a float artefact in a currency string is a bug report.
+    // Dinheiro mantém o fix de 2 casas: o campo de preço já tem 2 casas, e um
+    // artefato de float numa string de moeda é bug report.
     investmentPerHectare: Number(raw.investmentPerHectare.toFixed(2)).toString(),
     pms: raw.pms.toString(),
   }
 }
 
-// In target mode the kg/ha is derived, so the forward calculation runs on a form carrying it.
-// Null when the requirement cannot be computed.
+/**
+ * No modo meta o kg/ha é derivado, então o cálculo direto roda sobre um form que o carrega.
+ * Null quando a exigência não pode ser calculada.
+ */
 export function resolveQuantity(
   form: FormState,
   cultivar: CultivarResponse,
@@ -139,8 +145,8 @@ export function isFormValid(
 
   if (!commonFieldsValid) return false;
 
-  // Derived from form, cultivar and standards, not from customPMS's null-ness, which
-  // only resynchronizes on a standard change.
+  // Derivado de form, cultivar e standards, não de customPMS ser null, que só
+  // ressincroniza quando o padrão muda.
   if (isCustomStandard(form, cultivar, standards) && !!validatePositive(form.customPMS ?? '', language)) {
     return false;
   }

@@ -17,8 +17,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// Nil embed: any unstubbed method panics loudly. mu guards setResetCalls because
-// RequestPasswordReset writes it from a background goroutine.
+// Embed nil: qualquer método sem stub dá panic explícito. mu protege setResetCalls porque
+// RequestPasswordReset escreve nele de uma goroutine em background.
 type fakeUserQuerier struct {
 	sqlc.Querier
 	byEmail      map[string]sqlc.GetUserByEmailRow
@@ -65,8 +65,8 @@ func (f *fakeUserQuerier) ResetUserPassword(_ context.Context, arg sqlc.ResetUse
 	return arg.ID, nil
 }
 
-// The write is dispatched from a goroutine, so it is not observable the instant
-// RequestPasswordReset returns.
+// A escrita sai de uma goroutine, então não é observável no instante em que
+// RequestPasswordReset retorna.
 func waitForSetResetCalls(t *testing.T, q *fakeUserQuerier, n int) []sqlc.SetUserResetTokenParams {
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
@@ -82,8 +82,8 @@ func waitForSetResetCalls(t *testing.T, q *fakeUserQuerier, n int) []sqlc.SetUse
 	}
 }
 
-// fakeTokenStore is a minimal genericauth.TokenStore that records whether
-// RevokeAllRefreshTokensBySubject was called, and for which subject.
+// fakeTokenStore é um genericauth.TokenStore mínimo que registra se
+// RevokeAllRefreshTokensBySubject foi chamado, e para qual subject.
 type fakeTokenStore struct {
 	revokeCalled       bool
 	revokedSubjectID   string
@@ -117,7 +117,7 @@ func testConfig() *config.Config {
 func newTestService(q *fakeUserQuerier, store *fakeTokenStore) *UserAuthService {
 	cfg := testConfig()
 	a := genericauth.NewAuthService(store, nil, cfg)
-	emailer := user.NewEmailService(cfg) // no Resend creds configured -> SendPasswordReset/SendInvite no-op
+	emailer := user.NewEmailService(cfg) // sem credenciais do Resend -> SendPasswordReset/SendInvite não fazem nada
 	return NewUserAuthService(a, q, cfg, emailer)
 }
 
@@ -171,8 +171,8 @@ func TestRequestPasswordReset_KnownEmailSetsTokenWithOneHourExpiry(t *testing.T)
 	if err != nil {
 		t.Fatalf("expected nil, got %v", err)
 	}
-	// Take "after" once the goroutine has landed: the expiry is computed inside it,
-	// not before it starts.
+	// Pega "after" só depois que a goroutine terminou: a expiração é calculada dentro dela,
+	// não antes de começar.
 	calls := waitForSetResetCalls(t, q, 1)
 	after := time.Now()
 	if len(calls) != 1 {
@@ -257,8 +257,8 @@ func TestResetPassword_SuccessHashesPasswordAndRevokesAllSessions(t *testing.T) 
 	}
 }
 
-// A reset is how a staff member locks out whoever took the account; a new password
-// with the old sessions still alive is that attacker kept in.
+// Um reset é como o staff tranca fora quem tomou a conta; senha nova com as sessões
+// antigas vivas mantém esse atacante dentro.
 func TestResetPassword_KeepsTheOldPasswordWhenSessionsCannotBeRevoked(t *testing.T) {
 	token := uuid.New()
 	q := &fakeUserQuerier{byResetToken: map[uuid.UUID]sqlc.User{token: {ID: uuid.New()}}}

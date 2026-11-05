@@ -148,8 +148,8 @@ beforeEach(() => {
     getUsersMock.mockResolvedValue([])
     getStandardsMock.mockResolvedValue([])
 
-    // Stub matchMedia wide: the compact header layout is HeaderActionOverlay's own
-    // test, and these flows need the controls inline.
+    // matchMedia largo: o layout compacto do cabeçalho é teste do próprio HeaderActionOverlay, e
+    // estes fluxos precisam dos controles em linha.
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
         matches: true,
         media: query,
@@ -162,8 +162,7 @@ beforeEach(() => {
     }))
 })
 
-// Navigates by href; the lookup retries because MobileNav is not mounted the
-// instant loginAs resolves.
+// Navega por href; a busca repete porque o MobileNav não está montado no instante em que loginAs resolve.
 async function loginAndGoToBrands() {
     loginMock.mockResolvedValue(authUser())
     getMeMock.mockResolvedValueOnce(null)
@@ -179,8 +178,8 @@ async function loginAndGoToBrands() {
     })
     fireEvent.click(brandsLink)
 
-    // The page title lives in the app bar as text, so scope to the banner — the same
-    // word is also a nav link label.
+    // O título da página fica na app bar como texto, então restringe ao banner: a mesma palavra
+    // também é rótulo de link da navegação.
     await waitFor(() =>
         expect(within(screen.getByRole('banner')).getByText('Marcas')).toBeInTheDocument(),
     )
@@ -189,7 +188,7 @@ async function loginAndGoToBrands() {
 }
 
 
-// Card actions live behind a ⋮ menu now: open it, then pick the named item.
+// As ações do card ficam atrás de um menu ⋮: abre-o e escolhe o item pelo nome.
 async function pickCardAction(
     testUser: ReturnType<typeof userEvent.setup>,
     name: string | RegExp,
@@ -265,7 +264,7 @@ describe('BrandsList flow', () => {
 
         await screen.findByText('Nova Safra')
 
-        // Only the list's own filter exists yet, so a plain combobox lookup is unambiguous.
+        // Por ora só existe o filtro da lista, então buscar um combobox qualquer não é ambíguo.
         await testUser.click(screen.getByRole('combobox'))
         await testUser.click(await screen.findByRole('option', { name: 'Green Fields', hidden: true }))
 
@@ -273,7 +272,7 @@ describe('BrandsList flow', () => {
         expect(screen.getByText('Ponto Alto')).toBeInTheDocument()
     })
 
-    // A full CRUD sequence through dialogs outruns the 5000ms default on CI's runner.
+    // Uma sequência CRUD completa por diálogos estoura o padrão de 5000ms no runner do CI.
     it('runs a full create -> update -> delete cycle on a brand, requiring a partner to be picked', async () => {
         acceptLegalTerms()
         serverPartners = [partner()]
@@ -288,17 +287,16 @@ describe('BrandsList flow', () => {
 
         await screen.findByText('Nenhuma marca ainda')
 
-        // --- Create ---
         await testUser.click((await screen.findAllByText('Adicionar marca'))[0].closest('button') as HTMLButtonElement)
 
         const nameInput = await screen.findByPlaceholderText('Nome da marca')
 
-        // The filter's select shares the accessible name "Partner"; the dialog's is the one inside it.
+        // O select do filtro tem o mesmo nome acessível "Partner"; o do diálogo é o que está dentro dele.
         const dialog = nameInput.closest('[role="dialog"]') as HTMLElement
         const dialogPartnerSelect = within(dialog).getByRole('combobox')
 
-        // Submit is disabled until a partner is picked, even with every other
-        // field filled in — this is the whole point of the picker.
+        // Enviar fica desabilitado até escolher um parceiro, mesmo com todo o resto preenchido: é a razão
+        // de existir do seletor.
         await testUser.click(dialogPartnerSelect)
         await testUser.click(await screen.findByRole('option', { name: 'Acme Seeds', hidden: true }))
 
@@ -319,7 +317,6 @@ describe('BrandsList flow', () => {
         )
         expect(createBrandMock.mock.calls[0][1]).not.toHaveProperty('code')
 
-        // --- Update ---
         const updated = { ...created, name: 'Nova Safra Renamed' }
         updateBrandMock.mockImplementation(async () => {
             serverBrands = serverBrands.map((b) => (b.id === created.id ? updated : b))
@@ -341,7 +338,6 @@ describe('BrandsList flow', () => {
             ),
         )
 
-        // --- Delete ---
         deleteBrandMock.mockImplementation(async () => {
             serverBrands = serverBrands.filter((b) => b.id !== created.id)
         })
@@ -365,14 +361,14 @@ describe('BrandsList flow', () => {
         await loginAndGoToBrands()
 
         const plate = await screen.findByTestId('brand-logo-plate')
-        // Read off the DOM rather than guessed. Asserting the variable, not a computed
-        // colour, is what catches a regression to a hardcoded gray.
+        // Lido do DOM, não adivinhado. Afirmar a variável, não uma cor calculada, é o que pega uma
+        // regressão para um cinza fixo.
         expect(plate).toHaveStyle({ background: 'var(--chakra-colors-logo-plate)' })
     })
 })
 
 describe('Brands and their codes', () => {
-    // Counted from the live code list: a code write sends no `brands` event, so codes_count goes stale.
+    // Contado da lista viva de códigos: gravar um código não envia evento `brands`, então codes_count envelhece.
     it('shows how many codes sell each brand, from the live code list', async () => {
         acceptLegalTerms()
         serverPartners = [partner()]
@@ -445,8 +441,8 @@ describe('BrandPage', () => {
         await testUser.click(screen.getByRole('button', { name: /Ver o logo de Sementes Germano Golden/i }))
         expect(await screen.findByRole('radio', { name: /escuro/i })).toBeInTheDocument()
 
-        // The focus trap restores focus on a timer; leaving the dialog open lets
-        // that fire after jsdom has torn the document down.
+        // O focus trap devolve o foco num timer; deixar o diálogo aberto o faz disparar depois que o
+        // jsdom desmontou o documento.
         await testUser.keyboard('{Escape}')
         await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
     })
@@ -473,8 +469,8 @@ describe('BrandPage', () => {
             ),
         )
 
-        // The focus trap restores focus on a timer; leaving the dialog open lets
-        // that fire after jsdom has torn the document down.
+        // O focus trap devolve o foco num timer; deixar o diálogo aberto o faz disparar depois que o
+        // jsdom desmontou o documento.
         await testUser.keyboard('{Escape}')
         await waitFor(() => expect(screen.queryByRole('radio', { name: /escuro/i })).not.toBeInTheDocument())
     })
@@ -487,7 +483,7 @@ describe('BrandPage', () => {
         await openBrandPage('/brands/brand-1')
 
         const about = await screen.findByRole('region', { name: 'Sobre' })
-        // Partners arrive on their own fetch, after the brand.
+        // Os parceiros chegam pela própria requisição, depois da marca.
         expect(await within(about).findByRole('link', { name: 'Basso' })).toHaveAttribute('href', '/partners/partner-1')
         expect(within(about).getByText('Cultivares BRS').nextElementSibling).toHaveTextContent('Sim')
         expect(within(about).getByText('Marca padrão BRS').nextElementSibling).toHaveTextContent('Não')
@@ -505,13 +501,13 @@ describe('BrandPage', () => {
 
         await openBrandPage('/brands/brand-1?tab=codes')
 
-        // A reseller's code sells the brand too, so it belongs on the brand's tab.
+        // O código de uma revenda também vende a marca, então pertence à aba da marca.
         expect(await screen.findByText('1111')).toBeInTheDocument()
         expect(screen.getByText('2222')).toBeInTheDocument()
         expect(screen.queryByText('3333')).not.toBeInTheDocument()
         expect(screen.getByRole('tab', { name: 'Códigos · 2' })).toHaveAttribute('aria-selected', 'true')
-        // The brand is the page; a reseller is still worth filtering by.
-        // PageActions mounts a commit after its slot does: wait on what should be there first.
+        // A marca é a página; ainda vale filtrar por revenda.
+        // PageActions monta um commit depois do slot: espere primeiro pelo que deve estar lá.
         expect(await screen.findByRole('combobox', { name: 'Filtrar por parceiro' })).toBeInTheDocument()
         expect(screen.queryByRole('combobox', { name: 'Filtrar por marca' })).not.toBeInTheDocument()
     })
@@ -529,7 +525,7 @@ describe('BrandPage', () => {
         expect(getStandardsMock).toHaveBeenCalledWith('brand-1')
     })
 
-    // The page's error is the partners sync's; retrying brands alone left it stuck.
+    // O erro da página é da sincronização de parceiros; repetir só as marcas o deixava preso.
     it('recovers from a failed partners sync on retry', async () => {
         acceptLegalTerms()
         serverBrands = [brand({ id: 'brand-1', name: 'Ponto Alto' })]

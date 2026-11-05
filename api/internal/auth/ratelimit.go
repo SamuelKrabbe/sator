@@ -12,7 +12,7 @@ type loginAttempt struct {
 	expiresAt time.Time
 }
 
-// In-memory per-key login limiter, shared by the staff and brand auth systems.
+// RateLimiter limita logins por chave, em memória; os sistemas de auth de staff e de marca o compartilham.
 type RateLimiter struct {
 	mut       sync.Mutex
 	attempts  map[string]loginAttempt
@@ -51,8 +51,8 @@ func (rl *RateLimiter) Allow(key string) error {
 	return nil
 }
 
-// Reports a spent budget without charging one, for gating on a bucket something
-// else fills.
+// Exhausted informa se o limite acabou sem consumir tentativa, para barrar com base
+// num balde que outra coisa enche.
 func (rl *RateLimiter) Exhausted(key string) bool {
 	rl.mut.Lock()
 	defer rl.mut.Unlock()
@@ -70,8 +70,8 @@ func (rl *RateLimiter) Reset(key string) {
 	delete(rl.attempts, key)
 }
 
-// Sweeps at most once per window: without it every distinct key ever seen left a
-// permanent entry for the life of the process.
+// Varre no máximo uma vez por janela: sem isso, cada chave já vista ficava para
+// sempre na memória do processo.
 func (rl *RateLimiter) sweepLocked(now time.Time) {
 	if now.Sub(rl.lastSweep) < rl.window {
 		return

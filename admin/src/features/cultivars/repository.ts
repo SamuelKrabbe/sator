@@ -16,8 +16,8 @@ export const CultivarsRepository = {
   getCachedCultivarByID: (id: string) => cultivarCache.getCachedCultivarByID(id),
   getCachedDetailsByCultivarID: (cultivarId: string) => detailsCache.getCachedCultivarDetailsByCultivarID(cultivarId),
 
-  // The update replaces non-text columns, so a cached record could overwrite newer
-  // values. No details on the server means the cache is stale too: a PATCH to a dead row.
+  // O update substitui as colunas que não são texto, então um registro em cache poderia sobrescrever
+  // valores mais novos. Sem detalhes no servidor o cache também está velho: seria PATCH numa linha morta.
   async refreshDetails(cultivarId: string): Promise<CultivarDetailsResponse | null> {
     const { details } = await api.getCultivarWithDetailsByID(cultivarId);
     if (details) {
@@ -68,8 +68,7 @@ export const CultivarsRepository = {
     await detailsCache.deleteCachedCultivarDetailsByID(detailsId);
   },
 
-  // Leverages the unified `/detailed` endpoint to refresh both stores in a
-  // single network trip instead of using multi-step loops.
+  // Um só GET em `/detailed` atualiza os dois stores numa ida à rede.
   async syncDomainWithServer(): Promise<CultivarResponse[]> {
     const detailedList = await api.getCultivarsWithDetails();
 

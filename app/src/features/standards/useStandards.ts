@@ -1,5 +1,7 @@
 import { useStandardsContext } from "./context/StandardsContext";
 
-// One bootstrap and one SSE listener for the whole app: this used to run per call
-// site, and it has two.
+/**
+ * Um bootstrap e um listener SSE para o app inteiro: isto rodava por ponto de uso,
+ * e são dois.
+ */
 export const useStandards = useStandardsContext;

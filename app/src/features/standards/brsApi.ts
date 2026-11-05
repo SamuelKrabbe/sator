@@ -20,8 +20,10 @@ async function cacheBrsStandards(standards: StandardWithPms[], sessionBrandId: s
   });
 }
 
-// Resolved BRS standards mean nothing outside the session that fetched them, so
-// logout clears this store like the plain one.
+/**
+ * Padrões BRS resolvidos não valem fora da sessão que os buscou, então o logout
+ * limpa este store como o comum.
+ */
 export async function deleteAllBrsStandards(): Promise<void> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
@@ -32,8 +34,10 @@ export async function deleteAllBrsStandards(): Promise<void> {
   });
 }
 
-// Another brand's cache is no cache at all — treat the mismatch as a miss. Exported
-// so the caller can paint from cache before the network answers.
+/**
+ * Cache de outra marca não é cache: a divergência conta como miss. Exportado para
+ * quem chama pintar do cache antes de a rede responder.
+ */
 export async function getCachedBrsStandards(sessionBrandId: string): Promise<StandardWithPms[]> {
   const db = await openDB();
   const cached = await new Promise<CachedBrsStandard[]>((resolve, reject) => {
@@ -48,15 +52,17 @@ export async function getCachedBrsStandards(sessionBrandId: string): Promise<Sta
   return cached.map((s) => ({ id: s.id, name: s.name, pms: s.pms }));
 }
 
-// Network only: the caller holds the cache and decides on falling back. isCurrent is
-// asked once the response is in, so a session that ended mid-flight writes nothing.
+/**
+ * Só rede: quem chama tem o cache e decide o fallback. isCurrent é consultado com a
+ * resposta em mãos, para uma sessão encerrada no meio do voo não gravar nada.
+ */
 export async function getBrsStandards(
   sessionBrandId: string,
   isCurrent: () => boolean,
 ): Promise<StandardWithPms[]> {
   const res = await withRefresh(() => jsonFetch(ENDPOINT, "GET"));
-  // No default BRS brand configured: an empty dropdown that falls through to
-  // the "Other" custom-PMS option, not an error state.
+  // Sem marca BRS padrão configurada: dropdown vazio que cai na opção "Outro" de PMS
+  // customizado, não um estado de erro.
   if (res.status === 404) return [];
   const standards = await parseResponse<StandardWithPms[]>(res, "Failed to fetch BRS standards");
   if (isCurrent()) await cacheBrsStandards(standards, sessionBrandId);

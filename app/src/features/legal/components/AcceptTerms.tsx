@@ -91,7 +91,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
       pt="max(env(safe-area-inset-top), 2rem)"
       pb="max(env(safe-area-inset-bottom), 2rem)"
     >
-      {/* Subtle background pattern — matches SignIn */}
+      {/* Padrão de fundo sutil, igual ao do SignIn */}
       <Box
         position="fixed"
         inset={0}
@@ -115,7 +115,6 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
         boxShadow={{ _light: "0 8px 40px -8px rgba(0,0,0,0.12)", _dark: "0 8px 40px -8px rgba(0,0,0,0.5)" }}
         overflow="hidden"
       >
-        {/* Top accent bar */}
         <Box h="4px" bg="primary" />
 
         <VStack gap={6} p={{ base: 6, md: 8 }} align="stretch">
@@ -178,7 +177,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
           >
             <Checkbox.HiddenInput />
             <Checkbox.Control
-              // outline, not border: the unchecked box must clear 3:1 on the surface.
+              // outline, não border: a caixa desmarcada precisa de contraste 3:1 sobre a superfície.
               borderWidth="2px"
               borderColor="outline"
               _checked={{

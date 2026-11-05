@@ -72,7 +72,7 @@ describe('shareOrCopyText', () => {
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Não foi possível copiar', type: 'error' }))
   })
 
-  // The caller records the delivery from this, so a dismissal must never read as sent.
+  // O chamador registra a entrega a partir disto, então uma dispensa nunca pode valer como envio.
   it('resolves to how the text left the app', async () => {
     stub('share', async () => {})
     await expect(shareOrCopyText('resumo', messages)).resolves.toBe('shared')

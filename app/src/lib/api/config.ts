@@ -1,6 +1,6 @@
 declare const __APP_VERSION__: string
 const major = __APP_VERSION__.split('.')[0]
-const base = import.meta.env.VITE_API_BASE ?? '' // "https://your-backend-url" or "" for proxy
+const base = import.meta.env.VITE_API_BASE ?? ''
 export const API_BASE = `${base}/api/v${major}`
 
 export function apiURL(path: string): URL {

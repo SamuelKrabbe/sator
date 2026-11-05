@@ -2,8 +2,8 @@ import { openDB } from "@/lib/db";
 
 const STORE = "logo_images";
 
-// Ids are content-addressed, so their bytes never change; sessionBrandId keeps one brand's artwork
-// out of another's session. Bytes, not a Blob: Safari's IndexedDB Blobs are unreliable.
+// Ids são endereçados por conteúdo, então os bytes nunca mudam; sessionBrandId mantém a arte de
+// uma marca fora da sessão de outra. Bytes, não Blob: Blobs no IndexedDB do Safari não são confiáveis.
 interface CachedLogo {
   id: string;
   bytes: ArrayBuffer;
@@ -20,8 +20,8 @@ function readBytes(blob: Blob): Promise<ArrayBuffer> {
   });
 }
 
-// Bumped on every clear so a fetch that started before sign-out can tell its bytes
-// are no longer wanted.
+// Incrementado a cada clear, para um fetch iniciado antes do logout saber que seus
+// bytes não são mais desejados.
 let epoch = 0;
 
 export function getLogoEpoch(): number {
@@ -40,8 +40,10 @@ export async function getCachedLogo(id: string, sessionBrandId: string): Promise
   return new Blob([cached.bytes], { type: cached.type });
 }
 
-// startedAt is the epoch read before the fetch, checked again just before the
-// transaction, so a clear that committed meanwhile is not followed by stale bytes.
+/**
+ * startedAt é o epoch lido antes do fetch, conferido de novo logo antes da transação, para
+ * um clear confirmado nesse meio-tempo não ser seguido de bytes obsoletos.
+ */
 export async function saveLogo(id: string, blob: Blob, sessionBrandId: string, startedAt: number): Promise<void> {
   const bytes = await readBytes(blob);
   const db = await openDB();

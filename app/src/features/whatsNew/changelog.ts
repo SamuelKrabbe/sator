@@ -2,13 +2,15 @@ import type { Language } from '@/i18n'
 
 export interface ChangelogEntry {
   id: string
-  // YYYY-MM-DD; only the month and year are shown.
+  /** YYYY-MM-DD; só mês e ano são exibidos. */
   date: string
   items: Record<Language, string[]>
 }
 
-// Product text lives here rather than in the dictionaries because it only grows.
-// Newest first. Written for a seller: one short sentence each, no versions, no jargon.
+/**
+ * Texto de produto fica aqui, não nos dicionários, porque só cresce. Mais novo primeiro.
+ * Escrito para o vendedor: uma frase curta por item, sem versões, sem jargão.
+ */
 export const CHANGELOG: ChangelogEntry[] = [
   {
     id: '2026-10',

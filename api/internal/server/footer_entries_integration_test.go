@@ -39,8 +39,8 @@ func (e *testEnv) addPartnerFooterEntry(t *testing.T, owner *http.Client, partne
 	return mustField[footerEntryView](t, body.Data)
 }
 
-// dim varies the artwork: uploads deduplicate by hash, and a shared image row would
-// make the cleanup assertions meaningless.
+// dim varia a arte: uploads deduplicam por hash, e uma linha de imagem compartilhada
+// tornaria inúteis as asserções de limpeza.
 func (e *testEnv) addOwnFooterEntry(t *testing.T, owner *http.Client, name string, dim int) footerEntryView {
 	t.Helper()
 	resp, body := e.doMultipart(t, owner, http.MethodPost, "/footer-entries",
@@ -170,7 +170,7 @@ func TestFooterEntries_ReorderAndDeleteKeepPositionsCompact(t *testing.T) {
 		}
 	}
 
-	// Deleting the middle one (a) closes the gap.
+	// Apagar o do meio (a) fecha o buraco.
 	resp, body = e.doJSON(t, owner, http.MethodDelete, "/footer-entries/"+a.ID, nil)
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("deleting failed: %d %s", resp.StatusCode, body.Error)
@@ -260,7 +260,7 @@ func TestFooterEntries_BrandSessionReadsButCannotWrite(t *testing.T) {
 		t.Fatalf("a brand session must read the footer entries, got %+v", got)
 	}
 
-	// Neither partner is the session's, and neither logo belongs to its brand.
+	// Nenhum parceiro é o da sessão, e nenhum logo pertence à marca dela.
 	for what, id := range map[string]string{"a footer partner's logo": partnerFooterEntry.LogoImageID, "an own entry's logo": ownFooterEntry.LogoImageID} {
 		resp, body := e.doJSON(t, brandClient, http.MethodGet, "/images/"+id+"/url", nil)
 		if resp.StatusCode != http.StatusOK {

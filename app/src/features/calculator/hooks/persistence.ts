@@ -4,8 +4,10 @@ import type { DictKey } from '@/i18n';
 
 type Translate = (key: DictKey, params?: Record<string, string | number>) => string;
 
-// Warning, not error: nothing is lost yet. The user keeps working, and the
-// message says what to do before the reload that would cost them the work.
+/**
+ * Aviso, não erro: nada se perdeu ainda. O usuário continua, e a mensagem diz o que fazer
+ * antes do reload que lhe custaria o trabalho.
+ */
 export function warnPersistenceFailed(t: Translate): void {
   if (!claimPersistenceWarning()) return;
   toaster.create({
@@ -17,8 +19,10 @@ export function warnPersistenceFailed(t: Translate): void {
   });
 }
 
-// A separate message: here the loss already happened, so telling the user to
-// avoid a reload would be pointless advice.
+/**
+ * Mensagem à parte: aqui a perda já aconteceu, então pedir para evitar um reload seria
+ * conselho inútil.
+ */
 export function warnComparisonsDropped(t: Translate): void {
   toaster.create({
     title: t('comparison.recoveryFailedTitle'),

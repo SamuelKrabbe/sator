@@ -80,7 +80,7 @@ describe('syncStamps', () => {
       expect(servedAt(withDate('not a date'))).toBe(Date.now())
     })
 
-    // A device clock behind the server's would otherwise stamp the future.
+    // Senão um relógio do aparelho atrás do servidor carimbaria o futuro.
     it('never answers later than now', () => {
       expect(servedAt(withDate(new Date(Date.now() + HOUR).toUTCString()))).toBe(Date.now())
     })

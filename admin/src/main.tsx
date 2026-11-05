@@ -22,8 +22,8 @@ window.addEventListener('error', (e) => {
     console.error(e.error?.stack || e.message);
 });
 
-// Outside React on purpose: a new build is applied while the boot screen is still
-// up, and nothing about it belongs in the UI.
+// Fora do React de propósito: um build novo é aplicado com a tela de boot ainda à vista, e nada
+// disso pertence à UI.
 registerServiceWorker()
 reloadOnStaleChunk()
 

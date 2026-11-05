@@ -27,8 +27,8 @@ export const ToggleTip = React.forwardRef<HTMLDivElement, ToggleTipProps>(
     return (
       <ChakraPopover.Root
         {...rest}
-        // overflowPadding keeps the tip inside the viewport instead of letting a
-        // long string run off the edge and cover the page behind it.
+        // overflowPadding mantém a dica dentro da viewport em vez de uma string longa sair
+        // pela borda e cobrir a página atrás.
         positioning={{ overflowPadding: 8, ...rest.positioning, gutter: 4 }}
       >
         <ChakraPopover.Trigger asChild>{children}</ChakraPopover.Trigger>
@@ -36,7 +36,7 @@ export const ToggleTip = React.forwardRef<HTMLDivElement, ToggleTipProps>(
           <ChakraPopover.Positioner>
             <ChakraPopover.Content
               width="auto"
-              // width:auto alone lets one long line exceed a 360px viewport.
+              // Só width:auto deixa uma linha longa passar de uma viewport de 360px.
               maxW="min(18rem, calc(100vw - 2rem))"
               ref={ref}
               {...contentProps}

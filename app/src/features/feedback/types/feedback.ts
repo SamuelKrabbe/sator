@@ -8,7 +8,9 @@ export interface FeedbackPayload {
 export interface QueuedFeedback extends FeedbackPayload {
   id: string;
   queuedAt: string;
-  // The API credits feedback to whoever's session sends it, so the flush matches
-  // this against the current brand. Absent on items queued before it existed.
+  /**
+   * A API atribui o feedback à sessão que o envia, então o flush compara este campo com a marca
+   * atual. Ausente em itens enfileirados antes de ele existir.
+   */
   sessionBrandId?: string;
 }

@@ -11,12 +11,12 @@ interface Props {
     imageId: string | undefined;
     plate: LogoPlate;
     onClose: () => void;
-    /** Omitted where the plate is shown but not editable. */
+    /** Omitido onde a placa aparece mas não é editável. */
     onPlateChange?: (plate: LogoPlate) => void;
 }
 
-// Kept in step by hand with WATERMARK_OPACITY in app/src/lib/pdf/chrome.ts: a preview
-// that lies about the report is worse than none.
+// Mantido à mão igual a WATERMARK_OPACITY em app/src/lib/pdf/chrome.ts: uma prévia que mente
+// sobre o relatório é pior que nenhuma.
 const WATERMARK_OPACITY = 0.09;
 const WATERMARK_PERCENT = Math.round(WATERMARK_OPACITY * 100);
 
@@ -30,8 +30,8 @@ export function LogoPreviewDialog({ open, name, imageId, plate, onClose, onPlate
             <Portal>
                 <Dialog.Positioner>
                     <Dialog.Backdrop />
-                    {/* Wide enough for two panes on a desktop: this is a comparison, and
-                        stacked in one column the numbers sat a scroll away from the art. */}
+                    {/* Largo o bastante para dois painéis no desktop: é uma comparação, e numa
+                         coluna só os números ficavam a uma rolagem da arte. */}
                     <Dialog.Content borderRadius="surface" p={2} maxW={{ base: "calc(100vw - 2rem)", sm: "lg", md: "3xl" }} w="full">
                         <Dialog.Header>
                             <Dialog.Title>{name}</Dialog.Title>

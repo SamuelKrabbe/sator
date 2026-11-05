@@ -31,13 +31,13 @@ it('keeps the sentinel and the group subheaders on the grouped path too', async 
         />,
     )
     await userEvent.click(screen.getByRole('combobox'))
-    // The sentinel is rendered by a branch of its own on this path, not by the
-    // flat map, so the ungrouped test above does not cover it.
+    // Neste caminho o sentinela sai de um ramo próprio, não do map plano, então o teste sem grupos
+    // acima não o cobre.
     expect(await screen.findByRole('option', { name: 'Todos' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Brachiaria' })).toBeInTheDocument()
     const subheader = screen.getByText('Tropicais')
     expect(subheader).toBeInTheDocument()
-    // The uppercase eyebrow carries the label role; a fontSize regression here
-    // is what the type migration could plausibly break.
+    // O eyebrow em maiúsculas carrega o papel label; uma regressão de fontSize aqui é o que a
+    // migração tipográfica poderia quebrar.
     expect(getComputedStyle(subheader).textTransform).toBe('uppercase')
 })

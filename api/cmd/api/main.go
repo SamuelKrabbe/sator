@@ -21,7 +21,7 @@ func runMigrations(cfg *config.Config, logger *slog.Logger) {
 	logger.Info("migrations applied successfully")
 }
 
-// Exits 0 when up to date, 1 when migrations are pending, so shell can branch.
+// Sai com 0 quando em dia e 1 com migrações pendentes, para o shell decidir.
 func runMigrateStatus(cfg *config.Config, logger *slog.Logger) {
 	pending, err := db.PendingMigrations(cfg)
 	if err != nil {
@@ -35,8 +35,8 @@ func runMigrateStatus(cfg *config.Config, logger *slog.Logger) {
 	fmt.Println("up to date")
 }
 
-// Operator command: needs an R2 "Admin Read & Write" token, one tier above the
-// server's own scope. README, "Operator commands".
+// Comando de operador: exige token R2 "Admin Read & Write", um nível acima do
+// escopo do servidor. README, "Comandos de operador".
 func runSyncCORS(cfg *config.Config, logger *slog.Logger) {
 	ctx := context.Background()
 

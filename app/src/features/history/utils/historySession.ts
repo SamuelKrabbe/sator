@@ -7,8 +7,10 @@ export type HistoryWritePlan =
   | { kind: 'update'; id: string }
   | { kind: 'create' }
 
-// Frozen entries record what a client received and pinned ones what the seller chose to
-// keep, so neither is ever rewritten by a later Calculate.
+/**
+ * Entradas congeladas registram o que um cliente recebeu, e as fixadas o que o vendedor quis
+ * guardar, então nenhuma é reescrita por um Calcular posterior.
+ */
 export const isOpen = (entry: CalculationHistoryEntry) => !entry.frozenAt && !entry.pinned
 
 export function planHistoryWrite(all: HistoryEntry[], sessionId: string | null, form: FormState): HistoryWritePlan {

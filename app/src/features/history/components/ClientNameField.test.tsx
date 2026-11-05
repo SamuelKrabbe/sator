@@ -7,7 +7,7 @@ import { listClients, rememberClient } from '../storage/clientStorage'
 import { openLocalDb } from '../storage/localDb'
 import { ClientNameField } from './ClientNameField'
 
-// zag re-syncs the input from a frame callback, so keystrokes inside one frame are lost under jsdom.
+// O zag ressincroniza o input num callback de frame, então teclas no mesmo frame se perdem no jsdom.
 const TYPING_DELAY_MS = 20
 
 let brandCounter = 0
@@ -41,7 +41,7 @@ function Harness({ onPick }: { onPick?: (s: { clientName: string; farmName: stri
 }
 
 beforeEach(async () => {
-    // A fresh brand per case: its rows are the only ones the field may read.
+    // Uma marca nova por caso: as linhas dela são as únicas que o campo pode ler.
     brandCounter += 1
     brandId = `client-field-brand-${brandCounter}`
     await openLocalDb()
@@ -97,7 +97,7 @@ describe('ClientNameField', () => {
     it('another brand sees none of these suggestions', async () => {
         const user = userEvent.setup({ delay: TYPING_DELAY_MS })
         brandId = `someone-else-${brandCounter}`
-        // Its own row is the control: the list did load, and still carries none of the first brand's.
+        // A própria linha é o controle: a lista carregou e mesmo assim não traz nada da primeira marca.
         await rememberClient(brandId, 'João Pereira', 'Três Marias')
         render(<Harness />)
 

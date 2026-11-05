@@ -17,8 +17,8 @@ import {
 import { MarkdownViewer } from "./MarkdownViewer";
 import { useLanguage } from "@/i18n";
 
-// A cold load (a shared link) has no in-app entry behind it, so Up goes home instead of
-// popping out of the app.
+// Um carregamento a frio (link compartilhado) não tem entrada do app atrás, então subir vai para
+// o início em vez de sair do app.
 function useBack() {
     const navigate = useNavigate();
     const location = useLocation();
@@ -35,8 +35,8 @@ function BackButton({ label }: { label?: string }) {
             color="text"
             _hover={{ bg: "surfaceContainer", color: "text" }}
             size="sm"
-            // The arrow is the leftmost mark on screen, so it sits on the title's edge rather
-            // than inset by its own padding.
+            // A seta é a marca mais à esquerda da tela, então fica na borda do título em vez de recuada
+            // pelo próprio padding.
             ps={0}
             onClick={back}
         >
@@ -70,8 +70,8 @@ export function LegalPage() {
 
     return (
         <Box>
-            {/* An M3 top app bar, pinned: a policy runs long, and the way out has to stay in
-                reach. Outside the shell, so it reserves the status bar itself. */}
+            {/* Uma top app bar M3 fixa: uma política é longa, e a saída precisa ficar ao
+                 alcance. Fora da casca, então reserva a barra de status ela mesma. */}
             <Flex
                 as="header"
                 position="sticky"

@@ -18,7 +18,7 @@ type fakeTokenRow struct {
 	expiresAt   time.Time
 }
 
-// In-memory stand-in for the sqlc-backed store, so rotation is testable without a DB.
+// Substituto em memória do store do sqlc, para testar a rotação sem banco.
 type fakeStore struct {
 	rows           map[string]fakeTokenRow
 	lookupErr      error
@@ -118,7 +118,7 @@ func TestRefreshAccessToken_RotatesAndDeletesOldHash(t *testing.T) {
 		t.Fatal("expected a freshly rotated refresh token, got the same one back")
 	}
 
-	// The old token must no longer work (deleted, not just superseded).
+	// O token antigo não pode mais funcionar (apagado, não só substituído).
 	if _, _, err := s.RefreshAccessToken(context.Background(), raw, ""); err != myerrors.ErrInvalidRefreshToken {
 		t.Fatalf("expected ErrInvalidRefreshToken reusing a rotated token, got %v", err)
 	}
@@ -151,14 +151,14 @@ func TestRefreshAccessToken_ResolverErrorPropagates(t *testing.T) {
 		t.Fatalf("expected resolver error to propagate, got %v", err)
 	}
 
-	// A failed resolve is a blip, not a verdict: the client keeps the token it holds and retries.
+	// Falha na busca é um blip, não um veredito: o cliente mantém o token e tenta de novo.
 	store.resolveErr = nil
 	if _, _, err := s.RefreshAccessToken(context.Background(), raw, ""); err != nil {
 		t.Fatalf("the old token must survive a resolver failure, got %v", err)
 	}
 }
 
-// The app signs out on a refresh 401, so a database blip must not read as one.
+// O app sai da conta num 401 de refresh, então um blip de banco não pode virar um.
 func TestRefreshAccessToken_ALookupFailureIsNotAnInvalidToken(t *testing.T) {
 	store := newFakeStore()
 	store.lookupErr = errors.New("connection refused")
@@ -223,8 +223,8 @@ func TestRevokeAllRefreshTokensBySubject(t *testing.T) {
 	}
 }
 
-// A refresh re-binds the session to the page that asked, or every token after the
-// first 15 minutes would fall back to the first-cookie rule.
+// O refresh reassocia a sessão à página que pediu; senão todo token após os primeiros
+// 15 minutos cairia na regra do primeiro cookie.
 func TestRefreshAccessToken_CarriesTheAudience(t *testing.T) {
 	store := newFakeStore()
 	s := newRefreshTestService(store)

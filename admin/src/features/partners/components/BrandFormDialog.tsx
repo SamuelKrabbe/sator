@@ -68,12 +68,12 @@ export function BrandFormDialog({
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [canSellBrs, setCanSellBrs] = useState(false);
     const [isDefaultBrsBrand, setIsDefaultBrsBrand] = useState(false);
-    // Edit sends only flags that moved off this snapshot, so another admin's change in the meantime survives.
+    // A edição envia só as flags que saíram deste snapshot, para a mudança de outro admin no meio-tempo sobreviver.
     const brsSnapshotRef = useRef({ canSellBrs: false, isDefaultBrsBrand: false });
     const [defaultBrsBrandInfo, setDefaultBrsBrandInfo] = useState<DefaultBrsBrandInfo | null>(null);
 
-    // Resolves the already-persisted logo (edit mode) via a presigned URL;
-    // a newly selected but unsubmitted file is previewed locally instead.
+    // Resolve por URL pré-assinada o logo já gravado (edição); um arquivo recém-escolhido e não
+    // enviado tem prévia local.
     const { url: existingLogoUrl } = useImageURL(brand?.logo_image_id);
 
     const { errorFor, touch, reset, validate } = useFieldErrors({
@@ -110,7 +110,7 @@ export function BrandFormDialog({
                 isDefaultBrsBrand: brand.is_default_brs_brand,
             };
 
-            // Supplementary hint only; the form is usable without it.
+            // Só uma dica complementar; o formulário funciona sem ela.
             onGetDefaultBrsBrandInfo()
                 .then((info) => {
                     if (!isMountedRef.current) return;
@@ -127,7 +127,7 @@ export function BrandFormDialog({
         setCanSellBrs(false);
         setIsDefaultBrsBrand(false);
 
-        // Supplementary hint only; the form is usable without it.
+        // Só uma dica complementar; o formulário funciona sem ela.
         onGetDefaultBrsBrandInfo()
             .then((info) => {
                 if (!isMountedRef.current) return;
@@ -139,8 +139,8 @@ export function BrandFormDialog({
             });
     }, [brand, open, onGetDefaultBrsBrandInfo, defaultPartnerId, reset]);
 
-    // Local object URL preview for the newly selected file; revoked whenever
-    // it's replaced or cleared so it doesn't leak.
+    // Object URL local para a prévia do arquivo escolhido, revogada sempre que é trocada ou limpa,
+    // para não vazar.
     useEffect(() => {
         if (!logoFile) {
             setPreviewUrl(null);
@@ -151,8 +151,8 @@ export function BrandFormDialog({
         return () => URL.revokeObjectURL(url);
     }, [logoFile]);
 
-    // Mirrors the default_brs_brand_must_sell_brs check constraint, so unchecking the
-    // licence never leaves a state the backend rejects.
+    // Espelha a check constraint default_brs_brand_must_sell_brs, para desmarcar a licença nunca
+    // deixar um estado que o backend recusa.
     const handleCanSellBrsChange = useCallback((checked: boolean) => {
         setCanSellBrs(checked);
         if (!checked) setIsDefaultBrsBrand(false);
@@ -180,7 +180,7 @@ export function BrandFormDialog({
             onClose();
             onChange();
         } catch {
-            // The grid has already toasted; the dialog stays open so the input survives.
+            // O grid já mostrou o toast; o diálogo fica aberto para o que foi digitado sobreviver.
         } finally {
             if (isMountedRef.current) setIsLoading(false);
         }
@@ -233,8 +233,8 @@ export function BrandFormDialog({
                 inputTestId="brand-logo-input"
             />
 
-            {/* Only once there is artwork: a plate over nothing is a guess. A
-                local file is same-origin, so no bucket CORS. */}
+            {/* Só quando há arte: placa sobre nada é chute. Um arquivo
+                 local é same-origin, então sem CORS do bucket. */}
             {displayUrl && (
                 <Stack gap={4}>
                     <LogoPlateField

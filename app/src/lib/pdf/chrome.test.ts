@@ -11,8 +11,8 @@ afterEach(() => {
 })
 
 describe('fetchImageAsDataUrl', () => {
-    // The CSP's connect-src has no data:, so a cached logo handed over as a data
-    // url would be blocked in production if it went through fetch.
+    // O connect-src da CSP não tem data:, então um logo em cache passado como data url
+    // seria bloqueado em produção se fosse por fetch.
     it('returns a data url as is, without fetching it', async () => {
         const fetchMock = vi.fn()
         globalThis.fetch = fetchMock as unknown as typeof fetch
@@ -93,7 +93,7 @@ describe('drawHeader', () => {
     })
 })
 
-// WCAG AA for body text; the phone page leaves the neutral zebra fill and tinted footer out for this reason.
+// WCAG AA para texto corrido; por isso a página de celular não usa o zebra neutro nem o rodapé tingido.
 function luminance([r, g, b]: number[]) {
     const [lr, lg, lb] = [r, g, b].map((v) => {
         const c = v / 255

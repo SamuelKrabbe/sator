@@ -8,8 +8,8 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
-// The legacy values are never converted, so the archive is their only record once
-// a later release drops the old columns.
+// Os valores legados nunca são convertidos, então o arquivo é o único registro deles
+// quando uma versão futura apagar as colunas antigas.
 func TestMigration00039_ArchivesEveryDetailsRowWhole(t *testing.T) {
 	db := SetupScratchAt(t, 38)
 	if _, err := db.Exec(`

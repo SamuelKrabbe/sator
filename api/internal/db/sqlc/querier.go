@@ -14,15 +14,15 @@ import (
 
 type Querier interface {
 	AcceptUserInvite(ctx context.Context, arg AcceptUserInviteParams) (uuid.UUID, error)
-	// Every send of the quote, or the report would resurface the name from a sibling send.
+	// Todos os envios da cotação, senão o relatório traria o nome de volta por um envio irmão.
 	AnonymizeNegotiation(ctx context.Context, id uuid.UUID) (int64, error)
-	// An empty name is never a match: blank-name records have nothing to anonymise.
-	// Counts quotes, as the confirm dialog does, not the sends behind them.
+	// Nome vazio nunca casa: registro sem nome não tem o que anonimizar.
+	// Conta cotações, como o diálogo de confirmação, não os envios por trás delas.
 	AnonymizeNegotiationsByClient(ctx context.Context, client string) (int64, error)
 	CheckImageIsReferenced(ctx context.Context, imageID uuid.UUID) (bool, error)
 	CheckPartnerBrandCodeExists(ctx context.Context, code string) (bool, error)
 	ClearDefaultBrsBrand(ctx context.Context) error
-	// One login per unlock; the row lock makes two racing logins take it once.
+	// Um login por desbloqueio; o lock da linha faz dois logins concorrentes o usarem uma vez só.
 	ConsumeTestCodeUnlock(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	CopyPmsSetValues(ctx context.Context, arg CopyPmsSetValuesParams) error
 	CountActivePartnerBrandSessions(ctx context.Context, subjectID uuid.UUID) (int64, error)
@@ -38,8 +38,8 @@ type Querier interface {
 	CreatePartner(ctx context.Context, arg CreatePartnerParams) (Partner, error)
 	CreatePartnerBrand(ctx context.Context, arg CreatePartnerBrandParams) (PartnerBrand, error)
 	CreatePmsSet(ctx context.Context, createdBy uuid.UUID) (PmsSet, error)
-	// Prunes the subject's expired rows on the way: nothing else removes a token
-	// whose device never came back.
+	// Aproveita para apagar as linhas vencidas do sujeito: nada mais remove o token
+	// de um aparelho que nunca voltou.
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) error
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteBrand(ctx context.Context, id uuid.UUID) error
@@ -48,8 +48,8 @@ type Querier interface {
 	DeleteCultivarDetails(ctx context.Context, cultivarID uuid.UUID) error
 	DeleteFooterEntry(ctx context.Context, id uuid.UUID) error
 	DeleteImage(ctx context.Context, id uuid.UUID) error
-	// The owner's own codes go with its brand; another partner's code makes the
-	// following DeleteBrand fail on partner_brands_brand_id_fkey.
+	// Os códigos do próprio dono vão junto com a marca; um código de outro parceiro
+	// faz o DeleteBrand seguinte falhar em partner_brands_brand_id_fkey.
 	DeleteOwnerCodesForBrand(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
 	DeletePartner(ctx context.Context, id uuid.UUID) error
 	DeletePartnerBrand(ctx context.Context, id uuid.UUID) error
@@ -60,7 +60,7 @@ type Querier interface {
 	DeleteUser(ctx context.Context, id uuid.UUID) error
 	EmailTakenByOtherUser(ctx context.Context, arg EmailTakenByOtherUserParams) (bool, error)
 	GetBrandByID(ctx context.Context, id uuid.UUID) (GetBrandByIDRow, error)
-	// The session's view: the code, the brand it sells and the seller's state.
+	// A visão da sessão: o código, a marca que vende e o estado do vendedor.
 	GetBrandSessionByCode(ctx context.Context, code string) (GetBrandSessionByCodeRow, error)
 	GetBrandSessionByID(ctx context.Context, id uuid.UUID) (GetBrandSessionByIDRow, error)
 	GetBrandSessionGuardByID(ctx context.Context, id uuid.UUID) (GetBrandSessionGuardByIDRow, error)
@@ -75,32 +75,31 @@ type Querier interface {
 	GetImageByHash(ctx context.Context, hash string) (Image, error)
 	GetImageByID(ctx context.Context, id uuid.UUID) (Image, error)
 	GetLegalAcceptance(ctx context.Context, arg GetLegalAcceptanceParams) (GetLegalAcceptanceRow, error)
-	// A test code's logins are staff's own devices; rows from before it was marked stay hidden.
+	// Logins de código de teste vêm de aparelhos da equipe; linhas de antes da marcação também somem.
 	GetLoginAnalyticsBreakdown(ctx context.Context, arg GetLoginAnalyticsBreakdownParams) ([]GetLoginAnalyticsBreakdownRow, error)
-	// Usage counts every send, not quotes: each PDF or summary is a separate act of the seller.
+	// Uso conta cada envio, não cotações: cada PDF ou resumo é um ato separado do vendedor.
 	GetNegotiationDeliveryCounts(ctx context.Context, arg GetNegotiationDeliveryCountsParams) (GetNegotiationDeliveryCountsRow, error)
 	GetNegotiationOwner(ctx context.Context, id uuid.UUID) (*uuid.UUID, error)
-	// Any send's id resolves to its whole quote.
+	// O id de qualquer envio resolve a cotação inteira.
 	GetNegotiationQuote(ctx context.Context, id uuid.UUID) (NegotiationQuote, error)
-	// A negotiation is a quote (negotiation_quotes): every send of the same content counts once,
-	// dated by its first send. Reports count it by its first item (position 0): a comparison's
-	// second entry is stored but never added to a total. The range is half-open in
-	// America/Sao_Paulo so a late-evening row keeps its day. Every report query leaves test codes
-	// out; the detail page and anonymisation still reach them.
+	// Negociação é uma cotação (negotiation_quotes): envios do mesmo conteúdo contam uma vez, na data
+	// do primeiro. Relatórios contam pelo primeiro item (position 0); a segunda entrada de uma
+	// comparação é guardada, mas nunca somada. O intervalo é semiaberto em America/Sao_Paulo para uma
+	// linha do fim da noite manter o dia. Relatórios excluem códigos de teste; detalhe e anonimização não.
 	GetNegotiationTotals(ctx context.Context, arg GetNegotiationTotalsParams) (GetNegotiationTotalsRow, error)
 	GetPartnerBrandByID(ctx context.Context, id uuid.UUID) (GetPartnerBrandByIDRow, error)
 	GetPartnerBrandSellerID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
-	// The seller is the code's own partner (partner_brands.partner_id), not brands.partner_id,
-	// which is the brand's owner and differs for a reseller.
+	// O vendedor é o parceiro do código (partner_brands.partner_id), não brands.partner_id,
+	// que é o dono da marca e difere numa revenda.
 	GetPartnerBrandSnapshot(ctx context.Context, id uuid.UUID) (GetPartnerBrandSnapshotRow, error)
 	GetPartnerByID(ctx context.Context, id uuid.UUID) (GetPartnerByIDRow, error)
 	GetPartnerBySlug(ctx context.Context, slug string) (GetPartnerBySlugRow, error)
 	GetRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetResolvedFooterEntryByID(ctx context.Context, id uuid.UUID) (GetResolvedFooterEntryByIDRow, error)
-	// The seller's state, not the owner's: deactivating Basso must not end a store's code.
+	// O estado do vendedor, não do dono: desativar a Basso não pode encerrar o código de uma loja.
 	GetSellerActiveByPartnerBrandID(ctx context.Context, id uuid.UUID) (bool, error)
 	GetSessionBrandID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
-	// Where the raw window starts: six months back from today in Brasília, as the prune trigger counts it.
+	// Início da janela bruta: seis meses antes de hoje em Brasília, como o trigger de poda conta.
 	GetUsageRawCutoff(ctx context.Context) (pgtype.Date, error)
 	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
 	GetUserByEmailForAuth(ctx context.Context, email string) (GetUserByEmailForAuthRow, error)
@@ -111,9 +110,8 @@ type Querier interface {
 	InsertLoginAnalyticsEvent(ctx context.Context, arg InsertLoginAnalyticsEventParams) error
 	InsertNegotiation(ctx context.Context, arg InsertNegotiationParams) (uuid.UUID, error)
 	InsertNegotiationItem(ctx context.Context, arg InsertNegotiationItemParams) error
-	// A brand session (brand_id is its partner_brands id) may resolve its seller's logo
-	// and its brand's, plus the default BRS brand's logo and its owner's, plus every
-	// footer entry's logo: the footer shows the same footer entries to every session.
+	// Uma sessão de marca (brand_id é o id em partner_brands) resolve o logo do vendedor, o da marca,
+	// o da marca BRS padrão e do dono dela, e o de toda entrada do rodapé, que é igual para todas as sessões.
 	IsImageVisibleToBrand(ctx context.Context, arg IsImageVisibleToBrandParams) (bool, error)
 	IsPartnerInFooter(ctx context.Context, partnerID *uuid.UUID) (bool, error)
 	ListAllBrandStandards(ctx context.Context) ([]ListAllBrandStandardsRow, error)
@@ -124,19 +122,19 @@ type Querier interface {
 	ListCultivars(ctx context.Context) ([]Cultivar, error)
 	ListCultivarsWithDetails(ctx context.Context) ([]ListCultivarsWithDetailsRow, error)
 	ListEventsByEntitySinceID(ctx context.Context, arg ListEventsByEntitySinceIDParams) ([]Event, error)
-	// A partner entry reads name, logo, plate and site live from its partner.
+	// Entrada de parceiro lê nome, logo, placa e site direto do parceiro.
 	ListFooterEntries(ctx context.Context) ([]ListFooterEntriesRow, error)
 	ListFooterEntryIDs(ctx context.Context) ([]uuid.UUID, error)
 	ListImages(ctx context.Context) ([]Image, error)
-	// Active sellers only, as the refresh guard judges them (the seller's partner, not the brand's
-	// owner). A code counts as used when either store has it in the range; the state filter is
-	// ignored because "no usage in that state" is not what the report asks.
+	// Só vendedores ativos, como a guarda do refresh julga (o parceiro vendedor, não o dono da marca).
+	// Um código conta como usado se algum store o tem no intervalo; o filtro de estado é ignorado
+	// porque "sem uso naquele estado" não é a pergunta do relatório.
 	ListInactiveUsageCodes(ctx context.Context, arg ListInactiveUsageCodesParams) ([]ListInactiveUsageCodesRow, error)
 	ListLatestEventPerEntitySinceID(ctx context.Context, id int64) ([]Event, error)
 	ListLatestEvents(ctx context.Context, limit int32) ([]Event, error)
 	ListLatestEventsByEntity(ctx context.Context, arg ListLatestEventsByEntityParams) ([]Event, error)
-	// One query for every dimension. The comparison period reuses it with `keys` set to the
-	// page's keys, so a row's change is measured against the same grouping.
+	// Uma query para toda dimensão. O período de comparação a reusa com `keys` = chaves da página,
+	// para a variação de uma linha ser medida contra o mesmo agrupamento.
 	ListNegotiationBreakdown(ctx context.Context, arg ListNegotiationBreakdownParams) ([]ListNegotiationBreakdownRow, error)
 	ListNegotiationExportRows(ctx context.Context, arg ListNegotiationExportRowsParams) ([]ListNegotiationExportRowsRow, error)
 	ListNegotiationItems(ctx context.Context, negotiationID uuid.UUID) ([]ListNegotiationItemsRow, error)
@@ -151,57 +149,56 @@ type Querier interface {
 	ListSharingBrands(ctx context.Context, arg ListSharingBrandsParams) ([]ListSharingBrandsRow, error)
 	ListStandardsWithPmsByBrand(ctx context.Context, brandID uuid.UUID) ([]ListStandardsWithPmsByBrandRow, error)
 	ListSuperuserIDsForUpdate(ctx context.Context) ([]uuid.UUID, error)
-	// One query for totals (dimension and granularity 'none'), the series (granularity day or
-	// month) and the breakdown. `units` puts both stores on one shape: raw rows are one per code,
-	// device and day, rollup rows carry their days already counted, so days_of_use adds the
-	// distinct raw code-days to the rollup days (the two ranges never share a day). The rollup
-	// branches are mutually exclusive: codes totals; per-city rows for the city dimension; and
-	// per-state days (MAX, not SUM, over the city rows, whichever brand each stamped) for the state
-	// dimension or a state filter.
-	// The raw range is in days, the rollup range in whole months. Test codes are left out of every branch.
+	// Uma query para totais (dimensão e granularidade 'none'), série (dia ou mês) e detalhamento.
+	// `units` dá a mesma forma aos dois stores: linha bruta = código, aparelho e dia; linha de rollup
+	// já traz os dias contados. days_of_use soma os código-dias brutos distintos aos dias do rollup
+	// (os intervalos nunca dividem um dia). Ramos do rollup são exclusivos: totais por código; linhas
+	// por cidade na dimensão cidade; dias por estado (MAX, não SUM, sobre as linhas de cidade, seja
+	// qual for a marca carimbada) na dimensão estado ou com filtro de estado.
+	// O intervalo bruto é em dias, o do rollup em meses inteiros. Códigos de teste ficam fora de todos os ramos.
 	ListUsageAggregates(ctx context.Context, arg ListUsageAggregatesParams) ([]ListUsageAggregatesRow, error)
-	// The latest use of each code that has any, from either store. Apart from the inactive list
-	// because a LEFT JOIN onto it would make sqlc type the timestamp as never null.
+	// Último uso de cada código, em qualquer store. Fica fora da lista de inativos porque um
+	// LEFT JOIN nela faria o sqlc tipar o timestamp como nunca nulo.
 	ListUsageLastSeenByCode(ctx context.Context) ([]ListUsageLastSeenByCodeRow, error)
 	ListUsers(ctx context.Context) ([]ListUsersRow, error)
-	// One transaction-scoped lock for every footer entries write, so two adds cannot both pass the
-	// cap check and a reorder cannot interleave with a delete's renumbering.
+	// Um lock por transação em toda escrita de entradas do rodapé: dois adds não passam juntos pelo
+	// limite, e um reorder não se intercala com a renumeração de um delete.
 	LockFooterEntries(ctx context.Context) error
 	MaxFooterEntryPosition(ctx context.Context) (int32, error)
 	PartnerOwnsDefaultBrsBrand(ctx context.Context, partnerID uuid.UUID) (bool, error)
 	RecordLegalAcceptance(ctx context.Context, arg RecordLegalAcceptanceParams) error
-	// Guarded on a live invite so an accepted account can never get a fresh link.
+	// Exige convite vivo, para uma conta já aceita nunca ganhar link novo.
 	ReissueUserInvite(ctx context.Context, arg ReissueUserInviteParams) (User, error)
-	// Closes the gap a delete leaves; the position key is deferred, so the shift is safe.
+	// Fecha o buraco que um delete deixa; a chave de posição é deferred, então o deslocamento é seguro.
 	RenumberFooterEntries(ctx context.Context) error
 	ResetUserPassword(ctx context.Context, arg ResetUserPasswordParams) (uuid.UUID, error)
 	RestoreInvitedUser(ctx context.Context, arg RestoreInvitedUserParams) (User, error)
-	// Second precision on purpose: compared against a JWT iat, which has no finer.
+	// Precisão de segundos de propósito: comparado com o iat do JWT, que não tem mais.
 	RevokeBrandSessions(ctx context.Context, id uuid.UUID) error
 	SearchCultivarsByName(ctx context.Context, dollar_1 *string) ([]Cultivar, error)
 	SetFooterEntryPosition(ctx context.Context, arg SetFooterEntryPositionParams) error
 	SetUserResetToken(ctx context.Context, arg SetUserResetTokenParams) error
 	SetUserSuperuser(ctx context.Context, arg SetUserSuperuserParams) (User, error)
-	// Ten minutes is enough to type the code on the phone, short enough to never be left open.
+	// Dez minutos bastam para digitar o código no celular e são curtos para nunca ficar aberto.
 	UnlockTestCodeLogin(ctx context.Context, id uuid.UUID) (*time.Time, error)
 	UpdateBrand(ctx context.Context, arg UpdateBrandParams) (Brand, error)
 	UpdateBrandStandardName(ctx context.Context, arg UpdateBrandStandardNameParams) (BrandStandard, error)
 	UpdateBrandStandardPmsSet(ctx context.Context, arg UpdateBrandStandardPmsSetParams) (BrandStandard, error)
 	UpdateCultivar(ctx context.Context, arg UpdateCultivarParams) (Cultivar, error)
-	// The admin always sends the whole record, so every column is replaced as sent:
-	// NULL clears it.
+	// O admin sempre manda o registro inteiro, então toda coluna é substituída como veio:
+	// NULL limpa.
 	UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarDetailsParams) (CultivarDetail, error)
-	// NULL leaves a column alone; an empty website_url clears it. Own entries only.
+	// NULL mantém a coluna; website_url vazio a limpa. Só entradas próprias.
 	UpdateOwnFooterEntry(ctx context.Context, arg UpdateOwnFooterEntryParams) (FooterEntry, error)
 	UpdatePartner(ctx context.Context, arg UpdatePartnerParams) (Partner, error)
-	// Unmarking drops an open unlock, so marking again later never inherits one.
+	// Desmarcar descarta um desbloqueio aberto; marcar de novo nunca herda um.
 	UpdatePartnerBrand(ctx context.Context, arg UpdatePartnerBrandParams) (PartnerBrand, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error)
 	UpsertPmsValue(ctx context.Context, arg UpsertPmsValueParams) error
-	// The day is the server's Brasília date, taken here so the trigger and the ping agree on it.
-	// A ping from the same device later the same day only moves last_seen_at. Zero rows means the
-	// code no longer exists. FOR KEY SHARE makes the ping wait out a rename in flight, then read
-	// the new code text, or it would commit the old one after the rename's trigger had run.
+	// O dia é a data de Brasília do servidor, tirada aqui para trigger e ping concordarem.
+	// Outro ping do mesmo aparelho no mesmo dia só move last_seen_at; zero linhas = código não existe mais.
+	// FOR KEY SHARE espera um rename em andamento e lê o código novo; sem ele, o ping gravaria
+	// o código antigo depois que o trigger do rename já rodou.
 	UpsertUsageDay(ctx context.Context, arg UpsertUsageDayParams) (int64, error)
 }
 

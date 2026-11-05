@@ -18,8 +18,8 @@ type CultivarResponse struct {
 	CreatedAt string `json:"created_at"`
 	UpdatedAt string `json:"updated_at"`
 	IsBrs     bool   `json:"is_brs"`
-	// Only the binomial is stored; genus and label resolve at map time, so app/ renders
-	// the grouped select from its offline cache with no extra request.
+	// Só o binômio é gravado; gênero e rótulo resolvem no mapper, e app/ monta o select
+	// agrupado a partir do cache offline sem outra requisição.
 	Species      *string `json:"species"`
 	SpeciesGenus *string `json:"species_genus"`
 	SpeciesLabel *string `json:"species_label"`
@@ -37,8 +37,8 @@ type CultivarUpdateRequest struct {
 	Species *string `json:"species"`
 }
 
-// Scale values and counts arrive as float64 so a decimal reaches wholeNumber and
-// gets a coded error, rather than failing the decode with a raw 400.
+// CultivarDetailsRequest recebe escalas e contagens como float64 para um decimal chegar a
+// wholeNumber e ganhar erro com código, em vez de falhar o decode com um 400 cru.
 type CultivarDetailsRequest struct {
 	Uses                  []string               `json:"uses"`
 	GrowthCycle           *string                `json:"growth_cycle"`

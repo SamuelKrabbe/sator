@@ -17,7 +17,7 @@ import { clearImageCache } from '@/lib/imageCache';
 import { clearApiCache } from '@/lib/apiCache';
 import { removeSession } from '@/lib/sessionStore';
 import { clearSyncStamps } from '@/lib/syncStamps';
-// By path: the history feature imports calculator code, which imports this provider's barrel.
+// Por caminho: a feature history importa código da calculadora, que importa o barrel deste provider.
 import { clearLocalHistory } from '@/features/history/storage/historyStorage';
 
 declare const __APP_NAME__: string;
@@ -25,8 +25,8 @@ declare const __APP_NAME__: string;
 const APP_NAMESPACE = `@${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}`;
 const STORAGE_KEY = `${APP_NAMESPACE}:partner_brand`;
 
-// Every clear opens IndexedDB, which rejects under blocked site data; sign-out must
-// still finish, so a failed clear is logged rather than left unhandled.
+// Todo clear abre o IndexedDB, que rejeita com dados do site bloqueados; o logout
+// precisa terminar mesmo assim, então a falha é logada em vez de ficar sem tratamento.
 function warnOnFailure(what: string, pending: Promise<void>): void {
     pending.catch((err) => console.warn(`[AuthProvider] ${what} failed:`, err));
 }
@@ -39,7 +39,7 @@ function removeCachedBrand(): void {
     }
 }
 
-// Blocked storage throws on access, and this runs above every error boundary.
+// Storage bloqueado lança no acesso, e isto roda acima de todo error boundary.
 function getCachedBrand(): AuthBrandResponse | null {
     let saved: string | null;
     try {
@@ -58,22 +58,22 @@ function getCachedBrand(): AuthBrandResponse | null {
     }
 }
 
-// The persisted form holds a cultivarStandard id, meaningful only inside the brand
-// session that fetched it. Mirrored here to avoid a cross-feature import.
+// O formulário persistido guarda um id de cultivarStandard, válido só na sessão de
+// marca que o buscou. Espelhado aqui para evitar import entre features.
 const CALCULATOR_FORM_STORAGE_KEY = "spv-calculator-form";
 
-// Comparison entries embed brand-scoped ids and names, so a leftover would leak
-// into the next brand's comparison page.
+// Entradas de comparação embutem ids e nomes da marca, então uma sobra vazaria
+// para a página de comparação da próxima marca.
 const CALCULATOR_COMPARISONS_STORAGE_KEY = "spv-calculator-comparisons";
 
-// useSpvCalculator restores the result card from here, so the next brand in this tab
-// would see the previous one's numbers.
+// useSpvCalculator restaura o card de resultado daqui, então a próxima marca nesta
+// aba veria os números da anterior.
 const CALCULATOR_RESULT_STORAGE_KEY = "spv-calculator-result";
 
-// Typed for a client of the previous brand, and shown beside the next brand's result.
+// Digitado para um cliente da marca anterior e exibido ao lado do resultado da próxima.
 const CALCULATOR_AREA_STORAGE_KEY = "spv-calculator-area";
 
-// Names a history entry of the previous brand; a survivor would update that entry from the next one.
+// Aponta uma entrada de histórico da marca anterior; uma sobra a atualizaria a partir da próxima.
 const CALCULATOR_HISTORY_SESSION_STORAGE_KEY = "spv-calculator-history-session";
 
 function clearCultivarStandardFromSession(): void {
@@ -88,8 +88,8 @@ function clearCultivarStandardFromSession(): void {
     }
 }
 
-// The two server codes that mean this session is over. Both are separately
-// maintained literals — auth.CodePartnerInactive and auth.CodeSessionsRevoked.
+// Os dois códigos do servidor que encerram a sessão. Ambos são literais mantidos à
+// parte — auth.CodePartnerInactive e auth.CodeSessionsRevoked.
 function sessionEndingReason(err: unknown): SessionEndReason | null {
     if (!(err instanceof ApiError)) return null;
     if (err.code === "partner_inactive") return "partner_inactive";
@@ -106,7 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     useEffect(() => bindSession(brand?.id ?? null), [brand?.id, bindSession]);
 
-    // Seeded from the cached brand, so a launch or a refresh of the same brand sweeps nothing.
+    // Semeado da marca em cache, então abrir ou recarregar a mesma marca não limpa nada.
     const brandIdRef = useRef(brand?.id ?? null);
 
     const setBrand = useCallback((newBrand: AuthBrandResponse | null) => {
@@ -120,7 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
         } else {
             removeCachedBrand();
-            setPartner(null); // Clear partner when brand is removed
+            setPartner(null);
         }
         setBrandState(newBrand);
     }, []);
@@ -148,10 +148,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const data = await getPartnerByID(partnerId);
             if (data && data.id) {
                 await replacePartners([data]);
-                setPartner(data); // Update live state with fresh server data
+                setPartner(data);
             }
         } catch (err) {
-            // The re-sync this catch already runs doubles as the deactivation check.
+            // A ressincronização que este catch já faz serve também de checagem de desativação.
             const reason = sessionEndingReason(err);
             if (reason) {
                 clearSession(reason);
@@ -163,7 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         if (!brand?.partner_id) {
-            // Clearing derived state, not syncing an external system.
+            // Limpa estado derivado, não sincroniza sistema externo.
             setPartner(null);
             return;
         }
@@ -183,8 +183,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return () => { isMounted = false; };
     }, [brand?.partner_id, syncPartnerToDB]);
 
-    // After a staff revoke the refresh token is already dead; this spares the wait. One sign-out
-    // per signal: revokedAt only moves forward, so it would tear down the next sign-in too.
+    // Após uma revogação pela equipe o refresh token já está morto; isto poupa a espera. Um logout
+    // por sinal: revokedAt só avança, então derrubaria também o próximo login.
     const handledRevokeRef = useRef(0);
     useEffect(() => {
         if (!revokedAt || revokedAt === handledRevokeRef.current) return;
@@ -198,8 +198,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         void syncPartnerToDB(brand.partner_id);
     });
 
-    // An offline-first client can sit for hours issuing no request, so a revoke it
-    // slept through would never be felt. Coming back to the foreground asks.
+    // Um cliente offline-first pode passar horas sem requisição, então uma revogação
+    // durante esse sono nunca seria sentida. Voltar ao primeiro plano pergunta.
     const [foregroundAt, setForegroundAt] = useState(0);
     useEffect(() => {
         const onVisible = () => {
@@ -209,8 +209,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return () => document.removeEventListener("visibilitychange", onVisible);
     }, []);
 
-    // getMe is the only thing that updates a brand cached at login: the licence
-    // flag, the name and the logo would otherwise be frozen for the session's life.
+    // getMe é o único que atualiza uma marca em cache no login: a flag de licença, o nome
+    // e o logo ficariam congelados pela vida da sessão.
     useEffect(() => {
         if (!brand?.id) return;
         const cachedLicence = brand.can_sell_brs;
@@ -232,7 +232,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     clearSession(reason);
                     return;
                 }
-                // Offline is the common case here; the cached brand stays usable.
+                // Offline é o caso comum aqui; a marca em cache continua utilizável.
                 console.warn("[AuthProvider] Brand refresh failed:", err);
             }
         })();
@@ -244,8 +244,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
             await logout();
         } finally {
-            // finally, not sequential: a failed revoke must not strand the
-            // user looking signed in with no way out.
+            // finally, não sequencial: uma revogação que falha não pode deixar o usuário
+            // parecendo logado e sem saída.
             clearSession();
             clearImageCache();
         }

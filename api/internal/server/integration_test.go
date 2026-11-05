@@ -25,14 +25,14 @@ const (
 	ownerEmail    = "owner@test.local"
 	ownerPassword = "owner-super-secret-password-123"
 	testOrigin    = "https://test.local"
-	// The customer app's origin when a test needs the two apps apart; prod's are
-	// one site, so a browser sends both apps' cookies to the API.
+	// A origem do app do cliente quando um teste precisa separar os dois apps; em prod são
+	// um site só, então o navegador manda os cookies dos dois apps para a API.
 	testAppOrigin = "https://app.test.local"
 )
 
 type testEnv struct {
 	baseURL string
-	api     string // e.g. "/api/vdev"
+	api     string // ex.: "/api/vdev"
 	client  *http.Client
 	pool    *pgxpool.Pool
 }
@@ -78,11 +78,11 @@ func newTestEnv(t *testing.T) *testEnv {
 	}
 }
 
-// No-op passthrough: apiVersion already returns "vX". Kept for call-site clarity.
+// Passagem sem efeito: apiVersion já devolve "vX". Mantida para clareza nas chamadas.
 func trimMajor(v string) string { return v }
 
-// newClient returns a fresh cookie-jar'd client sharing the same server
-// (used for a second "session", e.g. a different logged-in user or a brand).
+// newClient devolve um cliente novo com cookie jar no mesmo servidor
+// (para uma segunda "sessão", ex.: outro usuário logado ou uma marca).
 func (e *testEnv) newClient(t *testing.T) *http.Client {
 	t.Helper()
 	jar, err := cookiejar.New(nil)
@@ -148,7 +148,7 @@ func (e *testEnv) doJSON(t *testing.T, client *http.Client, method, path string,
 	return e.do(t, client, method, path, reader, "application/json")
 }
 
-// Mirrors what every logo/avatar endpoint expects on the server side.
+// Espelha o que todo endpoint de logo/avatar espera no servidor.
 func multipartBody(t *testing.T, fields map[string]string, fileField, fileName string, fileContent []byte) (io.Reader, string) {
 	t.Helper()
 	var buf bytes.Buffer
@@ -204,8 +204,8 @@ func (e *testEnv) loginOwner(t *testing.T) *http.Client {
 	return client
 }
 
-// loginBrand logs in via a brand code, returning a fresh cookie-jar'd
-// client for that session (mirrors loginOwner for staff sessions).
+// loginBrand faz login por código de marca e devolve um cliente novo com cookie jar
+// para essa sessão (espelha loginOwner para staff).
 func (e *testEnv) loginBrand(t *testing.T, code string) *http.Client {
 	t.Helper()
 	client := e.newClient(t)
@@ -216,8 +216,8 @@ func (e *testEnv) loginBrand(t *testing.T, code string) *http.Client {
 	return client
 }
 
-// Read from the DB because the API never exposes it: it ships only in the invite
-// email, which tests skip.
+// Lido do banco porque a API nunca o expõe: só vai no e-mail de convite,
+// que os testes pulam.
 func (e *testEnv) inviteTokenFor(t *testing.T, email string) string {
 	t.Helper()
 	var token string
@@ -230,8 +230,8 @@ func (e *testEnv) inviteTokenFor(t *testing.T, email string) string {
 	return token
 }
 
-// createStaffUser invites a user as owner, accepts the invite with a fresh
-// password, and returns a logged-in client plus the user's ID.
+// createStaffUser convida um usuário como owner, aceita o convite com senha nova
+// e devolve um cliente logado e o ID do usuário.
 func (e *testEnv) createStaffUser(t *testing.T, owner *http.Client, email, password string) (*http.Client, string) {
 	t.Helper()
 	resp, body := e.doJSON(t, owner, http.MethodPost, "/users", map[string]string{"email": email, "appURL": testOrigin})
@@ -281,9 +281,9 @@ func (e *testEnv) createPartner(t *testing.T, owner *http.Client, name, slug str
 }
 
 type createdBrand struct {
-	ID          string `json:"id"` // the product
+	ID          string `json:"id"` // o produto
 	LogoImageID string `json:"logo_image_id"`
-	// The owner's code, the session subject; filled by createBrand, never decoded.
+	// O código do dono, subject da sessão; preenchido por createBrand, nunca decodificado.
 	CodeID string `json:"-"`
 	Code   string `json:"-"`
 }
@@ -429,13 +429,13 @@ func TestAuth_BrandLoginAndMe(t *testing.T) {
 	if me.ID != brand.CodeID {
 		t.Fatalf("expected code identity %s, got %s", brand.CodeID, me.ID)
 	}
-	// app/ branches on this to decide whether to fetch BRS standards at all.
+	// app/ decide por isto se busca os padrões BRS.
 	if me.CanSellBrs {
 		t.Fatal("a brand created without the BRS licence reported can_sell_brs true")
 	}
 
-	// Dev deploys share one API host, so the other app's leftover cookie must not sign in
-	// here. 401, not 403: RequireAuth reads only its own cookie name, so it is no credential.
+	// Deploys de dev compartilham um host de API, então o cookie que sobrou do outro app não pode logar
+	// aqui. 401, não 403: RequireAuth lê só o nome do próprio cookie, então ele não é credencial.
 	resp, _ = e.doJSON(t, brandClient, http.MethodGet, "/auth/me", nil)
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("expected 401 for brand cookie on staff /auth/me, got %d", resp.StatusCode)
@@ -528,8 +528,8 @@ func TestCultivarSpecies(t *testing.T) {
 	if created.Species == nil || *created.Species != "Urochloa brizantha" {
 		t.Fatalf("expected stored species, got %v", created.Species)
 	}
-	// Genus/label are resolved from SpeciesList at map time, never stored --
-	// this is the part app/ and admin/ actually render.
+	// Gênero/rótulo vêm de SpeciesList na hora do map, nunca gravados;
+	// é a parte que app/ e admin/ de fato renderizam.
 	if created.SpeciesGenus == nil || *created.SpeciesGenus != "Brachiaria" {
 		t.Fatalf("expected genus Brachiaria, got %v", created.SpeciesGenus)
 	}
@@ -597,8 +597,8 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 	if resp.StatusCode != http.StatusBadRequest || body.Code != "invalid_option" {
 		t.Fatalf("unknown use: got %d %q, want 400 invalid_option", resp.StatusCode, body.Code)
 	}
-	// An admin build from before the remodel still sends the old names; it must fail
-	// loudly rather than save a record with every new field cleared.
+	// Um build do admin anterior ao remodel ainda manda os nomes antigos; deve falhar
+	// alto em vez de salvar um registro com todo campo novo vazio.
 	resp, _ = e.doJSON(t, owner, http.MethodPost, path, map[string]any{"ind_soil_fertility": 15})
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("old field name: got %d, want 400", resp.StatusCode)
@@ -624,7 +624,7 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 		t.Fatalf("created = %+v, want every sent field back", created)
 	}
 
-	// The joined read path is what the app syncs from, so it must select the new columns.
+	// O caminho de leitura com joins é de onde o app sincroniza, então deve selecionar as colunas novas.
 	resp, body = e.doJSON(t, owner, http.MethodGet, "/cultivars/"+cultivar.ID+"/detailed", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("get cultivar with details failed: %d %s", resp.StatusCode, body.Error)
@@ -656,7 +656,7 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 	}
 }
 
-// No reader is configured here, which is also what a fresh environment looks like.
+// Nenhum reader configurado aqui, que é também como fica um ambiente novo.
 func TestPastoCertoRead_IsStaffOnlyAndNamesAMissingReader(t *testing.T) {
 	e := newTestEnv(t)
 	link := map[string]string{"url": "https://www.pastocerto.com/details/12/brs-piata"}
@@ -767,7 +767,7 @@ func TestUsers_InviteUpdateDelete(t *testing.T) {
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("self-delete failed: %d %s", resp.StatusCode, body.Error)
 	}
-	// No foreign key since migration 00013, so nothing else removes them.
+	// Sem chave estrangeira desde a migration 00013, então nada mais os remove.
 	var left int
 	if err := e.pool.QueryRow(context.Background(),
 		"SELECT COUNT(*) FROM refresh_tokens WHERE subject_id = $1", staffID,
@@ -779,7 +779,7 @@ func TestUsers_InviteUpdateDelete(t *testing.T) {
 	}
 }
 
-// Nothing else removes a token whose device never came back.
+// Nada mais remove um token cujo aparelho nunca voltou.
 func TestAuth_MintingPrunesTheSubjectsExpiredRefreshTokens(t *testing.T) {
 	e := newTestEnv(t)
 	ctx := context.Background()
@@ -901,7 +901,7 @@ func TestUsers_PromoteAndDemote(t *testing.T) {
 		t.Fatal("expected promoted user to be a superuser")
 	}
 
-	// The newly promoted superuser can step back down on their own.
+	// O superuser recém-promovido pode descer sozinho.
 	resp, body = e.doJSON(t, staff, http.MethodPatch, "/users/"+staffID+"/demote", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("self-demote failed: %d %s", resp.StatusCode, body.Error)
@@ -926,8 +926,8 @@ func TestUsers_CannotPromotePendingUser(t *testing.T) {
 		ID string `json:"id"`
 	}](t, body.Data)
 
-	// An unaccepted invite is not a usable account: promoting one would let a real
-	// superuser step down while the only remaining one cannot log in.
+	// Um convite não aceito não é conta utilizável: promovê-lo deixaria um superuser real
+	// descer enquanto o único restante não consegue logar.
 	resp, _ = e.doJSON(t, owner, http.MethodPatch, "/users/"+created.ID+"/promote", nil)
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("expected 404 promoting a pending user, got %d", resp.StatusCode)
@@ -945,7 +945,7 @@ func TestSecurity_PeerCannotDemoteOrDeleteSuperuser(t *testing.T) {
 		t.Fatalf("promote failed: %d %s", resp.StatusCode, body.Error)
 	}
 
-	// A peer superuser cannot demote or delete another; only self step-down.
+	// Um superuser par não rebaixa nem apaga outro; só desce a si mesmo.
 	resp, _ = e.doJSON(t, owner, http.MethodPatch, "/users/"+staffID+"/demote", nil)
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected 403 for a peer demoting another superuser, got %d", resp.StatusCode)
@@ -976,8 +976,8 @@ func TestImages_PresignSingleAndBatch(t *testing.T) {
 	}
 }
 
-// Uploads deduplicate by hash, so every asset in a scoping test needs its own
-// dimensions or two entities end up sharing one image row.
+// Uploads deduplicam por hash, então todo asset num teste de escopo precisa de dimensões
+// próprias, ou duas entidades acabam dividindo uma linha de imagem.
 func (e *testEnv) setPartnerLogo(t *testing.T, owner *http.Client, partnerID string, dim int) string {
 	t.Helper()
 	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/partners/"+partnerID,
@@ -1000,7 +1000,7 @@ func (e *testEnv) setBrandLogo(t *testing.T, owner *http.Client, brandID string,
 	return mustField[createdBrand](t, body.Data).LogoImageID
 }
 
-// A user may only update itself, so this takes that user's own session.
+// Um usuário só atualiza a si mesmo, então isto recebe a sessão do próprio usuário.
 func (e *testEnv) setUserAvatar(t *testing.T, self *http.Client, userID string, dim int) string {
 	t.Helper()
 	resp, body := e.doMultipart(t, self, http.MethodPatch, "/users/"+userID,
@@ -1018,7 +1018,7 @@ func (e *testEnv) setUserAvatar(t *testing.T, self *http.Client, userID string, 
 	return updated.AvatarImageID
 }
 
-// F-3: a presign used to sign any image whose id the caller knew, across sessions.
+// F-3: um presign assinava qualquer imagem cujo id o chamador soubesse, entre sessões.
 func TestSecurity_BrandPresignIsScopedToWhatItMaySee(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1028,8 +1028,8 @@ func TestSecurity_BrandPresignIsScopedToWhatItMaySee(t *testing.T) {
 	sessionPartnerLogo := e.setPartnerLogo(t, owner, sessionPartner.ID, 101)
 	sessionBrandLogo := e.setBrandLogo(t, owner, sessionBrand.ID, 102)
 
-	// The licensed BRS brand sits under a different partner, and its logos are what
-	// the app's watermark resolves for every unlicensed brand.
+	// A marca BRS licenciada fica sob outro parceiro, e seus logos são o que a marca
+	// d'água do app resolve para toda marca não licenciada.
 	brsPartner := e.createPartner(t, owner, "Licensor Co", "licensor-co")
 	brsBrand := e.createBrand(t, owner, brsPartner.ID, "Licensor Brand", "4002")
 	e.setBrandBrsFlags(t, owner, brsBrand.ID, map[string]string{
@@ -1070,7 +1070,7 @@ func TestSecurity_BrandPresignIsScopedToWhatItMaySee(t *testing.T) {
 		}
 	}
 
-	// The batch drops what it may not sign rather than failing the whole request.
+	// O lote descarta o que não pode assinar em vez de reprovar a requisição inteira.
 	resp, body := e.doJSON(t, brandClient, http.MethodPost, "/images/batch-urls", map[string]any{
 		"ids": []string{sessionBrandLogo, staffAvatarID},
 	})
@@ -1088,8 +1088,8 @@ func TestSecurity_BrandPresignIsScopedToWhatItMaySee(t *testing.T) {
 	}
 }
 
-// Staff run admin/ across every partner, brand and user, so the grids must keep
-// resolving assets the acting user does not own.
+// O staff usa o admin/ sobre todo parceiro, marca e usuário, então as grades precisam
+// continuar resolvendo assets que o usuário atuante não possui.
 func TestSecurity_StaffPresignIsNotScoped(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1122,8 +1122,8 @@ func TestSecurity_BrandTokenRejectedOnStaffRoutes(t *testing.T) {
 		t.Fatalf("brand login failed: %d", resp.StatusCode)
 	}
 
-	// 401: a staff route reads only the staff cookie, so the brand's is never parsed.
-	// RequireSubjectType's 403 guards the routes that admit both cookies.
+	// 401: uma rota de staff lê só o cookie de staff, então o da marca nunca é lido.
+	// O 403 de RequireSubjectType guarda as rotas que aceitam os dois cookies.
 	resp, _ = e.doJSON(t, brandClient, http.MethodPost, "/cultivars", map[string]string{
 		"name": "Should Not Exist",
 	})
@@ -1137,8 +1137,8 @@ func TestSecurity_BrandTokenRejectedOnStaffRoutes(t *testing.T) {
 	}
 }
 
-// Browsers do not scope cookies by port, so before staff and brand sessions used
-// distinct names, logging into one app 403'd every write in the other.
+// Navegadores não separam cookies por porta, então antes de staff e marca usarem
+// nomes distintos, logar num app dava 403 em toda escrita do outro.
 func TestSecurity_StaffAndBrandSessionsDoNotCollideInSameCookieJar(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1146,8 +1146,8 @@ func TestSecurity_StaffAndBrandSessionsDoNotCollideInSameCookieJar(t *testing.T)
 	p := e.createPartner(t, owner, "Collide Co", "collide-co")
 	e.createBrand(t, owner, p.ID, "Collide Brand", "2222")
 
-	// Same cookie jar as the staff session — simulates one browser used for
-	// both the admin app and the customer app.
+	// Mesmo cookie jar da sessão de staff: simula um navegador usado para
+	// o app admin e o app do cliente.
 	resp, _ := e.doJSON(t, owner, http.MethodPost, "/auth/brand/login", map[string]string{"code": "2222"})
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("brand login failed: %d", resp.StatusCode)
@@ -1171,8 +1171,8 @@ func TestSecurity_StaffAndBrandSessionsDoNotCollideInSameCookieJar(t *testing.T)
 		t.Fatalf("expected /auth/me to still report the staff identity, got %+v", me)
 	}
 
-	// The direction that regressed: a shared RequireAuth resolved whichever cookie it
-	// checked first, so a leftover staff cookie 403'd a valid brand session.
+	// A direção que regrediu: um RequireAuth compartilhado resolvia o cookie que checasse
+	// primeiro, então um cookie de staff que sobrou dava 403 numa sessão de marca válida.
 	resp, body = e.doJSON(t, owner, http.MethodGet, "/auth/brand/me", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200 for brand session on GET /auth/brand/me despite a staff cookie in the same jar, got %d: %s", resp.StatusCode, body.Error)
@@ -1184,8 +1184,8 @@ func TestSecurity_StaffAndBrandSessionsDoNotCollideInSameCookieJar(t *testing.T)
 	}
 }
 
-// One browser, admin signed in on one origin and the customer app on the other: each
-// app must act as its own session on the routes that admit both cookies.
+// Um navegador, admin logado numa origem e app do cliente na outra: cada app
+// deve agir como sua própria sessão nas rotas que aceitam os dois cookies.
 func TestSecurity_EachAppActsAsTheSessionIssuedToItsOrigin(t *testing.T) {
 	e := newTestEnv(t)
 	jar := e.loginOwner(t)
@@ -1231,8 +1231,8 @@ func TestSecurity_UserCannotUpdateAnotherUser(t *testing.T) {
 	}
 }
 
-// Profile edits are self-only even for the superuser who invited everyone. Restoring
-// owner-can-edit-anyone would otherwise pass CI silently.
+// Editar perfil é só para si, mesmo para o superuser que convidou todos. Voltar a deixar
+// o owner editar qualquer um passaria no CI em silêncio sem este teste.
 func TestSecurity_SuperuserCannotUpdateAnotherUser(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1333,7 +1333,7 @@ func (e *testEnv) listStandardsForBrand(t *testing.T, owner *http.Client, brandI
 	return mustField[[]createdStandard](t, body.Data)
 }
 
-// Fails the test loudly rather than returning a zero value that reads as real.
+// Reprova o teste alto em vez de devolver um valor zero que parece real.
 func findStandard(t *testing.T, list []createdStandard, id string) createdStandard {
 	t.Helper()
 	for _, s := range list {
@@ -1402,8 +1402,8 @@ type sessionStandard struct {
 	Pms  map[string]float64 `json:"pms"`
 }
 
-// Scenario 1: a shared standard tracks its source's pms_set live, a copied one forks
-// at creation and stops following later edits.
+// Cenário 1: um padrão compartilhado acompanha o pms_set da origem ao vivo; um copiado se separa
+// na criação e para de seguir edições posteriores.
 func TestStandard_ShareLinksCopyDiverges(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1435,7 +1435,7 @@ func TestStandard_ShareLinksCopyDiverges(t *testing.T) {
 	requirePms(t, e.getPms(t, owner, c.ID, cultivarID), 3.0)
 }
 
-// Scenario 2: a rename touches only its own name, and sharing survives it.
+// Cenário 2: renomear muda só o próprio nome, e o compartilhamento sobrevive.
 func TestStandard_RenameIsPrivate(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1471,8 +1471,8 @@ func TestStandard_RenameIsPrivate(t *testing.T) {
 	}
 }
 
-// Scenario 3: detaching forks onto a new pms_set with current values and clears
-// shared_with on both former siblings.
+// Cenário 3: desvincular separa num pms_set novo com os valores atuais e limpa
+// shared_with nos dois ex-irmãos.
 func TestStandard_DetachForks(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1512,7 +1512,7 @@ func TestStandard_DetachForks(t *testing.T) {
 	requirePms(t, e.getPms(t, owner, b.ID, cultivarID), 1.5)
 }
 
-// Scenario 4: detaching a never-shared standard must not fork it onto an empty set.
+// Cenário 4: desvincular um padrão nunca compartilhado não pode separá-lo num set vazio.
 func TestStandard_DetachOnUnsharedIsNoop(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1537,8 +1537,8 @@ func TestStandard_DetachOnUnsharedIsNoop(t *testing.T) {
 	requirePms(t, e.getPms(t, owner, lone.ID, cultivarID), 4.2)
 }
 
-// TestStandard_DuplicateNameConflictsPerBrandOnly covers scenario 5: the
-// UNIQUE(brand_id, name) constraint is scoped per brand, not global.
+// TestStandard_DuplicateNameConflictsPerBrandOnly cobre o cenário 5: a restrição
+// UNIQUE(brand_id, name) vale por marca, não globalmente.
 func TestStandard_DuplicateNameConflictsPerBrandOnly(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1560,8 +1560,8 @@ func TestStandard_DuplicateNameConflictsPerBrandOnly(t *testing.T) {
 	}
 }
 
-// Scenario 6: the shared pms_set is dropped only with the last standard pointing
-// at it, so the surviving side keeps its values.
+// Cenário 6: o pms_set compartilhado só cai com o último padrão que aponta
+// para ele, então o lado que sobra mantém os valores.
 func TestStandard_DeleteKeepsSharedSetAlive(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1586,8 +1586,8 @@ func TestStandard_DeleteKeepsSharedSetAlive(t *testing.T) {
 	requirePms(t, e.getPms(t, owner, b.ID, cultivarID), 6.6)
 }
 
-// Scenario 7: deleting a brand cascades in the DB, bypassing the service's orphan
-// cleanup — another brand on the same shared set must keep working.
+// Cenário 7: apagar uma marca cascateia no banco, sem passar pela limpeza de órfãos
+// do serviço; outra marca no mesmo set compartilhado deve continuar funcionando.
 func TestStandard_DeletePartnerBrandLeavesOthersWorking(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1612,7 +1612,7 @@ func TestStandard_DeletePartnerBrandLeavesOthersWorking(t *testing.T) {
 	requirePms(t, e.getPms(t, owner, b.ID, cultivarID), 7.7)
 }
 
-// Scenario 8: GET /standards resolves its brand from the session, never a URL.
+// Cenário 8: GET /standards resolve a marca pela sessão, nunca pela URL.
 func TestStandard_ListForSessionIsBrandScoped(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1636,8 +1636,8 @@ func TestStandard_ListForSessionIsBrandScoped(t *testing.T) {
 	}
 }
 
-// Wraps the multipart update for the two BRS flags, form-encoded as the handler
-// expects rather than JSON booleans.
+// Embrulha o update multipart das duas flags BRS, em form-encoding como o handler
+// espera em vez de booleanos JSON.
 func (e *testEnv) setBrandBrsFlags(t *testing.T, owner *http.Client, brandID string, fields map[string]string) {
 	t.Helper()
 	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/brands/"+brandID, fields, "", "", nil)
@@ -1752,8 +1752,8 @@ func TestBrs_CheckConstraintRejectsUnlicensedDefault(t *testing.T) {
 	p := e.createPartner(t, owner, "Unlicensed Co", "unlicensed-co")
 	brand := e.createBrand(t, owner, p.ID, "Unlicensed Brand", "3007")
 
-	// The check constraint must reject the default title here, and the handler must
-	// surface that as a 4xx rather than a 500.
+	// A check constraint deve rejeitar o título padrão aqui, e o handler deve
+	// expor isso como 4xx, não 500.
 	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/brands/"+brand.ID,
 		map[string]string{"is_default_brs_brand": "true"}, "", "", nil)
 	if resp.StatusCode < 400 || resp.StatusCode >= 500 {
@@ -1802,8 +1802,8 @@ func TestBrs_CultivarIsBrsRoundTrips(t *testing.T) {
 	}
 }
 
-// setPartnerActive flips a partner's is_active flag via the admin-only
-// PATCH endpoint, mirroring how deactivation actually happens in the app.
+// setPartnerActive alterna o is_active do parceiro pelo endpoint PATCH só de admin,
+// como a desativação acontece de fato no app.
 func (e *testEnv) setPartnerActive(t *testing.T, owner *http.Client, partnerID string, active bool) {
 	t.Helper()
 	resp, body := e.doMultipart(t, owner, http.MethodPatch, "/partners/"+partnerID,
@@ -1813,8 +1813,8 @@ func (e *testEnv) setPartnerActive(t *testing.T, owner *http.Client, partnerID s
 	}
 }
 
-// Layer 1: a live brand session stops working the moment its partner is
-// deactivated, not at its next login.
+// Camada 1: uma sessão de marca viva para de funcionar no momento em que o parceiro é
+// desativado, não no próximo login.
 func TestSecurity_DeactivatedPartnerBrandRejectedOnRequest(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1836,16 +1836,16 @@ func TestSecurity_DeactivatedPartnerBrandRejectedOnRequest(t *testing.T) {
 		t.Fatalf("expected 403 for a brand session under a deactivated partner, got %d: %s", resp.StatusCode, body.Error)
 	}
 
-	// Sign-out must stay reachable, or the deactivated brand's refresh token
-	// is never revoked and the browser can't even clear its own session.
+	// O sign-out precisa continuar acessível, senão o refresh token da marca desativada
+	// nunca é revogado e o navegador nem limpa a própria sessão.
 	resp, body = e.doJSON(t, brandClient, http.MethodPost, "/auth/brand/logout", nil)
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("expected 204 for a deactivated brand's own sign-out, got %d: %s", resp.StatusCode, body.Error)
 	}
 }
 
-// Layer 2: refresh consults the partner rather than minting off a valid refresh
-// token. The subject-wide revoke is proven separately, below.
+// Camada 2: o refresh consulta o parceiro em vez de emitir a partir de um refresh token
+// válido. A revogação do subject inteiro é provada à parte, abaixo.
 func TestSecurity_DeactivatedPartnerBrandRejectedOnRefresh(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1865,7 +1865,7 @@ func TestSecurity_DeactivatedPartnerBrandRejectedOnRefresh(t *testing.T) {
 		t.Fatalf("expected code %q, got %q (error: %s)", "partner_inactive", body.Code, body.Error)
 	}
 
-	// Reactivation must not resurrect a rotated-away token; a fresh login is required.
+	// Reativar não pode ressuscitar um token já rotacionado; é preciso um login novo.
 	e.setPartnerActive(t, owner, p.ID, true)
 	resp, _ = e.doJSON(t, brandClient, http.MethodPost, "/auth/brand/refresh", nil)
 	if resp.StatusCode != http.StatusUnauthorized {
@@ -1873,8 +1873,8 @@ func TestSecurity_DeactivatedPartnerBrandRejectedOnRefresh(t *testing.T) {
 	}
 }
 
-// One rejected refresh must kill every other live token for the brand. Rotation
-// cannot explain deviceB's death — it was never presented here.
+// Um refresh rejeitado deve matar todo outro token vivo da marca. A rotação
+// não explica a morte do deviceB: ele nunca foi apresentado aqui.
 func TestSecurity_DeactivatedPartnerBrandRevokesAllSessions(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1894,16 +1894,16 @@ func TestSecurity_DeactivatedPartnerBrandRevokesAllSessions(t *testing.T) {
 
 	e.setPartnerActive(t, owner, p.ID, true)
 
-	// deviceB was never presented here, so only the subject-wide revoke can have
-	// killed it.
+	// deviceB nunca foi apresentado aqui, então só a revogação do subject inteiro
+	// pode tê-lo matado.
 	resp, _ = e.doJSON(t, deviceB, http.MethodPost, "/auth/brand/refresh", nil)
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("expected 401 for deviceB's untouched refresh token after deviceA's rejection revoked the whole subject, got %d", resp.StatusCode)
 	}
 }
 
-// The SSE frame reaches live streams only, so a session offline through the rotation
-// is ended by its access token failing, not left to run out JWT_EXPIRATION.
+// O frame SSE só chega a streams vivos, então uma sessão offline durante a rotação
+// termina pela falha do access token, não esperando JWT_EXPIRATION.
 func TestSecurity_RotatingBrandCodeKillsIssuedAccessTokens(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1917,8 +1917,8 @@ func TestSecurity_RotatingBrandCodeKillsIssuedAccessTokens(t *testing.T) {
 		t.Fatalf("expected 200 before the rotation, got %d: %s", resp.StatusCode, body.Error)
 	}
 
-	// iat is second-precision and the stamp is truncated to match, so a token minted
-	// in the revoke's own second is kept by design. Push the login clear of it.
+	// iat tem precisão de segundo e o carimbo é truncado igual, então um token emitido
+	// no mesmo segundo da revogação fica, por design. Afasta o login dele.
 	time.Sleep(time.Second)
 	e.patchCode(t, owner, brand.CodeID, map[string]any{"code": "6005"})
 
@@ -1930,7 +1930,7 @@ func TestSecurity_RotatingBrandCodeKillsIssuedAccessTokens(t *testing.T) {
 		t.Fatalf("expected code %q, got %q (error: %s)", "sessions_revoked", body.Code, body.Error)
 	}
 
-	// The stamp must gate on issue time, not lock the brand out of its own new code.
+	// O carimbo deve filtrar pela hora de emissão, não trancar a marca fora do próprio código novo.
 	fresh := e.loginBrand(t, "6005")
 	resp, body = e.doJSON(t, fresh, http.MethodGet, "/standards", nil)
 	if resp.StatusCode != http.StatusOK {
@@ -1938,7 +1938,7 @@ func TestSecurity_RotatingBrandCodeKillsIssuedAccessTokens(t *testing.T) {
 	}
 }
 
-// A typo fix must disturb nobody: unticking the box leaves the stamp alone.
+// Uma correção de typo não incomoda ninguém: desmarcar a caixa deixa o carimbo como está.
 func TestSecurity_RotatingBrandCodeWithoutRevokeKeepsSessions(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1957,7 +1957,7 @@ func TestSecurity_RotatingBrandCodeWithoutRevokeKeepsSessions(t *testing.T) {
 	}
 }
 
-// Staff sessions have no partner to look up, so the check must not apply to them.
+// Sessões de staff não têm parceiro a consultar, então a checagem não se aplica a elas.
 func TestSecurity_StaffRefreshUnaffectedByPartnerActiveCheck(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -1968,8 +1968,8 @@ func TestSecurity_StaffRefreshUnaffectedByPartnerActiveCheck(t *testing.T) {
 	}
 }
 
-// A store reselling another partner's brand: its code's session is the store, the
-// brand is the owner's, and the standards are the owner's.
+// Uma loja revendendo a marca de outro parceiro: a sessão do código é a loja, a
+// marca é do dono, e os padrões são do dono.
 func TestReseller_LoginSeesOwnerStandardsAndSellerPartner(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -2007,8 +2007,8 @@ func TestReseller_LoginSeesOwnerStandardsAndSellerPartner(t *testing.T) {
 	}
 }
 
-// An app built before the split reads these exact fields; they must keep meaning
-// the same things.
+// Um app anterior à separação lê exatamente estes campos; eles precisam continuar
+// significando o mesmo.
 func TestReseller_SessionShapeIsBackwardCompatible(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -2028,7 +2028,7 @@ func TestReseller_SessionShapeIsBackwardCompatible(t *testing.T) {
 	}
 }
 
-// Review Focus 1: a code for an unlicensed brand resolves BRS to the default brand.
+// Review Focus 1: um código de marca não licenciada resolve o BRS para a marca padrão.
 func TestReseller_UnlicensedCodeFallsBackToDefaultBrs(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -2057,8 +2057,8 @@ func TestReseller_UnlicensedCodeFallsBackToDefaultBrs(t *testing.T) {
 	}
 }
 
-// A store signs its own logo and the brand's, never the owner's: the owner is
-// visible only as the default BRS holder's partner, which Basso is not here.
+// Uma loja assina o próprio logo e o da marca, nunca o do dono: o dono só é visível
+// como parceiro do detentor do BRS padrão, o que a Basso não é aqui.
 func TestReseller_PresignSeesSellerAndBrandNotOwner(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -2114,7 +2114,7 @@ func TestCodes_DeletedCodeLosesAccessAtOnce(t *testing.T) {
 	}
 }
 
-// Review Focus 2: deleting Basso while Vetmais sells Ponto Alto deletes nothing.
+// Review Focus 2: apagar a Basso enquanto a Vetmais vende Ponto Alto não apaga nada.
 func TestDeletePartner_RefusedWhileItsBrandIsResold(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -2164,7 +2164,7 @@ func TestDeleteBrand_RefusedWhileResold_AllowedOnceOnlyTheOwnerSells(t *testing.
 	}
 }
 
-// Review Focus 4: the list is what leaked every store's name to every device.
+// Review Focus 4: a lista é o que vazava o nome de toda loja para todo aparelho.
 func TestSecurity_BrandSessionCannotListPartners(t *testing.T) {
 	e := newTestEnv(t)
 	owner := e.loginOwner(t)
@@ -2172,7 +2172,7 @@ func TestSecurity_BrandSessionCannotListPartners(t *testing.T) {
 	e.createBrand(t, owner, p.ID, "Acme Brand", "2468")
 	client := e.loginBrand(t, "2468")
 
-	// 403, not 401: an installed app rotates its refresh token on every 401.
+	// 403, não 401: um app instalado rotaciona o refresh token a cada 401.
 	resp, _ := e.doJSON(t, client, http.MethodGet, "/partners", nil)
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("brand session listing partners: got %d, want 403", resp.StatusCode)

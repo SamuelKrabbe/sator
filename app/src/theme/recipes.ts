@@ -1,8 +1,8 @@
-// Per-app and deliberately outside the byte-identical guard: admin needs a compact
-// table, app needs a bottom sheet.
+// Por app e fora da guarda byte a byte de propósito: o admin precisa de tabela compacta,
+// o app de bottom sheet.
 
-// gray.100 at 70%, tinted because white glass vanishes over a white page. A literal:
-// `gray.100/70` does not resolve inside a recipe, and silently paints it transparent.
+// gray.100 a 70%, tingido porque vidro branco some sobre página branca. Literal:
+// `gray.100/70` não resolve dentro de uma recipe e pinta transparente em silêncio.
 const TOAST_MATERIAL_LIGHT = "rgba(242, 245, 243, 0.7)";
 
 export const slotRecipes = {
@@ -10,21 +10,21 @@ export const slotRecipes = {
     slots: ["backdrop", "positioner", "content", "header", "body", "footer", "closeTrigger"],
     base: {
       backdrop: {
-        // Overscanned: at a fractional device pixel ratio the top row rounded
-        // outside the backdrop and showed the header undimmed as a hairline.
+        // Com sobra: num device pixel ratio fracionário a linha de cima arredondava para fora
+        // do backdrop e mostrava o cabeçalho sem escurecer, como um hairline.
         inset: "-2px",
         bg: "blackAlpha.700",
       },
-      // No zIndex here: zag copies content's z-index onto the backdrop, so pinning the
-      // positioner lower puts the backdrop on top of the drawer's own content.
+      // Sem zIndex aqui: o zag copia o z-index do content para o backdrop, então um positioner
+      // mais baixo põe o backdrop sobre o próprio conteúdo do drawer.
       content: {
         bg: "bg",
         color: "text",
         boxShadow: "drawer",
       },
     },
-    // Slide only, as M3 sheets do: the fade (and the old backdrop blur) made a render
-    // surface whose first draw after launch stalled a Poco X6's GPU ~115ms mid-slide.
+    // Só deslize, como nos sheets do M3: o fade (e o antigo blur do backdrop) criava uma
+    // superfície cujo primeiro desenho após o launch travava a GPU de um Poco X6 ~115ms.
     variants: {
       placement: {
         start: {
@@ -82,17 +82,17 @@ export const slotRecipes = {
     slots: ["backdrop", "positioner", "content", "header", "body", "footer", "closeTrigger"],
     base: {
       backdrop: {
-        // Overscanned: at a fractional device pixel ratio the top row rounded
-        // outside the backdrop and showed the header undimmed as a hairline.
+        // Com sobra: num device pixel ratio fracionário a linha de cima arredondava para fora
+        // do backdrop e mostrava o cabeçalho sem escurecer, como um hairline.
         inset: "-2px",
         bg: "blackAlpha.700",
       },
-      // zIndex deliberately absent, same reason as the drawer above.
+      // Sem zIndex de propósito, pelo mesmo motivo do drawer acima.
       positioner: {
         display: "flex",
         justifyContent: "center",
-        // Centred means centred above sm: the 20vh top pad stacked on top of it and
-        // parked every desktop dialog well below the middle of the window.
+        // Centralizado é centralizado acima de sm: o padding de 20vh no topo somava e
+        // deixava todo diálogo de desktop bem abaixo do meio da janela.
         pt: { base: "10vh", sm: 6 },
         pb: { base: 4, sm: 6 },
         px: { base: 4, sm: 6 },
@@ -104,8 +104,8 @@ export const slotRecipes = {
         borderRadius: "surface",
         boxShadow: "dialog",
         maxW: { base: "calc(100vw - 2rem)", sm: "md", md: "lg" },
-        // maxH must leave room for the positioner's top padding, or a tall dialog pushes
-        // its own footer off screen.
+        // O maxH tem de deixar espaço para o padding de cima do positioner, senão um diálogo
+        // alto empurra o próprio footer para fora da tela.
         maxH: { base: "calc(80vh - 2rem)", sm: "76vh" },
         m: { base: 0, sm: 4 },
         overflow: "hidden",
@@ -113,10 +113,10 @@ export const slotRecipes = {
         flexDirection: "column",
       },
       header: {
-        // The roles are not responsive; this took the desktop step.
+        // Os papéis não são responsivos; isto pegava o passo do desktop.
         textStyle: "cardTitle",
         ps: { base: 4, md: 6 },
-        // Clears the absolutely placed close button, which a long title ran under.
+        // Libera o botão de fechar em posição absoluta, sob o qual um título longo passava.
         pe: 12,
         py: { base: 4, md: 4 },
         borderBottomWidth: "1px",
@@ -145,8 +145,8 @@ export const slotRecipes = {
         right: { base: 3, md: 4 },
       },
     },
-    // In a variant, not the base: Chakra's default `top` variant set flex-start over the
-    // base and parked every desktop dialog at the top of the window.
+    // Numa variante, não na base: a variante `top` padrão do Chakra punha flex-start por
+    // cima da base e deixava todo diálogo de desktop no topo da janela.
     variants: {
       placement: {
         center: { positioner: { alignItems: { base: "flex-start", sm: "center" } } },
@@ -216,8 +216,8 @@ export const slotRecipes = {
         py: "4",
         gap: 3,
         alignItems: "center",
-        // Chakra fills success/error/warning with a solid colour, which beat the material
-        // above. Severity rides the glyph instead: one material, like an iOS banner.
+        // O Chakra preenche success/error/warning com cor sólida, que vencia o material acima.
+        // A severidade fica no glifo: um material só, como um banner do iOS.
         "&[data-type=success], &[data-type=error], &[data-type=warning], &[data-type=info]": {
           bg: { _light: TOAST_MATERIAL_LIGHT, _dark: "blackAlpha.600" },
           color: "text",
@@ -226,8 +226,8 @@ export const slotRecipes = {
         },
       },
       title: {
-        // A banner title has to outweigh its description, and a bare fontWeight
-        // loses to textStyle. cardTitle rather than an eighth type role.
+        // O título de um banner tem de pesar mais que a descrição, e um fontWeight solto perde
+        // para o textStyle. cardTitle em vez de um oitavo papel tipográfico.
         textStyle: "cardTitle",
       },
       description: {
@@ -243,7 +243,7 @@ export const slotRecipes = {
       },
       closeTrigger: {
         color: "muted",
-        // Chakra pins it to the corner, over an action; an M3 snackbar puts it inline after.
+        // O Chakra o prende no canto, sobre uma ação; um snackbar do M3 o põe em linha, depois.
         position: "static",
         flexShrink: 0,
         alignSelf: "center",

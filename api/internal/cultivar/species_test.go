@@ -27,8 +27,8 @@ func TestSpeciesListIsWellFormed(t *testing.T) {
 		if s.Genus == "" {
 			t.Errorf("species %q has no genus", s.Value)
 		}
-		// The whole point of the Genus field: it is the trade name, which for
-		// the renamed genera is NOT the first word of the accepted binomial.
+		// A razão de ser de Genus: é o nome comercial, que nos gêneros renomeados NÃO é
+		// a primeira palavra do binômio aceito.
 		if strings.Contains(s.Genus, " ") {
 			t.Errorf("genus %q must be a single word", s.Genus)
 		}
@@ -36,8 +36,8 @@ func TestSpeciesListIsWellFormed(t *testing.T) {
 }
 
 func TestRenamedGeneraDisplayTheTradeName(t *testing.T) {
-	// Store the accepted name, display the trade name. Flipped, every group header in
-	// app/'s select shows a name no customer recognises.
+	// Grava o nome aceito, mostra o nome comercial. Invertido, todo cabeçalho de grupo do
+	// select de app/ mostra um nome que nenhum cliente reconhece.
 	want := map[string]string{
 		"Urochloa brizantha":  "Brachiaria",
 		"Urochloa decumbens":  "Brachiaria",

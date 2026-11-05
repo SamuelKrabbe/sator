@@ -8,8 +8,10 @@ const rangeEnds = (range: NumericRange | null | undefined) =>
     .map((v) => Number(v?.trim() || NaN))
     .filter((n) => Number.isFinite(n) && n > 0)
 
-// The published target is per m², while an inline calculation counts plants per linear
-// metre of row, which is the m² figure times the row spacing.
+/**
+ * A meta publicada é por m², e um cálculo em linha conta plantas por metro linear de
+ * linha, que é o valor por m² vezes o espaçamento.
+ */
 export function targetSuggestions(range: NumericRange | null | undefined, form: FormState, language: Language): number[] {
   let spacingMetres = 1
   if (form.plantationMethod === 'inline') {
@@ -20,8 +22,10 @@ export function targetSuggestions(range: NumericRange | null | undefined, form: 
   return [...new Set(values)].filter((n) => n > 0)
 }
 
-// The published seeding rate counts pure viable seed, so the commercial weight is scaled
-// by purity and viability before it is set beside it.
+/**
+ * A taxa de semeadura publicada conta sementes puras viáveis, então o peso comercial é
+ * escalado por pureza e viabilidade antes de ficar ao lado dela.
+ */
 export function pureViableKgPerHectare(form: FormState, weightPerHectare: string, language: Language): number | null {
   const kg = parseNumber(weightPerHectare, language) * parsePercentage(form.purityPoint, language) * parsePercentage(form.viability, language)
   return Number.isFinite(kg) && kg > 0 ? kg : null

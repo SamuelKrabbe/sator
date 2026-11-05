@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 
-/** Movement before a downward drag is treated as a gesture rather than a tap. */
+/** Movimento a partir do qual um arrasto para baixo é gesto, não toque. */
 const SLOP_PX = 6;
-/** Fraction of the sheet's height a drag must cover to dismiss on distance alone. */
+/** Fração da altura do sheet que um arrasto precisa cobrir para fechar só pela distância. */
 const DISMISS_FRACTION = 0.25;
-/** px/ms — a fast flick dismisses well before it covers a quarter of the sheet. */
+/** px/ms: um flick rápido fecha bem antes de cobrir um quarto do sheet. */
 const FLING_VELOCITY = 0.5;
-/** A fling still has to be a deliberate drag, not a twitch. */
+/** Um fling ainda tem de ser um arrasto deliberado, não um tremor. */
 const FLING_MIN_PX = 24;
 
 const INTERACTIVE = 'button, a, input, select, textarea, [role="button"]';
@@ -17,24 +17,24 @@ export function shouldDismiss(dragY: number, velocity: number, sheetHeight: numb
 }
 
 interface Options {
-    /** The sheet's scrollable body: the drag only takes over once it's at the top. */
+    /** O corpo rolável do sheet: o arrasto só assume com ele no topo. */
     scrollRef: RefObject<HTMLElement | null>;
-    /** Drives the reset: a held-open offset is cleared as the sheet reopens. */
+    /** Comanda o reset: um offset mantido aberto é zerado quando o sheet reabre. */
     isOpen: boolean;
     onDismiss: () => void;
 }
 
-// Drag-to-dismiss for a bottom sheet: a downward drag from a top-scrolled body
-// moves it, and a release past distance or velocity closes it.
+/** Arrastar para fechar: um arrasto para baixo com o corpo no topo move o sheet, e
+ * soltar além da distância ou da velocidade o fecha. */
 export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
     const [dragY, setDragY] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
-    // State, not a ref: Ark portals the sheet a commit after it opens, so an effect
-    // reading a useRef finds null and never reruns.
+    // Estado, não ref: o Ark portaliza o sheet um commit depois de abrir, e um effect
+    // lendo um useRef acha null e nunca roda de novo.
     const [sheetNode, setSheetNode] = useState<HTMLElement | null>(null);
 
-    // Gesture bookkeeping is refs, not state: it changes every pointermove and
-    // must never schedule a render of its own.
+    // O controle do gesto fica em refs, não estado: muda a cada pointermove e nunca pode
+    // agendar um render próprio.
     const startY = useRef(0);
     const lastY = useRef(0);
     const lastT = useRef(0);
@@ -50,14 +50,14 @@ export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
         setDragY(0);
     }, []);
 
-    // Ark composes a new ref every render, so only a real node counts — reacting to
-    // the null tore the listeners off mid-gesture.
+    // O Ark compõe um ref novo a cada render, então só um nó real conta; reagir ao null
+    // arrancava os listeners no meio do gesto.
     const setSheetRef = useCallback((node: HTMLElement | null) => {
         if (node) setSheetNode((current) => (current === node ? current : node));
     }, []);
 
-    // The offset survives until the sheet returns, adjusted in render: an effect would
-    // paint the stale value for a frame first.
+    // O offset sobrevive até o sheet voltar, ajustado no render: um effect pintaria o
+    // valor velho por um frame antes.
     const [wasOpen, setWasOpen] = useState(isOpen);
     if (wasOpen !== isOpen) {
         setWasOpen(isOpen);
@@ -68,14 +68,14 @@ export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
     }
 
     const onPointerDown = useCallback((e: ReactPointerEvent<HTMLElement>) => {
-        // A second finger mid-drag would otherwise retarget the gesture.
+        // Um segundo dedo no meio do arrasto redirecionaria o gesto.
         if (active.current) return;
-        // Buttons and links own their own pointer, and the preventDefault
-        // below would cost them focus.
+        // Botões e links cuidam do próprio ponteiro, e o preventDefault abaixo lhes
+        // custaria o foco.
         if ((e.target as HTMLElement).closest?.(INTERACTIVE)) return;
 
-        // Otherwise the drag selects text, and pressing that selection starts a native
-        // drag, which fires pointercancel and kills the sheet.
+        // Senão o arrasto seleciona texto, e pressionar a seleção inicia um drag nativo, que
+        // dispara pointercancel e mata o sheet.
         if (e.pointerType === 'mouse') {
             e.preventDefault();
             window.getSelection?.()?.removeAllRanges();
@@ -95,8 +95,8 @@ export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
         const dy = e.clientY - startY.current;
 
         if (!dragging.current) {
-            // Upward moves, and downward ones while there is still content to
-            // scroll back through, belong to the scroller.
+            // Movimentos para cima, e para baixo enquanto ainda há conteúdo para rolar de volta,
+            // são do scroller.
             if (dy <= SLOP_PX) return;
             if ((scrollRef.current?.scrollTop ?? 0) > 0) {
                 active.current = false;
@@ -104,8 +104,8 @@ export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
             }
             dragging.current = true;
             setIsDragging(true);
-            // Mouse only: capturing a touch pointer mid-negotiation makes Android fire
-            // pointercancel. A touch pointer stays on its target anyway.
+            // Só mouse: capturar um ponteiro de toque no meio da negociação faz o Android disparar
+            // pointercancel. Um ponteiro de toque fica no alvo de qualquer forma.
             if (e.pointerType === 'mouse') {
                 e.currentTarget.setPointerCapture?.(e.pointerId);
             }
@@ -132,8 +132,8 @@ export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
             return;
         }
 
-        // Hold where the finger left it: zeroing dragY snapped the sheet back to full
-        // height for a frame before closing.
+        // Fica onde o dedo deixou: zerar dragY fazia o sheet voltar à altura total por um
+        // frame antes de fechar.
         active.current = false;
         dragging.current = false;
         velocity.current = 0;
@@ -141,8 +141,8 @@ export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
         onDismiss();
     }, [onDismiss, reset]);
 
-    // React attaches touchmove passively, so preventDefault needs a non-passive
-    // listener, claimed on the first move before cancelable goes false.
+    // O React liga touchmove como passivo, então o preventDefault precisa de um listener
+    // não passivo, tomado no primeiro movimento antes de cancelable virar false.
     useEffect(() => {
         const el = sheetNode;
         if (!el) return;
@@ -174,7 +174,7 @@ export function useSheetDragDismiss({ scrollRef, isOpen, onDismiss }: Options) {
     return {
         dragY,
         isDragging,
-        /** Attach to the sheet element itself, in place of a ref. */
+        /** Ligue ao próprio elemento do sheet, no lugar de um ref. */
         sheetRef: setSheetRef,
         dragHandlers: {
             onPointerDown,

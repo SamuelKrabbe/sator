@@ -18,7 +18,7 @@ function renderHistory(entries: string[]) {
     )
 }
 
-// A cold load from a shared link has no in-app entry behind it: back would leave the app.
+// Um carregamento a frio por link compartilhado não tem entrada do app atrás: voltar sairia do app.
 it.each(['/legal/privacy', '/legal/does-not-exist'])('goes home rather than out of the app on a cold load of %s', async (route) => {
     renderHistory([route])
     await userEvent.click(screen.getAllByRole('button', { name: 'Voltar' })[0])

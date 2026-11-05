@@ -1,12 +1,11 @@
 import { useEffect, useRef } from 'react'
 
-// Each open sheet owns one history entry, so Android's back gesture closes the top sheet
-// instead of leaving the page. Keys carry a per-load id: an entry restored after a reload
-// belongs to no sheet.
+// Cada sheet aberto tem uma entrada no histórico, para o voltar do Android fechar o do
+// topo em vez de sair da página. A chave leva um id por carga: após reload, não é de ninguém.
 const loadId = Math.random().toString(36).slice(2)
 let nextKey = 0
 const openSheets: { key: string; dismiss: () => void }[] = []
-// Pops caused by removing an entry ourselves; a sheet opened meanwhile must survive them.
+// Pops causados por removermos uma entrada; um sheet aberto nesse meio-tempo tem de sobreviver.
 let ownPops = 0
 let listening = false
 
@@ -34,12 +33,12 @@ export function useSheetBackDismiss(open: boolean, onDismiss: () => void) {
       listening = true
     }
     const sheet = { key: `${loadId}:${nextKey++}`, dismiss: () => dismissRef.current() }
-    // The router's own state rides along, so it reads the entry as the page it covers.
+    // O estado do próprio router vai junto, para ele ler a entrada como a página que ela cobre.
     window.history.pushState({ ...window.history.state, sheetKey: sheet.key }, '')
     openSheets.push(sheet)
     return () => {
       openSheets.splice(openSheets.indexOf(sheet), 1)
-      // Only while the entry is on top: a navigation pushed above it would be undone.
+      // Só com a entrada no topo: uma navegação empilhada acima seria desfeita.
       if (currentKey() === sheet.key) {
         ownPops++
         window.history.back()

@@ -26,7 +26,7 @@ beforeEach(() => {
 })
 
 describe('PartnersProvider', () => {
-    // Both feed the form dialogs' reset effects; a new identity per render wipes an open form.
+    // Os dois alimentam os effects de reset dos diálogos de formulário; uma identidade nova por render apaga um formulário aberto.
     it('keeps the dialog callbacks stable across its own re-renders', async () => {
         const { result } = renderHook(() => usePartners(), { wrapper })
         const { suggestCode, getDefaultBrsBrandInfo } = result.current

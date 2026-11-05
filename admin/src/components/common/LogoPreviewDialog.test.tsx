@@ -46,8 +46,8 @@ describe('LogoPreviewDialog', () => {
         expect(await screen.findByText('Sementes Germano Golden')).toBeInTheDocument()
     })
 
-    // Both plates are always offered: the panel exists so staff can compare them,
-    // not only to confirm whichever one is already set.
+    // As duas placas sempre aparecem: o painel existe para a equipe compará-las, não só para
+    // confirmar a que já está definida.
     it('offers both plates as choices', async () => {
         render(
             <LogoPreviewDialog open name="Golden" imageId={IMAGE_ID} plate="light" onClose={() => { }} />,
@@ -86,8 +86,8 @@ describe('LogoPreviewDialog', () => {
         await waitFor(() => expect(onPlateChange).toHaveBeenCalledWith('dark'))
     })
 
-    // jsdom has no canvas, and a presigned URL can fail CORS in the browser too.
-    // Neither may cost the reader the enlarged logo or the plate choice.
+    // O jsdom não tem canvas, e uma URL pré-assinada também pode falhar no CORS do navegador.
+    // Nenhum dos dois pode custar o logo ampliado ou a escolha de placa.
     it('still shows the logo and the plates when the ink cannot be measured', async () => {
         render(
             <LogoPreviewDialog open name="Golden" imageId={IMAGE_ID} plate="light" onClose={() => { }} />,
@@ -97,8 +97,8 @@ describe('LogoPreviewDialog', () => {
         expect(screen.queryByTestId('logo-ink-measurement')).not.toBeInTheDocument()
     })
 
-    // Staff read "app" and "admin" as our internal folder names; the panel has to
-    // call the two deploys what everyone else calls them.
+    // A equipe lê "app" e "admin" como nomes internos de pasta; o painel precisa chamar os dois
+    // deploys como todo mundo chama.
     it('names both deploys by their configured names', async () => {
         render(
             <LogoPreviewDialog open name="Golden" imageId={IMAGE_ID} plate="light" onClose={() => { }} />,

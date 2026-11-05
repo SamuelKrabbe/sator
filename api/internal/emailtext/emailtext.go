@@ -1,19 +1,19 @@
-// Package emailtext holds per-language copy for invite and password-reset email.
-// Mirrors admin/src/i18n's lookup: known codes only, anything else falls back to pt.
+// Package emailtext guarda o texto por idioma dos emails de convite e redefinição de senha.
+// Espelha a busca de admin/src/i18n: só códigos conhecidos, o resto cai em pt.
 package emailtext
 
 type InviteText struct {
-	Subject     string // fmt.Sprintf verb: %s app name
+	Subject     string // verbo fmt.Sprintf: %s nome do app
 	Heading     string
-	Body        string // fmt.Sprintf verb: %d expiry hours
+	Body        string // verbo fmt.Sprintf: %d horas até expirar
 	ButtonLabel string
 	Footer      string
 }
 
 type PasswordResetText struct {
-	Subject     string // fmt.Sprintf verb: %s app name
+	Subject     string // verbo fmt.Sprintf: %s nome do app
 	Heading     string
-	Body        string // fmt.Sprintf verb: %d expiry hours
+	Body        string // verbo fmt.Sprintf: %d horas até expirar
 	ButtonLabel string
 	Footer      string
 }
@@ -36,7 +36,7 @@ func Invite(lang string) InviteText {
 			ButtonLabel: "Aceptar invitación",
 			Footer:      "Si no esperabas este correo, puedes ignorarlo.",
 		}
-	default: // "pt" and any unrecognized code
+	default: // "pt" e qualquer código não reconhecido
 		return InviteText{
 			Subject:     "Convite para acessar o %s",
 			Heading:     "Você foi convidado!",
@@ -65,7 +65,7 @@ func PasswordReset(lang string) PasswordResetText {
 			ButtonLabel: "Restablecer contraseña",
 			Footer:      "Si no lo solicitaste, puedes ignorar este correo. Tu contraseña actual seguirá funcionando.",
 		}
-	default: // "pt" and any unrecognized code
+	default: // "pt" e qualquer código não reconhecido
 		return PasswordResetText{
 			Subject:     "Redefina sua senha do %s",
 			Heading:     "Redefina sua senha",

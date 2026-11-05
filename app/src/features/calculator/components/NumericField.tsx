@@ -13,13 +13,13 @@ interface NumericFieldProps {
     validate?: FieldValidator
     unit?: string
     unitPosition?: 'prefix' | 'suffix'
-    // advance moves focus, submit leaves Enter alone for a form's last field, and blur
-    // closes the keyboard where there is no enclosing form.
+    // advance move o foco, submit deixa o Enter para o último campo do form, e blur fecha o
+    // teclado onde não há form em volta.
     onEnter?: 'advance' | 'submit' | 'blur'
     testId?: string
-    // Submit marks every field at once, including ones the user never visited.
+    // O submit marca todos os campos de uma vez, inclusive os que o usuário nunca visitou.
     showError?: boolean
-    // Supporting text under the field; an error takes its place, as in M3.
+    // Texto de apoio sob o campo; um erro toma o lugar dele, como no M3.
     helperText?: string
 }
 
@@ -63,8 +63,8 @@ export function NumericField({
                 startElement={unitPosition === 'prefix' ? unitText : undefined}
                 endElement={unitPosition === 'suffix' ? unitText : undefined}
             >
-                {/* h={12} = 48px, app/'s touch density floor (spec 3.5); the global
-                    :focus-visible ring replaces the old hand-rolled _focus block. */}
+                {/* h={12} = 48px, o piso de toque do app/; o anel global de :focus-visible
+                    dispensa um _focus próprio. */}
                 <Input
                     data-testid={testId}
                     inputMode="decimal"

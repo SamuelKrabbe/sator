@@ -255,8 +255,8 @@ func (s *CultivarService) GetCultivarWithDetailsByID(
 	return FromWithDetailsRow(dbRow)
 }
 
-// "" passes through: UpdateCultivar's NULLIF reads it as a clear request, while
-// CreateCultivar flattens it itself because an insert would store it literally.
+// "" passa direto: o NULLIF de UpdateCultivar o lê como pedido de limpar, e
+// CreateCultivar o achata sozinho porque um insert o gravaria literalmente.
 func validateSpecies(species *string) (*string, error) {
 	if species == nil || *species == "" {
 		return species, nil
@@ -274,7 +274,7 @@ func speciesForInsert(species *string) *string {
 	return species
 }
 
-// Pasto Certo's five steps, Baixa to Alta.
+// Os cinco níveis do Pasto Certo, de Baixa a Alta.
 const (
 	ScaleMin = 1
 	ScaleMax = 5
@@ -283,7 +283,7 @@ const (
 const (
 	maxSourceTitleRunes = 200
 	maxSourceURLLength  = 2048
-	// Aruana cites seven; past ten a list stops being a citation.
+	// Aruana cita sete; passando de dez, a lista deixa de ser citação.
 	maxSources = 10
 )
 
@@ -301,7 +301,7 @@ func validateOption(v *string, options []string, field string) error {
 	return nil
 }
 
-// Daily gain alone may go negative: a dry season can cost weight.
+// Só o ganho diário pode ser negativo: a seca pode custar peso.
 func validateDetailRanges(m CultivarDetailsModel) error {
 	fields := []struct {
 		val           *NumRange
@@ -355,7 +355,7 @@ func validateSources(sources []DetailsSource) error {
 	return nil
 }
 
-// Scale bounds and whole numbers are checked while parsing the request.
+// Limites de escala e números inteiros são checados ao analisar o request.
 func validateDetails(m CultivarDetailsModel) error {
 	for _, u := range m.Uses {
 		if !slices.Contains(validUses, u) {
@@ -535,7 +535,7 @@ func (s *CultivarService) DeleteCultivarDetails(
 	return nil
 }
 
-// A name of only spaces is as empty as "", and padding would dodge the unique name check.
+// Nome só de espaços vale "", e espaços nas pontas burlariam a checagem de nome único.
 func resolveName(current string, req *string) (string, error) {
 	if req == nil {
 		return current, nil

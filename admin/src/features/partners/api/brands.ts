@@ -36,7 +36,7 @@ export async function deleteBrand(id: string): Promise<void> {
   return fetchWithRefresh<void>(`${BRANDS_ENDPOINT}/${id}`, "DELETE");
 }
 
-// null when no brand holds the default (the backend 404s then).
+/** null quando nenhuma marca é a padrão (o backend responde 404). */
 export async function getDefaultBrsBrandInfo(): Promise<DefaultBrsBrandInfo | null> {
   try {
     return await fetchWithRefresh<DefaultBrsBrandInfo>(`${BRANDS_ENDPOINT}/default-brs-brand`, "GET");

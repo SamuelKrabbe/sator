@@ -30,8 +30,8 @@ import {
   type CalculatorLoad
 } from '@/features/calculator'
 
-// motion.create(Button) collides with Chakra's own transition prop; a motion.div
-// wrapper gets the same tap effect, since pointerdown bubbles.
+// motion.create(Button) colide com a prop transition do próprio Chakra; um wrapper
+// motion.div tem o mesmo efeito de toque, já que pointerdown borbulha.
 const pressSpring = springs.standard.spatial.fast
 const pressTransition = {
   type: 'spring' as const,
@@ -42,8 +42,8 @@ const pressTransition = {
 
 function PressableFull({ children }: { children: React.ReactNode }) {
   return (
-    // tabIndex -1: motion gives a whileTap element tabindex 0, putting this div in
-    // the Tab order ahead of the button, where Enter activates nothing.
+    // tabIndex -1: o motion dá tabindex 0 a um elemento com whileTap, pondo esta div na
+    // ordem de Tab antes do botão, onde o Enter não ativa nada.
     <motion.div tabIndex={-1} style={{ width: '100%' }} whileTap={{ scale: 0.98 }} transition={pressTransition}>
       {children}
     </motion.div>
@@ -64,24 +64,24 @@ export function SPVCalculator() {
     )
     const resultRef = useRef<HTMLDivElement | null>(null)
     const formRef = useRef<HTMLDivElement | null>(null)
-    // Set by a rejected Calculate so every field shows its error at once. The counter
-    // re-fires the focus effect for each attempt, even when the flag is already set.
+    // Ligado por um Calcular rejeitado para todos os campos mostrarem o erro de uma vez. O
+    // contador redispara o efeito de foco a cada tentativa, mesmo com a flag já ligada.
     const [submitAttempted, setSubmitAttempted] = useState(false)
-    // Each field keeps its own touched flag; a cleared form remounts them so emptied fields read as new.
+    // Cada campo guarda a própria flag de touched; limpar o form os remonta como novos.
     const [formGeneration, setFormGeneration] = useState(0)
     const [rejectedAttempts, setRejectedAttempts] = useState(0)
-    // Only a user-triggered calculation scrolls, never a result restored from session.
+    // Só um cálculo disparado pelo usuário rola a tela, nunca um resultado restaurado da sessão.
     const shouldScrollRef = useRef(false)
-    // MotionConfig already collapses the spring, but scrollIntoView is imperative DOM
-    // outside its reach and needs the same signal.
+    // O MotionConfig já desliga a mola, mas scrollIntoView é DOM imperativo fora do alcance
+    // dele e precisa do mesmo sinal.
     const prefersReducedMotion = useReducedMotion()
-    // Cleared before each run so an identical result is spoken again.
+    // Limpo antes de cada execução para um resultado idêntico ser falado de novo.
     const [announcement, setAnnouncement] = useState('')
 
     const selectedCultivar = cultivars.find(c => c.name === form.cultivarName)
     const cultivarDetails = useCachedCultivarDetails(selectedCultivar?.id)
-    // Editable when nothing is recorded to fall back on. Recomputed from form and
-    // standards, not from customPMS's null-ness, so a cultivar change stays correct.
+    // Editável quando não há registro em que se apoiar. Recalculado do form e dos padrões,
+    // não da nulidade de customPMS, para uma troca de cultivar continuar correta.
     const isCustom = isCustomStandard(form, selectedCultivar, standards)
     const knownStandardPMS = !isCustom && selectedCultivar
         ? formatValue(getPMS(selectedCultivar, form, standards, language), locale, language, ' g')
@@ -151,7 +151,7 @@ export function SPVCalculator() {
         }
     }
 
-    // After the errors render, so aria-invalid is on the DOM when the first one is looked up.
+    // Depois de os erros renderizarem, para aria-invalid estar no DOM quando o primeiro for buscado.
     useEffect(() => {
         if (rejectedAttempts === 0) return
         const firstInvalid = formRef.current?.querySelector<HTMLElement>(
@@ -170,11 +170,11 @@ export function SPVCalculator() {
             const wasDirty = hasUserInput
             setSubmitAttempted(false)
             setAnnouncement('')
-            // Reading the result is the point; a focused field would open the keyboard over it.
+            // Ler o resultado é o objetivo; um campo focado abriria o teclado por cima dele.
             if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
             loadEntry(load.form, load.areaHa ?? '')
             shouldScrollRef.current = true
-            // Only work that would be lost needs a way back.
+            // Só trabalho que se perderia precisa de volta.
             if (wasDirty) {
                 showUndoToast({
                     title: t('history.restoredToast'),
@@ -206,13 +206,13 @@ export function SPVCalculator() {
             },
         })
     })
-    // Router state is kept in history.state and survives a reload and an Android discard,
-    // so a load is cleared as it is read. The ref stops a StrictMode re-run applying it twice.
+    // O estado do router fica em history.state e sobrevive a reload e a descarte do Android,
+    // então o load é limpo ao ser lido. O ref impede o StrictMode de aplicá-lo duas vezes.
     const consumedLoadKey = useRef<string | null>(null)
     useEffect(() => {
         const load = readCalculatorLoad(location.state)
         if (!load || consumedLoadKey.current === location.key) return
-        // The BRS flag is read off the list, and a cached list can predate the cultivar.
+        // A flag BRS vem da lista, e uma lista em cache pode ser anterior à cultivar.
         if (load.kind === 'cultivar' && !cultivars.some((c) => c.name === load.cultivarName)) return
         consumedLoadKey.current = location.key
         applyLoad(load)
@@ -230,8 +230,8 @@ export function SPVCalculator() {
         }))
     })
 
-    // rAF starts the scroll on the frame the entrance spring begins, rather than a
-    // timeout racing it.
+    // O rAF começa a rolagem no frame em que a mola de entrada começa, em vez de um timeout
+    // disputando com ela.
     useEffect(() => {
         if (!result || !shouldScrollRef.current) return
         shouldScrollRef.current = false
@@ -246,15 +246,15 @@ export function SPVCalculator() {
     }, [result, prefersReducedMotion])
 
     const handleAddToComparison = () => {
-        // Counted before the add: the hook's state is stale for the rest of this render.
+        // Contado antes do add: o estado do hook fica obsoleto pelo resto deste render.
         const heldBefore = comparisons.length
         const outcome = addToComparison(areaInput)
         const REFUSAL_KEY = {
             full: 'comparison.limitReached',
             duplicate: 'comparison.duplicate',
         } as const
-        // The first add teaches the flow: the form stays filled so one field can change
-        // for the second. The second add navigates away, so its short toast is enough.
+        // O primeiro add ensina o fluxo: o form fica preenchido para mudar um campo no segundo.
+        // O segundo navega para outra página, então o toast curto basta.
         const isFirstAdd = outcome === 'added' && heldBefore === 0
         toaster.create({
             title: outcome === 'added'
@@ -265,15 +265,15 @@ export function SPVCalculator() {
             closable: true,
         })
         if (outcome !== 'added') return
-        // The first entry sends the user back to an empty form to enter the second;
-        // the pair that completes it is only worth reading on /comparison.
+        // A primeira entrada leva o usuário de volta a um form vazio para a segunda; o par que a
+        // completa só vale ser lido em /comparison.
         if (heldBefore === 0) {
             scrollPageToTop(prefersReducedMotion ? 'auto' : 'smooth')
             return
         }
         navigate('/comparison')
-        // After the new route paints, or the outgoing page scrolls and the incoming one stays
-        // put. Never smooth: it would animate over a page being replaced.
+        // Depois que a nova rota pinta, senão a página que sai rola e a que entra fica parada.
+        // Nunca smooth: animaria sobre uma página sendo substituída.
         requestAnimationFrame(() => scrollPageToTop('auto'))
     }
 
@@ -287,8 +287,8 @@ export function SPVCalculator() {
         >
             <Box
                 minW={0}
-                // A card earns a border only against a visible peer: on mobile the screen edge is
-                // the boundary, and on lg the form recedes so the result reads as the point.
+                // Um card só ganha borda diante de um par visível: no mobile a borda da tela é o
+                // limite, e no lg o form recua para o resultado ser o foco.
                 bg={{ base: 'transparent', lg: result ? 'surfaceContainer.low' : 'transparent' }}
                 borderRadius={{ lg: 'surface' }}
                 p={{ base: 0, lg: result ? 6 : 0 }}
@@ -379,8 +379,8 @@ export function SPVCalculator() {
                             {t('calculator.calculateButton')}
                         </Button>
                     </PressableFull>
-                    {/* Always rendered, disabled when pristine: a button that only
-                        appears once the form is dirty shifts everything below it. */}
+                    {/* Sempre renderizado, desabilitado quando intacto: um botão que só aparece com
+                        o form sujo desloca tudo abaixo dele. */}
                     <Button
                         type="button"
                         variant="ghost"
@@ -395,8 +395,8 @@ export function SPVCalculator() {
                 </Stack>
             </Box>
 
-            {/* Outside the result box: that one is display none until a result exists, and a
-                live region must already be in the tree when its text changes. */}
+            {/* Fora da caixa de resultado: ela fica display none até haver resultado, e uma
+                live region precisa já estar na árvore quando o texto muda. */}
             <Box role="status" srOnly>{announcement}</Box>
 
             <Box ref={resultRef} minW={0} display={{ base: result ? 'block' : 'none', xl: result ? 'block' : 'none' }}>

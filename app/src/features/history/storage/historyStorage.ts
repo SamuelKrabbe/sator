@@ -9,16 +9,18 @@ export const HISTORY_PINNED_MAX = 10
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
-// What the comparison page and the PDF read straight through, so a row missing any of it is
-// unreadable rather than half-shown.
+// O que a página de comparação e o PDF leem direto, então uma linha sem algum desses
+// campos é ilegível em vez de meio exibida.
 function isReadable(row: HistoryEntry): boolean {
   if (!isComparisonHistory(row)) return true
   const { entries } = row as { entries?: unknown }
   return Array.isArray(entries) && entries.length === 2 && entries.every((side) => isObject(side) && isObject(side.form) && isObject(side.result))
 }
 
-// Pruned inside the read, in the one readwrite transaction, so a hidden row can never
-// come back and another brand's rows are gone the first time anyone else looks.
+/**
+ * Poda dentro da leitura, na única transação readwrite, para uma linha oculta nunca voltar
+ * e as linhas de outra marca sumirem na primeira vez que outro olhar.
+ */
 export async function listHistory(sessionBrandId: string, now: number = Date.now()): Promise<HistoryEntry[]> {
   const db = await openLocalDb()
   const tx = db.transaction(HISTORY_STORE, 'readwrite')
@@ -29,7 +31,7 @@ export async function listHistory(sessionBrandId: string, now: number = Date.now
   const unreadable = rows.filter((row) => !isReadable(row))
   const mine = readable.filter((row) => row.sessionBrandId === sessionBrandId)
   const foreign = readable.filter((row) => row.sessionBrandId !== sessionBrandId)
-  // A pin is the user's own decision to keep a record, so it is exempt from both limits.
+  // Fixar é a decisão do usuário de guardar um registro, então escapa dos dois limites.
   const pinned = mine.filter((row) => row.pinned)
   const recent = mine
     .filter((row) => !row.pinned && row.at >= now - RETENTION_MS)

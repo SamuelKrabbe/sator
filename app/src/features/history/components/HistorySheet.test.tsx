@@ -11,7 +11,7 @@ import { listHistory, putHistory } from '../storage/historyStorage'
 import type { CalculationHistoryEntry, ComparisonHistoryEntry, HistoryEntry } from '../types'
 import { HistorySheet } from './HistorySheet'
 
-// The slide-out and collapse are motion; the removal itself is what is tested here.
+// Deslizar e recolher são animação; aqui se testa a remoção em si.
 vi.mock('motion/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion/react')>()),
   useReducedMotion: () => true,
@@ -25,7 +25,7 @@ vi.mock('@/lib/share', async (importOriginal) => ({
   shareOrCopyText: vi.fn(async () => null),
 }))
 
-// The dialog has its own suite; here only what the sheet hands it matters.
+// O diálogo tem suíte própria; aqui só importa o que a sheet repassa a ele.
 type StubProps = Record<string, unknown> & { reshare: { onDone: () => void } }
 const resharing = vi.hoisted(() => ({ props: null as null | StubProps }))
 vi.mock('@/features/calculator/components/GeneratePDFDialog', () => ({
@@ -64,7 +64,7 @@ const today = (hours: number, minutes: number) => {
 }
 
 const DAY = 86_400_000
-// Local noon, so subtracting whole days always lands on the intended calendar day.
+// Meio-dia local, para subtrair dias inteiros sempre cair no dia de calendário certo.
 const noon = (daysAgo: number) => {
   const date = new Date()
   date.setHours(12, 0, 0, 0)
@@ -118,7 +118,7 @@ const seed = async (...entries: HistoryEntry[]) => {
   for (const item of entries) await putHistory(item)
 }
 
-// Six distinct cultivars, enough to bring up the search.
+// Seis cultivares distintas, o bastante para a busca aparecer.
 const seedMany = (count: number, overrides: (index: number) => Partial<CalculationHistoryEntry> = () => ({})) =>
   seed(...Array.from({ length: count }, (_, i) => entry(`m${i}`, { cultivarName: `Cultivar ${i}`, at: noon(0) - i * 60_000, ...overrides(i) })))
 
@@ -144,14 +144,14 @@ const rowOf = async (name: RegExp | string) => {
 }
 
 async function openMenu(user: ReturnType<typeof userEvent.setup>, name: RegExp | string) {
-  // A menu still closing swallows the tap on the next trigger; CI's runner is slow enough to hit it.
+  // Um menu ainda fechando engole o toque no próximo gatilho; o runner do CI é lento o bastante para isso.
   await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
   const row = await rowOf(name)
   await user.click(within(row).getByRole('button', { name: 'Mais ações' }))
   return screen.findByRole('menu')
 }
 
-// The sheet's own title is a heading too; only the day and pin groups are under test.
+// O título da sheet também é heading; só os grupos de dia e de fixados estão em teste.
 const groupHeadings = () =>
   screen.getAllByRole('heading').map((heading) => heading.textContent).filter((text) => text !== 'Histórico')
 
@@ -376,7 +376,7 @@ describe('HistorySheet overflow menu', () => {
   })
 
   it('"Reenviar PDF" rebuilds from the stored entry and writes no history', async () => {
-    // The open sheet locks pointer events on everything outside it, the stub included.
+    // A sheet aberta bloqueia eventos de ponteiro em tudo fora dela, inclusive no stub.
     const user = userEvent.setup({ pointerEventsCheck: 0 })
     const stored = entry('a', {
       areaHa: '10',
@@ -389,7 +389,7 @@ describe('HistorySheet overflow menu', () => {
 
     await user.click(within(await openMenu(user, /Marandu/)).getByRole('menuitem', { name: 'Reenviar PDF' }))
 
-    // Not portalled like the real dialog, so the open sheet has already hidden it.
+    // Sem portal como o diálogo real, então a sheet aberta já o escondeu.
     await screen.findByRole('button', { name: 'stub reshare done', hidden: true })
     expect(resharing.props).toMatchObject({
       spvResult: stored.result,
@@ -512,7 +512,7 @@ describe('HistorySheet clear', () => {
     expect(await listClients(brandId)).toEqual([])
   })
 
-  // Its undo would put one row back into a history the seller just wiped.
+  // O desfazer dele devolveria uma linha a um histórico que o vendedor acabou de apagar.
   it('confirming takes down a pending undo snackbar', async () => {
     const user = userEvent.setup()
     const dismiss = vi.spyOn(toaster, 'dismiss')

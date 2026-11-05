@@ -8,7 +8,7 @@ export interface DeltaTextProps {
   previous: number;
 }
 
-// Neutral colour on purpose: more or fewer negotiations is not good or bad by itself.
+/** Cor neutra de propósito: mais ou menos negociações não é bom nem ruim por si. */
 export function DeltaText({ current, previous }: DeltaTextProps) {
   const { t, locale } = useLanguage();
   const delta = computeDelta(current, previous);

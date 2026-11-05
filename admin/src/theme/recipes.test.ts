@@ -4,8 +4,8 @@ import { system } from './index'
 type Styles = Record<string, unknown>
 
 describe('admin radio', () => {
-  // Chakra's default is a filled `solid` disc in the gray palette, which paints a
-  // near-white circle on a dark dialog and reads as a toggle, not a choice.
+  // O padrão do Chakra é um disco `solid` preenchido na paleta gray, que pinta um círculo quase
+  // branco num diálogo escuro e se lê como toggle, não escolha.
   it('draws an M3 ring with a primary dot, never a filled disc', () => {
     const recipe = system.getSlotRecipe('radioGroup')
     expect(recipe.defaultVariants?.variant).toBe('outline')
@@ -23,7 +23,7 @@ describe('admin radio', () => {
 })
 
 describe('admin toast', () => {
-  // Chakra pins the close button to the corner; app/ moved it inline and admin/ stayed behind.
+  // O Chakra prende o botão de fechar no canto; o app/ o pôs em linha e o admin/ ficou para trás.
   it('keeps the close button inline after the content', () => {
     const recipe = system.getSlotRecipe('toast')
     const closeTrigger = (recipe.base as Record<string, Styles>).closeTrigger
@@ -34,8 +34,8 @@ describe('admin toast', () => {
 })
 
 describe('admin dialog', () => {
-  // Chakra's default `top` placement aligns the positioner to flex-start, and a variant
-  // beats the recipe base, so every desktop dialog sat at the top of the window.
+  // O placement `top` padrão do Chakra alinha o positioner em flex-start, e uma variante vence o
+  // base da recipe, então todo diálogo de desktop ficava no topo da janela.
   it('centres on desktop and keeps phones top-aligned', () => {
     const recipe = system.getSlotRecipe('dialog')
     const placement = recipe.defaultVariants?.placement as string

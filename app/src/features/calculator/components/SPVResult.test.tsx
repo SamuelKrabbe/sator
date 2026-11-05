@@ -5,7 +5,7 @@ import type { CultivarDetailsResponse } from '@/features/cultivars'
 import { render, screen, userEvent } from '@/test/utils'
 import { SPVResult } from './SPVResult'
 
-// The PDF dialog pulls in providers and jsPDF; it is not what this file covers.
+// O diálogo de PDF puxa providers e o jsPDF; não é o que este arquivo cobre.
 vi.mock('./GeneratePDFDialog', () => ({ GeneratePdfDialog: () => <button type="button">PDF</button> }))
 
 const { recordNegotiation } = vi.hoisted(() => ({ recordNegotiation: vi.fn() }))
@@ -40,7 +40,7 @@ function result(overrides: Partial<Result> = {}): Result {
     }
 }
 
-// The area lives in the calculator now; this stands in for it.
+// A área agora fica na calculadora; isto faz o papel dela.
 function WithArea({ r, weightPerHectare, form = formState(), details }: { r: Result; weightPerHectare: string; form?: FormState; details?: CultivarDetailsResponse }) {
     const [areaInput, setAreaInput] = useState('')
     return (
@@ -63,7 +63,7 @@ function renderResult(r: Result, weightPerHectare = '15', form?: FormState, deta
 }
 
 describe('SPVResult', () => {
-    // Calculated strings are JS-formatted, so a three-decimal dot is a fraction.
+    // Strings calculadas são formatadas em JS, então um ponto com três decimais é fração.
     it('reads calculated values with a dot decimal, never as thousands', () => {
         renderResult(result({ pureAndViableSeedsPerM2: '1.234', investmentPerHectare: '1.234' }))
 
@@ -95,7 +95,7 @@ describe('SPVResult', () => {
         renderResult(result(), '80,1', form)
 
         const line = screen.getByText('Quantidade necessária: 80,1 kg/ha')
-        // Before the first metric row, so the answer reads first.
+        // Antes da primeira linha de métrica, para a resposta ser lida primeiro.
         const firstMetric = screen.getByText('Sementes puras viáveis / m²')
         expect(line.compareDocumentPosition(firstMetric) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
@@ -196,7 +196,7 @@ describe('SPVResult published seeding rate', () => {
         seeding_rate_kg_spv_ha: { lower: '3', upper: '4' },
     }
 
-    // 15 kg/ha at 99% purity and 90% viability is 13,4 kg of pure viable seed.
+    // 15 kg/ha com 99% de pureza e 90% de viabilidade dão 13,4 kg de semente pura viável.
     it('sets the weight in pure viable seed beside the published rate', () => {
         renderResult(result(), '15', formState(), details)
 

@@ -10,7 +10,7 @@ import (
 	"github.com/SamuelKrabbe/calculadora-spv/back/internal/db/sqlc"
 )
 
-// Excel in pt-BR splits on ';' and needs the BOM to read UTF-8 accents.
+// O Excel em pt-BR separa por ';' e precisa do BOM para ler acentos em UTF-8.
 func writeCSV(w io.Writer, header []string, records [][]string) error {
 	if _, err := io.WriteString(w, "\xEF\xBB\xBF"); err != nil {
 		return err
@@ -30,8 +30,8 @@ func writeCSV(w io.Writer, header []string, records [][]string) error {
 	return cw.Error()
 }
 
-// Client names are typed by sellers' customers; a leading formula character would run in the
-// spreadsheet that opens the export, so it is neutralised with an apostrophe.
+// Nomes de cliente vêm digitados pelos clientes dos vendedores; um caractere de fórmula no início
+// rodaria na planilha que abre a exportação, então é neutralizado com um apóstrofo.
 func csvText(s string) string {
 	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
 		return "'" + s
@@ -49,7 +49,7 @@ var labelsPT = map[string]string{
 	formatPDF: "PDF", formatSummary: "Resumo",
 }
 
-// The coded values stay English in the API; only the spreadsheet is read by a person.
+// Os valores codificados ficam em inglês na API; só a planilha é lida por uma pessoa.
 func labelPT(code string) string {
 	if l, ok := labelsPT[code]; ok {
 		return l
@@ -67,8 +67,8 @@ const csvDateTime = "2006-01-02 15:04"
 
 var brasilia = loadBrasilia()
 
-// Brazil has had no daylight saving since 2019, so a fixed offset is a safe fallback
-// where the tz database is missing.
+// O Brasil não tem horário de verão desde 2019, então um offset fixo é um fallback seguro
+// onde falta a base de fusos.
 func loadBrasilia() *time.Location {
 	if loc, err := time.LoadLocation("America/Sao_Paulo"); err == nil {
 		return loc

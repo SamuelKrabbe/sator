@@ -115,7 +115,7 @@ describe('StandardsSection', () => {
         expect(screen.getByText('Shared with Other Brand')).toBeInTheDocument();
     });
 
-    // A bulk edit elsewhere fires one event per row; the shared throttle runs one refetch, not one each.
+    // Uma edição em massa em outro lugar dispara um evento por linha; o throttle compartilhado roda um refetch, não um por evento.
     it('coalesces a burst of brand_standards events into one refetch', async () => {
         getStandardsMock.mockResolvedValue([standard()]);
         const { rerender } = render(sectionWithEvent(null));

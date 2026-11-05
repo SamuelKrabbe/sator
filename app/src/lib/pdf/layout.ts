@@ -13,11 +13,11 @@ export interface PdfLayoutSpec {
   pageHeight: number
   marginX: number
   contentWidth: number
-  // Where content resumes after a page break, and how much of the page's foot the footer owns.
+  // Onde o conteúdo recomeça após quebra de página, e quanto do pé da página é do rodapé.
   pageTopY: number
   bottomReserve: number
   lineHeightFactor: number
-  // Points, named after the M3 roles they stand for.
+  // Pontos, com nomes dos papéis do M3 que representam.
   font: {
     eyebrow: number
     headline: number
@@ -34,7 +34,7 @@ export interface PdfLayoutSpec {
     traceExpression: number
     footer: number
   }
-  // Millimetres a wrapped line advances by where the layout steps y by hand.
+  // Milímetros que uma linha quebrada avança onde o layout move o y à mão.
   leading: {
     headline: number
     verdict: number
@@ -60,12 +60,12 @@ export interface PdfLayoutSpec {
     eyebrowY: number
     headlineY: number
     minHeight: number
-    // Side by side with the headline on A4; a phone has no room beside it.
+    // Ao lado do título no A4; o celular não tem espaço ao lado dele.
     clientBox: 'side' | 'below'
     boxWidth: number
     boxGap: number
     boxPad: number
-    // First label's baseline below the box top, then label to value and field to field.
+    // Linha de base do primeiro rótulo abaixo do topo da caixa, depois rótulo a valor e campo a campo.
     firstLabelY: number
     labelToValue: number
     fieldGap: number
@@ -90,7 +90,7 @@ export interface PdfLayoutSpec {
     }
   }
   footer: {
-    // Distance from the page's foot to the rule that opens the footer.
+    // Distância do pé da página à linha que abre o rodapé.
     top: number
     logoOffset: number
     logoHeight: number
@@ -98,7 +98,7 @@ export interface PdfLayoutSpec {
     logoGap: number
     textOffset: number
     fill: boolean
-    // Lines the privacy notice may wrap to, and whether this report carries it.
+    // Linhas em que o aviso de privacidade pode quebrar, e se este relatório o leva.
     noticeLines: number
     clientNotice: boolean
   }
@@ -112,8 +112,8 @@ export interface PdfLayoutSpec {
 
 const A4_WIDTH = 210
 const A4_HEIGHT = 297
-// Equal ink area on A4; every other page scales it by its area, so a mark reads as
-// the same share of the page on both.
+// Área de tinta igual no A4; as outras páginas a escalam pela área, para a marca ocupar
+// a mesma fração da página nas duas.
 const A4_WATERMARK_AREA = 2200
 const A4_WATERMARK_MAX_HEIGHT = 60
 
@@ -173,15 +173,15 @@ const MOBILE_WIDTH = 105
 const MOBILE_HEIGHT = 187
 const MOBILE_MARGIN_X = 8
 const MOBILE_CONTENT_WIDTH = MOBILE_WIDTH - 2 * MOBILE_MARGIN_X
-// Cells pad their sides so a tinted cell does not hug its text; the table starts that
-// far outside the margin so the text still lines up with the headings.
+// As células têm padding lateral para uma célula tingida não colar no texto; a tabela
+// começa esse tanto fora da margem para o texto alinhar com os títulos.
 const MOBILE_CELL_PAD_X = 2
 const MOBILE_AREA_RATIO = (MOBILE_WIDTH * MOBILE_HEIGHT) / (A4_WIDTH * A4_HEIGHT)
 
 const cellPad = (y: number): Padding => ({ top: y, bottom: y, left: MOBILE_CELL_PAD_X, right: MOBILE_CELL_PAD_X })
 
-// Sizes follow the M3 type scale at the phone page's scale (1pt is about 1.2dp), with
-// nothing under body-small (12sp, 10pt). Spacing steps by 2mm, about the 8dp grid.
+// Tamanhos da escala tipográfica do M3 na escala da página de celular (1pt ≈ 1,2dp), nada
+// abaixo de body-small (12sp, 10pt). O espaçamento anda de 2mm, cerca da grade de 8dp.
 const MOBILE: PdfLayoutSpec = {
   id: 'mobile',
   format: [MOBILE_WIDTH, MOBILE_HEIGHT],
@@ -230,8 +230,8 @@ const MOBILE: PdfLayoutSpec = {
       trace: { top: 1, bottom: 1, left: MOBILE_CELL_PAD_X, right: MOBILE_CELL_PAD_X },
     },
   },
-  // Sized to one line under the logos: the old 27mm held a wrapped line and empty space,
-  // a fifth of a phone screen on every page.
+  // Uma linha sob os logos: os 27mm antigos guardavam uma linha quebrada e espaço vazio,
+  // um quinto da tela do celular em toda página.
   footer: { top: 20, logoOffset: 2, logoHeight: 8, logoMaxWidth: 30, logoGap: 6, textOffset: 14.5, fill: false, noticeLines: 2, clientNotice: false },
   watermark: {
     targetArea: A4_WATERMARK_AREA * MOBILE_AREA_RATIO,
@@ -245,7 +245,7 @@ export function pdfLayoutSpec(layout: PdfLayout): PdfLayoutSpec {
   return layout === 'a4' ? A4 : MOBILE
 }
 
-// The notice sits under the footer text, so the footer and the reserve both grow to hold it.
+// O aviso fica sob o texto do rodapé, então o rodapé e a reserva crescem para contê-lo.
 export function withClientNotice(spec: PdfLayoutSpec, carriesClient: boolean): PdfLayoutSpec {
   if (!carriesClient) return spec
   const extra = spec.footer.noticeLines * spec.leading.footer
@@ -278,7 +278,7 @@ export function writePdfLayout(layout: PdfLayout): void {
   }
 }
 
-// jsPDF has no flow layout: a block written past the page edge is simply lost.
+// O jsPDF não tem layout de fluxo: um bloco escrito além da borda da página se perde.
 export function ensureRoom(
   doc: import('jspdf').jsPDF,
   y: number,

@@ -12,7 +12,7 @@ const IOS_CHROME =
 function stubUserAgent(ua: string, platform = 'iPhone', maxTouchPoints = 5) {
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua)
   vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform)
-  // jsdom defines no maxTouchPoints, so there is nothing for spyOn to wrap.
+  // O jsdom não define maxTouchPoints, então não há o que o spyOn envolver.
   Object.defineProperty(navigator, 'maxTouchPoints', { value: maxTouchPoints, configurable: true })
 }
 
@@ -31,7 +31,7 @@ function promptEvent() {
   return { event, prompt }
 }
 
-// Listeners register at import, so each case gets a fresh module and a clean window.
+// Os listeners se registram no import, então cada caso recebe um módulo novo e uma window limpa.
 async function load(): Promise<InstallModule> {
   vi.resetModules()
   return import('./installPrompt')

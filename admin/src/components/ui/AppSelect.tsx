@@ -16,23 +16,23 @@ export interface AppSelectGroup {
 export interface AppSelectProps extends Omit<SelectRootProps, "collection" | "value" | "onValueChange" | "children"> {
     value: string;
     onValueChange: (value: string) => void;
-    /** Mutually exclusive with `groups` — when `groups` is set, `options` is
-        ignored and the flattened group items back the collection instead. */
+    /** Exclusivo com `groups`: com `groups` definido, `options` é
+        ignorado e os itens achatados dos grupos formam a collection. */
     options?: AppSelectOption[];
     groups?: AppSelectGroup[];
     placeholder: string;
     label: string;
-    // A first item selecting the empty value: the filter's way back to "all", since the
-    // placeholder is reachable only before the first pick.
+    // Um primeiro item que seleciona o valor vazio: o caminho do filtro de volta a "todos", já que o
+    // placeholder só é alcançável antes da primeira escolha.
     emptyOptionLabel?: string;
 }
 
-// zag keys items by value, and "" is not a usable key there — the empty
-// (= no filter) choice travels as a sentinel and is translated at both edges.
+// O zag indexa os itens pelo valor, e "" não serve de chave ali: a escolha vazia (sem filtro)
+// viaja como sentinela, traduzido nas duas pontas.
 const EMPTY_VALUE = "__empty__";
 
-// A NativeSelect hands Android the OS picker sheet, which ignores the theme
-// entirely. Mirrors app/'s FormSelect so both apps present one control.
+/** Um NativeSelect entrega ao Android o seletor do sistema, que ignora o tema. Espelha o
+    FormSelect do app/ para os dois apps mostrarem um só controle. */
 export function AppSelect({ value, onValueChange, options, groups, placeholder, label, emptyOptionLabel, ...rootProps }: AppSelectProps) {
     const flatOptions = useMemo(() => {
         const items = groups ? groups.flatMap((g) => g.options) : (options ?? []);
@@ -44,8 +44,8 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
         <Select.Root
             collection={collection}
             value={value ? [value] : emptyOptionLabel ? [EMPTY_VALUE] : []}
-            // Clearing the selection (deselect) yields an empty array, which
-            // is the placeholder state, not undefined.
+            // Desfazer a seleção gera um array vazio, que
+            // é o estado de placeholder, não undefined.
             onValueChange={(e) => {
                 const next = e.value[0] ?? "";
                 onValueChange(next === EMPTY_VALUE ? "" : next);
@@ -69,8 +69,8 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
                     <Select.Indicator color="muted" />
                 </Select.IndicatorGroup>
             </Select.Control>
-            {/* Portalled: inside a Dialog (or any overflow:auto ancestor) an
-                in-place listbox is clipped by the scroll container. */}
+            {/* Em portal: dentro de um Dialog (ou de qualquer ancestral overflow:auto) um
+                 listbox no lugar é cortado pelo container de rolagem. */}
             <Portal>
                 <Select.Positioner>
                     <Select.Content
@@ -78,8 +78,8 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
                         borderColor="border"
                         boxShadow="popover"
                         bg="surface"
-                        // No top padding: the sticky band pins to the scrollport, and padding above it is
-                        // a gap scrolled options reappear in.
+                        // Sem padding no topo: a faixa sticky gruda no scrollport, e padding acima dela é uma fresta
+                        // onde as opções roladas reaparecem.
                         pt={0}
                         pb={1}
                         px={1}
@@ -92,8 +92,8 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
                         {groups
                             ? groups.map((group) => (
                                 <Select.ItemGroup key={group.label} _notFirst={{ mt: 2 }}>
-                                    {/* M3's list subheader, as in app/: muted it read as an option,
-                                        tinted as a row. Opaque: options scroll under it. */}
+                                    {/* Subheader de lista M3, como no app/: neutro parecia opção,
+                                         tingido parecia linha. Opaco: as opções rolam por baixo. */}
                                     <Select.ItemGroupLabel
                                         textStyle="label"
                                         color="muted"
@@ -101,14 +101,14 @@ export function AppSelect({ value, onValueChange, options, groups, placeholder, 
                                         borderBottomWidth="1px"
                                         borderColor="border"
                                         textTransform="uppercase"
-                                        // mx cancels the menu's inset so the divider runs edge to edge.
+                                        // mx anula o inset do menu para o divisor ir de ponta a ponta.
                                         mx={-1}
                                         px={3}
                                         py={2}
                                         position="sticky"
                                         top={0}
-                                        // Items are explicitly stacked below so a
-                                        // scrolled option cannot show through.
+                                        // Itens empilhados explicitamente abaixo para uma
+                                        // opção rolada não aparecer através.
                                         zIndex={2}
                                     >
                                         {group.label}

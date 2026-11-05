@@ -3,7 +3,7 @@ import { render as rtlRender, screen } from '@testing-library/react'
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { PageHeaderProvider, usePageHeader, usePageHeaderTitle, PageActions, PAGE_ACTIONS_SLOT_ID } from './PageHeaderContext'
 
-// PageActions branches on a Chakra breakpoint, so every render needs the system.
+// PageActions ramifica por breakpoint do Chakra, então todo render precisa do system.
 const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: ({ children }) => <ChakraProvider value={defaultSystem}>{children}</ChakraProvider> })
 
 function HeaderProbe() {

@@ -42,8 +42,8 @@ export async function rememberClient(
   const tx = db.transaction(CLIENTS_STORE, 'readwrite')
   const store = tx.objectStore(CLIENTS_STORE)
   const held = (await requestResult(store.get(id))) as ClientSuggestion | undefined
-  // A farm left blank this time does not erase the one learned before, but a row that
-  // belongs to another brand teaches this one nothing.
+  // Uma fazenda deixada em branco agora não apaga a aprendida antes, mas uma linha de
+  // outra marca não ensina nada a esta.
   const previousFarm = held?.sessionBrandId === sessionBrandId ? held.farmName : ''
   store.put({
     id,

@@ -37,7 +37,7 @@ func TestGenerateAndValidateAccessToken_RoundTrip(t *testing.T) {
 }
 
 func TestValidateAccessToken_Expired(t *testing.T) {
-	s := testAuthService(-time.Minute) // already expired the moment it's issued
+	s := testAuthService(-time.Minute) // já expirado no momento da emissão
 	tok, err := s.GenerateAccessToken(Subject{ID: "u1", Type: "user"}, "")
 	if err != nil {
 		t.Fatalf("GenerateAccessToken: %v", err)
@@ -70,8 +70,8 @@ func TestValidateAccessToken_TamperedPayload(t *testing.T) {
 		t.Fatalf("GenerateAccessToken: %v", err)
 	}
 
-	// Flip mid-payload, not the last character: the final base64url symbol carries only
-	// 4 significant bits, so some substitutions decode identically.
+	// Altera o meio do payload, não o último caractere: o último símbolo base64url tem
+	// só 4 bits significativos, e algumas trocas decodificam igual.
 	parts := strings.Split(tok, ".")
 	if len(parts) != 3 {
 		t.Fatalf("expected a 3-part JWT, got %d parts", len(parts))
@@ -97,7 +97,7 @@ func TestValidateAccessToken_TamperedPayload(t *testing.T) {
 func TestValidateAccessToken_RejectsNonHMACAlg(t *testing.T) {
 	s := testAuthService(time.Hour)
 
-	// The keyfunc must reject a non-HMAC alg before it ever checks a signature.
+	// A keyfunc deve recusar alg não HMAC antes de checar qualquer assinatura.
 	claims := Claims{
 		SubjectID:        "u1",
 		SubjectType:      "user",

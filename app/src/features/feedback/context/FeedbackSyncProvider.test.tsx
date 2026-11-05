@@ -54,7 +54,7 @@ describe('FeedbackSyncProvider', () => {
         expect(console.warn).toHaveBeenCalled()
     })
 
-    // A route the API does not have yet answers plain text, which parseResponse reads as an empty code.
+    // Uma rota que a API ainda não tem responde texto puro, que parseResponse lê como código vazio.
     it('keeps an item rejected with a 4xx that carries no code', async () => {
         getQueuedMock.mockResolvedValue([item('first'), item('second')])
         sendMock.mockRejectedValue(new ApiError('not found', 404, ''))
@@ -95,10 +95,10 @@ describe('FeedbackSyncProvider', () => {
         expect(removeQueuedMock).not.toHaveBeenCalled()
     })
 
-    // The API credits feedback to whoever's JWT sends it, so a brand A item flushed
-    // under brand B would be attributed to B.
+    // A API credita o feedback a quem tem o JWT que o envia, então um item da marca A
+    // enviado sob a marca B seria atribuído a B.
     describe('attribution', () => {
-        // A fresh element per call: rerendering the same one lets React bail out.
+        // Um elemento novo por chamada: rerenderizar o mesmo deixa o React pular o render.
         const tree = () => <FeedbackSyncProvider><span /></FeedbackSyncProvider>
 
         it('does not send another brand\'s item and leaves it queued', async () => {
@@ -128,8 +128,8 @@ describe('FeedbackSyncProvider', () => {
             expect(sendMock).toHaveBeenCalledTimes(1)
         })
 
-        // Cached before the stamp existed: nothing says whose it was, so the brand
-        // that is signed in now is the best answer there is.
+        // Em cache de antes do carimbo: nada diz de quem era, então a marca logada agora é
+        // a melhor resposta que há.
         it('sends an unstamped item under the current brand', async () => {
             getQueuedMock.mockResolvedValue([item('old')])
             sendMock.mockResolvedValue(undefined)

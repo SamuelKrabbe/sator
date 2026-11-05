@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { render, screen, userEvent, waitFor } from '@/test/utils'
 import { CardActions } from './CardActions'
 
-// The card's routine destination gets a target of its own; the rest wait in the menu.
+// O destino rotineiro do card ganha alvo próprio; o resto espera no menu.
 it('renders the primary shortcut as a button beside the menu', async () => {
     const onAnalytics = vi.fn()
     render(
@@ -18,8 +18,8 @@ it('renders the primary shortcut as a button beside the menu', async () => {
     expect(screen.getByRole('button', { name: 'Mais ações' })).toBeInTheDocument()
 })
 
-// A dialog opened by the action records the focused element as its return target, and
-// the closing menu leaves focus on <body>: the trigger must hold it when the action runs.
+// Um diálogo aberto pela ação guarda o elemento focado como retorno, e o menu fechando deixa o
+// foco no <body>: o trigger precisa estar com o foco quando a ação roda.
 it('runs a menu action with focus back on the trigger', async () => {
     let focused: Element | null = null
     const onEdit = vi.fn(() => { focused = document.activeElement })

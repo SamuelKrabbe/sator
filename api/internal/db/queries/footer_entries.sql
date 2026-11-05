@@ -1,10 +1,10 @@
 -- name: LockFooterEntries :exec
--- One transaction-scoped lock for every footer entries write, so two adds cannot both pass the
--- cap check and a reorder cannot interleave with a delete's renumbering.
+-- Um lock por transação em toda escrita de entradas do rodapé: dois adds não passam juntos pelo
+-- limite, e um reorder não se intercala com a renumeração de um delete.
 SELECT pg_advisory_xact_lock(7283501);
 
 -- name: ListFooterEntries :many
--- A partner entry reads name, logo, plate and site live from its partner.
+-- Entrada de parceiro lê nome, logo, placa e site direto do parceiro.
 SELECT
     c.id,
     c.position,
@@ -48,7 +48,7 @@ VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
 -- name: UpdateOwnFooterEntry :one
--- NULL leaves a column alone; an empty website_url clears it. Own entries only.
+-- NULL mantém a coluna; website_url vazio a limpa. Só entradas próprias.
 UPDATE footer_entries
 SET
     name          = COALESCE(sqlc.narg('name'), name),
@@ -66,7 +66,7 @@ DELETE FROM footer_entries WHERE id = $1;
 UPDATE footer_entries SET position = $2, updated_at = NOW() WHERE id = $1;
 
 -- name: RenumberFooterEntries :exec
--- Closes the gap a delete leaves; the position key is deferred, so the shift is safe.
+-- Fecha o buraco que um delete deixa; a chave de posição é deferred, então o deslocamento é seguro.
 UPDATE footer_entries c
 SET position = r.rn
 FROM (

@@ -1,15 +1,11 @@
-# Security Policy
+# Política de segurança
 
-If you identify a security vulnerability in Sator, please do not disclose it publicly before contacting us.
+Encontrou uma vulnerabilidade no Sator? Não a divulgue antes de falar conosco.
 
-Contact us by email:
+Escreva para suporte.calculadoraspv@gmail.com com:
 
-suporte.calculadoraspv@gmail.com
+- como reproduzir o problema;
+- o impacto esperado;
+- a versão do sistema.
 
-Please describe:
-
-- how to reproduce the issue;
-- expected impact;
-- system version.
-
-We will do our best to analyze and fix the vulnerability as quickly as possible.
+Analisamos e corrigimos o quanto antes.

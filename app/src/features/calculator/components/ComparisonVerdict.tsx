@@ -17,18 +17,18 @@ interface ComparisonVerdictProps {
     labels: Record<string, EntryLabel>
 }
 
-// Benefit first: money per outcome, then the stand it buys, then the seed
-// figure that explains both. PVS is the mechanism, not the argument.
+// Benefício primeiro: dinheiro por resultado, depois o estande que ele compra, depois o
+// número de sementes que explica os dois. PVS é o mecanismo, não o argumento.
 const HERO_KEYS: IndicatorKey[] = ['costPerThousandPlants', 'plantsPerHectare', 'pvsPerM2']
 
 export function ComparisonVerdict({ metrics, a, b, labels }: ComparisonVerdictProps) {
     const { t, language, locale } = useLanguage()
-    // Seeded once from whichever entry carries a typed area, so a later edit here
-    // survives the entries changing identity.
+    // Semeado uma vez da entrada que tiver área digitada, para uma edição posterior aqui
+    // sobreviver à troca de identidade das entradas.
     const [areaInput, setAreaInput] = useState(() => a.areaHa || b.areaHa || '')
 
-    // Falls back to the bare name: a labels map that has not caught up with a
-    // new pair must not blank the verdict.
+    // Cai no nome puro: um mapa de rótulos que ainda não alcançou um par novo
+    // não pode apagar o veredito.
     const nameOf = (entry: ComparisonEntry) => labels[entry.id]?.short ?? entry.cultivarName
     const winner = metrics.overallWinner === 'a' ? a : metrics.overallWinner === 'b' ? b : null
     const projection = projectOverArea(metrics, parseNumber(areaInput, language))
@@ -64,8 +64,8 @@ export function ComparisonVerdict({ metrics, a, b, labels }: ComparisonVerdictPr
                             <Text textStyle="bodySm" color="muted" fontVariantNumeric="tabular-nums">
                                 {formatIndicator(key, winningValue, language, locale, rowScale(indicator.a, indicator.b))}
                             </Text>
-                            {/* A hero can be won by the entry that loses overall, so the
-                                headline's name is not enough to attribute it. */}
+                            {/* Um destaque pode ser vencido pela entrada que perde no geral, então o
+                                nome da manchete não basta para atribuí-lo. */}
                             <Text textStyle="label" color="muted" translate="no">
                                 {nameOf(winningEntry)}
                             </Text>

@@ -24,8 +24,8 @@ func UUIDToPgUUID(id uuid.UUID) pgtype.UUID {
 	return pgtype.UUID{Bytes: id, Valid: id != uuid.Nil}
 }
 
-// UUIDPtrToStringPtr converts a nullable UUID (e.g. an optional FK like
-// avatar_image_id) into a nullable string for JSON response DTOs.
+// UUIDPtrToStringPtr converte um UUID anulável (ex.: FK opcional como avatar_image_id)
+// em string anulável para os DTOs de resposta JSON.
 func UUIDPtrToStringPtr(id *uuid.UUID) *string {
 	if id == nil {
 		return nil

@@ -6,11 +6,11 @@ const shown = (value: string | null | undefined, locale: string) => {
     const trimmed = value?.trim()
     if (!trimmed) return ''
     const n = Number(trimmed)
-    // The API sends decimals with a dot; a value it cannot parse is shown as stored.
+    // A API manda decimais com ponto; um valor que ela não consegue parsear aparece como armazenado.
     return Number.isFinite(n) ? toLocaleFormat(n, locale) : trimmed
 }
 
-// Undefined, not a placeholder string: the row turns it into the em dash.
+/** Undefined, não um texto de placeholder: a linha o transforma no travessão. */
 export function formatRange(
     range: NumericRange | null | undefined,
     unit: string,

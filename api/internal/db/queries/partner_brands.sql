@@ -29,7 +29,7 @@ LEFT JOIN (
 ) rt ON rt.subject_id = pb.id
 WHERE pb.id = $1;
 
--- Unmarking drops an open unlock, so marking again later never inherits one.
+-- Desmarcar descarta um desbloqueio aberto; marcar de novo nunca herda um.
 -- name: UpdatePartnerBrand :one
 UPDATE partner_brands
 SET brand_id = $2, code = $3, is_test = $4,
@@ -38,14 +38,14 @@ SET brand_id = $2, code = $3, is_test = $4,
 WHERE id = $1
 RETURNING *;
 
--- Ten minutes is enough to type the code on the phone, short enough to never be left open.
+-- Dez minutos bastam para digitar o código no celular e são curtos para nunca ficar aberto.
 -- name: UnlockTestCodeLogin :one
 UPDATE partner_brands
 SET login_unlocked_until = NOW() + interval '10 minutes'
 WHERE id = $1 AND is_test
 RETURNING login_unlocked_until;
 
--- One login per unlock; the row lock makes two racing logins take it once.
+-- Um login por desbloqueio; o lock da linha faz dois logins concorrentes o usarem uma vez só.
 -- name: ConsumeTestCodeUnlock :one
 UPDATE partner_brands
 SET login_unlocked_until = NULL
@@ -60,7 +60,7 @@ SELECT EXISTS (
     SELECT 1 FROM partner_brands WHERE code = $1
 );
 
--- The session's view: the code, the brand it sells and the seller's state.
+-- A visão da sessão: o código, a marca que vende e o estado do vendedor.
 -- name: GetBrandSessionByCode :one
 SELECT
     pb.id, pb.partner_id, pb.brand_id, pb.code, pb.is_test, pb.created_at, pb.updated_at,
@@ -94,7 +94,7 @@ WHERE pb.id = $1;
 -- name: GetSessionBrandID :one
 SELECT brand_id FROM partner_brands WHERE id = $1;
 
--- The seller's state, not the owner's: deactivating Basso must not end a store's code.
+-- O estado do vendedor, não do dono: desativar a Basso não pode encerrar o código de uma loja.
 -- name: GetSellerActiveByPartnerBrandID :one
 SELECT p.is_active
 FROM partner_brands pb
@@ -110,7 +110,7 @@ FROM partner_brands pb
 JOIN partners p ON p.id = pb.partner_id
 WHERE pb.id = $1;
 
--- Second precision on purpose: compared against a JWT iat, which has no finer.
+-- Precisão de segundos de propósito: comparado com o iat do JWT, que não tem mais.
 -- name: RevokeBrandSessions :exec
 UPDATE partner_brands
 SET sessions_revoked_at = date_trunc('second', NOW()), updated_at = NOW()

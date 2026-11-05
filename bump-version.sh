@@ -50,7 +50,7 @@ main() {
     NEW="$MAJOR.$MINOR.$PATCH"
     echo "$NEW" > VERSION
 
-    # Sync version to subdirectories for isolated Railway and Vercel builds
+    # Railway e Vercel buildam cada subdiretório isolado, então cada um leva sua cópia
     echo "$NEW" > api/VERSION
     echo "$NEW" > admin/VERSION
     echo "$NEW" > app/VERSION

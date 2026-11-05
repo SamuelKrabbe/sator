@@ -96,7 +96,7 @@ export function RenameStandardDialog({ standard, onClose, onRenamed }: Props) {
             </FormField>
 
             {isShared && standard && (
-                // A choice, not two actions: as filled buttons it stood a second primary beside Save.
+                // Uma escolha, não duas ações: como botões preenchidos era um segundo primário ao lado de Salvar.
                 <RadioGroup.Root
                     value={detach ? "detach" : "keep"}
                     onValueChange={(e) => setDetach(e.value === "detach")}

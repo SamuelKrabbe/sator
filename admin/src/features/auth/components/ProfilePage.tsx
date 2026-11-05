@@ -24,8 +24,8 @@ import {
 } from "react-icons/md";
 import { toaster, PasswordInput } from "@/components/ui";
 import { FormField, useFieldErrors, useFocusFirstInvalid } from "@/components/common";
-// Direct path: the barrel re-exports AccountSurface, which imports this file back,
-// and the cycle only resolves because every binding is a hoisted function.
+// Caminho direto: o barrel reexporta AccountSurface, que importa este arquivo de volta, e o ciclo
+// só resolve porque todo binding é função içada.
 import { usePageHeader } from "@/components/layout/PageHeaderContext";
 import { useUsers } from "@/features/users";
 import { useAuth, DeleteAccountDialog, RemoveAvatarDialog, StepDownDialog } from "@/features/auth";
@@ -499,8 +499,8 @@ export function ProfilePage() {
                                         <Flex gap={1} align="center">
                                             {[...Array(4)].map((_, i) => {
                                                 const strength = Math.min(Math.floor(newPassword.length / 3), 4);
-                                                // Three roles across four segments: the top two steps are both "strong enough",
-                                                // and there is no fourth semantic tone to invent one from.
+                                                // Três papéis em quatro segmentos: os dois degraus de cima são ambos "forte o bastante", e não
+                                                // há quarto tom semântico de onde inventar um.
                                                 const tones = ["danger", "warning", "success", "success"];
                                                 return (
                                                     <Box
@@ -543,8 +543,8 @@ export function ProfilePage() {
                             </form>
                         </SectionCard>
 
-                        {/* Outside the rows group: the surface's one leaving action, set apart as
-                            app/'s AccountPanel does. */}
+                        {/* Fora do grupo de linhas: a única ação de saída da superfície, separada
+                             como no AccountPanel do app/. */}
                         <Stack gap={4}>
                             {userIsSuperuser && (
                                 <Stack gap={2} data-account-rows>

@@ -11,8 +11,8 @@ export interface ImportOutcome {
   failed: { name: string; error: unknown }[];
 }
 
-// One at a time: the API has no bulk route, and a failure then names the entry it stopped on.
-// An entry's first failing step ends that entry, so details never land on a cultivar that was not created.
+/** Uma por vez: a API não tem rota em lote, e assim a falha nomeia a entrada onde parou. O primeiro
+    passo que falha encerra a entrada, então detalhes nunca caem numa cultivar que não foi criada. */
 export async function runImport(
   entries: PlannedEntry[],
   deps: ImportDeps,

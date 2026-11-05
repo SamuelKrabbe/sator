@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-// Trailing debounce that never loses the last value: a backgrounded Android PWA can be
-// killed without another event, and an unmount would otherwise drop what was pending.
+/**
+ * Debounce no fim que nunca perde o último valor: um PWA Android em segundo plano pode
+ * ser morto sem outro evento, e um unmount descartaria o que estava pendente.
+ */
 export function useSettledCommit<T>(commit: (value: T) => void, delayMs: number) {
   const pending = useRef<{ value: T } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);

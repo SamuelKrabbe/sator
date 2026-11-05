@@ -9,16 +9,16 @@ import type { Dimension } from "../types/report";
 import type { ReportParams } from "../utils/reportParams";
 import { useReportResource } from "./useReportResource";
 
-// The dimension is passed in because the page may override the URL's (a non-superuser cannot group by client).
+/** A dimensão vem por parâmetro porque a página pode sobrescrever a da URL (quem não é superuser não agrupa por cliente). */
 export function useNegotiationReport(params: ReportParams, isSuperuser: boolean, dimension: Dimension) {
   const { query, metric, page, listPage } = params;
 
   const summary = useReportResource(useCallback(() => getNegotiationSummary(query), [query]));
-  // Sorted by the chart's metric, so the table and the chart answer the same question.
+  // Ordenado pela métrica do gráfico, para a tabela e o gráfico responderem à mesma pergunta.
   const breakdown = useReportResource(
     useCallback(() => getNegotiationBreakdown(query, dimension, metric, page), [query, dimension, metric, page]),
   );
-  // The list carries client names, which only a superuser may see.
+  // A lista traz nomes de clientes, que só superuser pode ver.
   const list = useReportResource(useCallback(() => getNegotiationList(query, listPage), [query, listPage]), isSuperuser);
 
   const { refetch: refetchSummary } = summary;

@@ -1,6 +1,6 @@
-/* eslint-disable react-refresh/only-export-components -- useNavigationVariant
-   is consumed by AppShell (Task 7) as well as this file's own Navigation, so
-   it can't move to its own file without becoming a third public surface. */
+/* eslint-disable react-refresh/only-export-components -- AppShell e a
+   Navigation deste arquivo usam useNavigationVariant; num arquivo próprio ele
+   viraria uma terceira superfície pública. */
 import { useBreakpointValue } from '@chakra-ui/react'
 import { useLocation } from 'react-router-dom'
 import { NAV_ITEMS } from '@/constants/navigation'
@@ -9,11 +9,11 @@ import { NavigationRail } from './NavigationRail'
 
 export type NavigationVariant = 'bar' | 'rail'
 
-// Selected in JS: under a CSS toggle all three variants sit in the DOM and a test
-// matches every link three times. ssr:false avoids a guess-then-correct re-render.
+// Escolhido em JS: com toggle de CSS as três variantes ficam no DOM e um teste acha
+// cada link três vezes. ssr:false evita um re-render de chute e correção.
 export function useNavigationVariant(): NavigationVariant {
-  // Three destinations never earned a 360px drawer: M3 keeps the rail from medium
-  // up until a window has enough destinations to fill one.
+  // Três destinos nunca justificaram um drawer de 360px: o M3 mantém o rail do medium
+  // para cima até uma janela ter destinos para preencher um.
   return useBreakpointValue<NavigationVariant>({ base: 'bar', md: 'rail' }, { ssr: false }) ?? 'bar'
 }
 

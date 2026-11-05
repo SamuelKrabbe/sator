@@ -2,7 +2,7 @@ package pastocerto
 
 import "testing"
 
-// Every spelling below is one the live site used on 2026-10-20.
+// Toda grafia abaixo foi usada pelo site ao vivo em 2026-10-20.
 func TestParseScale(t *testing.T) {
 	cases := map[string]int16{
 		"Baixa": 1, "baixa": 1, "Baixa ": 1, "Baixo": 1, "Muito baixa": 1, "Desfavorável": 1,

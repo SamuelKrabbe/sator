@@ -12,30 +12,30 @@ export interface ScorecardsProps {
   compareTotals: Totals;
   metric: Metric;
   onMetricChange: (metric: Metric) => void;
-  /** Client counts come from names; the page passes false for anyone but a superuser. */
+  /** Contagens de clientes vêm de nomes; a página passa false para quem não é superuser. */
   showClients?: boolean;
 }
 
 export interface ScoreCardProps<K extends string = Metric> {
   label: string;
   value: string;
-  /** Shown instead of `value` when `value` is wider than the card; `value` stays the accessible name. */
+  /** Mostrado no lugar de `value` quando `value` é mais largo que o card; `value` segue como nome acessível. */
   compactValue?: string;
-  /** A null side means there is nothing to compare, so no change is drawn. */
+  /** Um lado null quer dizer que não há o que comparar, então nenhuma variação é desenhada. */
   current: number | null;
   previous: number | null;
   metric?: K;
   active?: boolean;
   onSelect?: (metric: K) => void;
-  /** Why the value is a dash; read by hover and by screen readers. */
+  /** Por que o valor é um travessão; lido no hover e por leitores de tela. */
   hint?: string;
-  /** Turns the whole card into a link to another page. */
+  /** Torna o card inteiro um link para outra página. */
   to?: string;
 }
 
 const CardLink = chakra(RouterLink);
 
-// Fit is measured, not tied to a breakpoint: lg's auto-fit cards are narrower than a phone's.
+// O encaixe é medido, não preso a breakpoint: os cards auto-fit do lg são mais estreitos que os de um celular.
 function MetricValue({ value, compactValue, hint }: { value: string; compactValue?: string; hint?: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const [compact, setCompact] = useState(false);
@@ -43,7 +43,7 @@ function MetricValue({ value, compactValue, hint }: { value: string; compactValu
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !compactValue) return;
-    // Taken while the full text is on screen; the parent's key remounts this on a new value.
+    // Medido com o texto completo na tela; a key do pai remonta isto a cada valor novo.
     const natural = el.scrollWidth;
     const measure = () => setCompact(natural > el.clientWidth);
     measure();
@@ -63,7 +63,7 @@ function MetricValue({ value, compactValue, hint }: { value: string; compactValu
   );
 }
 
-// K lets the usage report select its own metrics through the same card.
+/** K deixa o relatório de uso escolher as próprias métricas pelo mesmo card. */
 export function ScoreCard<K extends string = Metric>({ label, value, compactValue, current, previous, metric, active, onSelect, hint, to }: ScoreCardProps<K>) {
   const selectable = !!metric && !!onSelect && !to;
   const style = {
@@ -73,7 +73,7 @@ export function ScoreCard<K extends string = Metric>({ label, value, compactValu
     border: "1px solid",
     borderColor: active ? "primary" : "border",
     borderRadius: "surface",
-    // 3 below md: "US$ 250 mil" is 128px and a 2-up card at 360 has 124 inside 4.
+    // 3 abaixo de md: "US$ 250 mil" tem 128px e um card de 2 por linha em 360 tem 124 dentro de 4.
     px: { base: 3, md: 4 },
     py: 3,
     minW: 0,
@@ -116,7 +116,7 @@ export function ScorecardGrid({ children }: { children: React.ReactNode }) {
 
 export function Scorecards({ totals, compareTotals, metric, onMetricChange, showClients = true }: ScorecardsProps) {
   const { t, locale } = useLanguage();
-  // US$ gets its own card only when there is something in it: the two never mix.
+  // US$ ganha card próprio só quando há algo nele: as duas moedas nunca se misturam.
   const showUsd = totals.value_usd > 0 || compareTotals.value_usd > 0;
   const metrics: Metric[] = showUsd ? ["count", "volume_kg", "value_brl", "value_usd"] : ["count", "volume_kg", "value_brl"];
 

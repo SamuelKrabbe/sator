@@ -1,7 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
--- Truncated to the second on write: a JWT's iat is second-precision, so a
--- sub-second stamp would kill a token minted right after the revoke.
+-- Truncado ao segundo na escrita: o iat de um JWT tem precisão de segundo, então um
+-- carimbo com fração mataria um token emitido logo após o revoke.
 ALTER TABLE partner_brands
     ADD COLUMN sessions_revoked_at TIMESTAMPTZ;
 -- +goose StatementEnd

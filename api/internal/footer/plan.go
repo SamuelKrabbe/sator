@@ -9,10 +9,10 @@ import (
 	"github.com/google/uuid"
 )
 
-// The footer is 360px wide; the cap is enforced by the service under the footer entries lock.
+// MaxFooterEntries vem do rodapé de 360px; o serviço impõe o teto sob a trava das entradas.
 const MaxFooterEntries = 4
 
-// Named in the migration; a violation's constraint is how one write tells these apart.
+// Nomeadas na migração; a constraint violada é como uma escrita separa estes casos.
 const (
 	PartnerFKConstraint     = "footer_entries_partner_id_fkey"
 	partnerUniqueConstraint = "footer_entries_partner_id_key"
@@ -25,8 +25,8 @@ type createPlan struct {
 	websiteURL *string
 }
 
-// Everything that can be refused without touching storage or the database, so a
-// rejected request never leaves an orphan image in the bucket.
+// Tudo o que pode ser recusado sem tocar storage nem banco, para um request recusado
+// nunca deixar imagem órfã no bucket.
 func planCreate(req FooterEntryCreateRequest, hasLogo bool) (createPlan, error) {
 	name := strings.TrimSpace(req.Name)
 
@@ -50,8 +50,8 @@ func planCreate(req FooterEntryCreateRequest, hasLogo bool) (createPlan, error) 
 	return createPlan{name: name, logoPlate: plate, websiteURL: req.WebsiteURL}, nil
 }
 
-// Returns the request with its name trimmed. A name of only spaces is as empty as "",
-// and padding would make "MHM" and "MHM " two footer entries to the eye.
+// Devolve o request com o nome aparado. Nome só de espaços vale "", e espaços fariam
+// "MHM" e "MHM " parecerem duas entradas.
 func planUpdate(req FooterEntryUpdateRequest) (FooterEntryUpdateRequest, error) {
 	if req.Name != nil {
 		name := strings.TrimSpace(*req.Name)
@@ -66,8 +66,8 @@ func planUpdate(req FooterEntryUpdateRequest) (FooterEntryUpdateRequest, error) 
 	return req, nil
 }
 
-// A reorder must name every footer entry exactly once: a missing id would leave a position
-// unassigned, and a repeated one would collide on the unique position.
+// Uma reordenação nomeia cada entrada exatamente uma vez: um id faltando deixaria uma
+// posição vaga, e um repetido colidiria na posição única.
 func checkOrder(current, requested []uuid.UUID) error {
 	if len(current) != len(requested) {
 		return myerrors.ErrFooterOrderMismatch
@@ -81,7 +81,7 @@ func checkOrder(current, requested []uuid.UUID) error {
 	return nil
 }
 
-// Nil when the error is not one of the footer entries constraints.
+// Nil quando o erro não é de uma das constraints das entradas de rodapé.
 func classifyInsertError(err error) error {
 	switch {
 	case helpers.IsUniqueViolation(err) && helpers.ConstraintName(err) == partnerUniqueConstraint:
@@ -92,7 +92,8 @@ func classifyInsertError(err error) error {
 	return nil
 }
 
-// Whether a partner delete was refused by the footer entries FK rather than by a reseller's code.
+// IsPartnerInFooterViolation diz se o delete de parceiro foi recusado pela FK das
+// entradas de rodapé, e não pelo código de um revendedor.
 func IsPartnerInFooterViolation(err error) bool {
 	return helpers.IsForeignKeyViolation(err) && helpers.ConstraintName(err) == PartnerFKConstraint
 }

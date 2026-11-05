@@ -38,15 +38,15 @@ interface Props {
     open: boolean;
     onClose: () => void;
     details: CultivarDetailsResponse | null;
-    /** Rejects after the page has toasted the failure; the form then stays open. */
+    /** Rejeita depois que a página mostrou a falha em toast; o formulário fica aberto. */
     onSave: (dto: CultivarDetailsRequest) => Promise<void>;
-    /** Values read from a file, applied over the record when the form opens; saved only by Salvar. */
+    /** Valores lidos de arquivo, aplicados sobre o registro ao abrir o formulário; só Salvar grava. */
     incoming?: IncomingDetails | null;
 }
 
 export interface IncomingDetails {
     details: Partial<CultivarDetailsRequest>;
-    /** The entry's own name when it is not this cultivar's. */
+    /** O nome da própria entrada quando não é o desta cultivar. */
     sourceName: string | null;
 }
 
@@ -79,7 +79,7 @@ function FormGroup({ title, collapsed, onExpand, children }: {
 
 export function DetailsDialog({ open, onClose, details, onSave, incoming = null }: Props) {
     const { t } = useLanguage();
-    // The fill is a desktop task: a phone has no comfortable way to copy a link across.
+    // O preenchimento é tarefa de desktop: o celular não tem jeito cômodo de copiar um link de um lado a outro.
     const canFill = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
     const [form, setForm] = useState<DetailsForm>(() => detailsToForm(details));
     const [marks, setMarks] = useState<ReadonlyMap<DetailsField, Origin>>(() => new Map());
@@ -93,7 +93,7 @@ export function DetailsDialog({ open, onClose, details, onSave, incoming = null 
         const error = errors[key];
         return error ? t(`cultivarsDetails.${error}`) : null;
     };
-    // Entry errors are keyed by position, so a move or removal can show one on a neighbour until it is fixed.
+    // Erros de entrada são indexados por posição, então mover ou remover pode mostrar um no vizinho até ser corrigido.
     const { errorFor, touch, reset, validate } = useFieldErrors<DetailsErrorField>({
         ...(Object.fromEntries(RANGE_KEYS.map((k) => [k, message(k)])) as Record<RangeKey, string | null>),
         ...Object.fromEntries(
@@ -102,7 +102,7 @@ export function DetailsDialog({ open, onClose, details, onSave, incoming = null 
         sources: message("sources"),
     });
 
-    // Loaded on open only: a sync landing mid-edit must not wipe what staff typed.
+    // Carregado só ao abrir: uma sincronização no meio da edição não pode apagar o que a equipe digitou.
     const [prevOpen, setPrevOpen] = useState(open);
     if (open !== prevOpen) {
         setPrevOpen(open);
@@ -142,7 +142,7 @@ export function DetailsDialog({ open, onClose, details, onSave, incoming = null 
 
     const handleRead = (result: PastoCertoReadResult) => {
         const applied = applyPastoCertoRead(form, result);
-        // A file mark survives only where the page fill left the value alone.
+        // A marca de arquivo só sobrevive onde o preenchimento da página não mexeu no valor.
         const next = new Map<DetailsField, Origin>();
         for (const [key, origin] of marks) {
             if (JSON.stringify(form[key]) === JSON.stringify(applied.form[key])) next.set(key, origin);
@@ -159,7 +159,7 @@ export function DetailsDialog({ open, onClose, details, onSave, incoming = null 
             await onSave(cleanDetailsDTO(form));
             onClose();
         } catch {
-            // The page has toasted why; the form stays open so the input survives.
+            // A página já disse o motivo em toast; o formulário fica aberto para o que foi digitado sobreviver.
         } finally {
             setSaving(false);
         }

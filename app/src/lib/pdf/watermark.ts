@@ -7,8 +7,8 @@ export function resolveWatermark(
 ): WatermarkData | null {
   if (!cultivarIsBrs) return sessionWatermark;
   if (!brsWatermark) return null;
-  // A BRS report carries the licensed brand's mark, but it is still issued
-  // by the logged-in user's own partner — only the brand logo is swapped.
+  // Um relatório BRS leva a marca da licenciada, mas ainda é emitido pelo parceiro do
+  // usuário logado: só o logo da marca é trocado.
   return {
     partnerLogoUrl: sessionWatermark.partnerLogoUrl,
     partnerWebsiteUrl: sessionWatermark.partnerWebsiteUrl,

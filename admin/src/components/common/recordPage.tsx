@@ -6,8 +6,8 @@ import { type LogoPlate } from "@/utils/logoPlate";
 import { useLanguage } from "@/i18n";
 import { touchTarget } from "@/theme/density";
 
-// From lg no app bar arrow exists, so the way up is a labelled button: a lone breadcrumb
-// link read as a caption and lost people. Below lg the app bar's arrow is the way up.
+/** A partir de lg não há seta na app bar, então subir é um botão com rótulo: um link de
+    breadcrumb sozinho parecia legenda e as pessoas se perdiam. */
 export function BackLink({ to, label }: { to: string; label: string }) {
     const { t } = useLanguage();
     const show = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
@@ -19,8 +19,8 @@ export function BackLink({ to, label }: { to: string; label: string }) {
     );
 }
 
-// The shape a partner's and a brand's page share: the way back, logo, name,
-// a line of facts, the page's own actions, then tabs.
+/** O formato que as páginas de parceiro e de marca dividem: voltar, logo, nome, uma linha de
+    fatos, as ações da página e as abas. */
 export function RecordHeader({ parentTo, parentLabel, name, logo, facts, actions }: {
     parentTo: string;
     parentLabel: string;
@@ -32,11 +32,11 @@ export function RecordHeader({ parentTo, parentLabel, name, logo, facts, actions
     return (
         <Stack gap={2}>
             <BackLink to={parentTo} label={parentLabel} />
-            {/* One row at 360: the actions are icons there, so name and actions never wrap apart. */}
+            {/* Uma linha em 360: ali as ações são ícones, então nome e ações nunca quebram separados. */}
             <Flex align="flex-start" gap={{ base: 3, md: 4 }}>
                 {logo}
                 <Stack gap={1} flex="1" minW={0}>
-                    {/* Proper names: a page translator turned "Ponto Alto" into "High Point". */}
+                    {/* Nomes próprios: um tradutor de página transformou "Ponto Alto" em "High Point". */}
                     <Text as="h2" textStyle="sectionTitle" color="text" translate="no">{name}</Text>
                     <HStack gap={3} minW={0} flexWrap="wrap">{facts}</HStack>
                 </Stack>
@@ -46,10 +46,8 @@ export function RecordHeader({ parentTo, parentLabel, name, logo, facts, actions
     );
 }
 
-// Editar plus the ⋮ menu, as every record page carries them. Below md a labelled
-// button costs the name its row, so it is a pencil the size of the ⋮ beside it.
-// Every edit on a record page has one look, so a section's edit reads as a sibling of
-// the record's own.
+/** Abaixo de md um botão com rótulo tira a linha do nome, então vira um lápis do tamanho do ⋮.
+    Toda edição numa página de registro tem o mesmo visual, inclusive a de uma seção. */
 export function EditAction({ label, onEdit, disabled }: { label: string; onEdit: () => void; disabled?: boolean }) {
     const isWide = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
     return isWide ? (
@@ -109,7 +107,7 @@ export function RecordTabs({ ariaLabel, tabs, value, onChange, children }: {
     children: React.ReactNode;
 }) {
     return (
-        // Unmounted when hidden: each tab's list portals its own PageActions.
+        // Desmontado quando oculto: a lista de cada aba faz portal do próprio PageActions.
         <Tabs.Root value={value} onValueChange={(e) => onChange(e.value)} lazyMount unmountOnExit variant="line">
             <Tabs.List aria-label={ariaLabel} borderColor="border" mb={6}>
                 {tabs.map(([tab, label]) => (

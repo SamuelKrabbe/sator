@@ -28,8 +28,8 @@ func ToInviteResponse(u UserModel, emailSent bool) UserInviteResponse {
 	}
 }
 
-// FromCreateOrUpdateRow handles CreateUser/UpdateUser rows (RETURNING *, no
-// image join).
+// FromCreateOrUpdateRow trata linhas de CreateUser/UpdateUser (RETURNING *, sem join de
+// imagem).
 func FromCreateOrUpdateRow(dbUser sqlc.User) UserModel {
 	return UserModel{
 		ID:                   dbUser.ID,
@@ -44,7 +44,7 @@ func FromCreateOrUpdateRow(dbUser sqlc.User) UserModel {
 	}
 }
 
-// FromGetByIDRow handles GetUserByID's joined row.
+// FromGetByIDRow trata a linha com join de GetUserByID.
 func FromGetByIDRow(row sqlc.GetUserByIDRow) UserModel {
 	return UserModel{
 		ID:            row.ID,
@@ -62,7 +62,7 @@ func FromGetByIDRow(row sqlc.GetUserByIDRow) UserModel {
 	}
 }
 
-// FromGetByEmailRow handles GetUserByEmail's joined row.
+// FromGetByEmailRow trata a linha com join de GetUserByEmail.
 func FromGetByEmailRow(row sqlc.GetUserByEmailRow) UserModel {
 	return UserModel{
 		ID:            row.ID,
@@ -80,7 +80,7 @@ func FromGetByEmailRow(row sqlc.GetUserByEmailRow) UserModel {
 	}
 }
 
-// FromListRows handles ListUsers's joined rows.
+// FromListRows trata as linhas com join de ListUsers.
 func FromListRows(rows []sqlc.ListUsersRow) []UserModel {
 	models := make([]UserModel, len(rows))
 	for i, row := range rows {

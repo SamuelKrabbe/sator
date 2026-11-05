@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { breakEvenPricePerKg, computeComparisonMetrics, projectOverArea } from './comparisonMetrics'
 import type { ComparisonEntry } from '@/features/calculator'
 
-// PMS 10 g, purity 100%, viability 100% ⇒ PVS/m² is weightPerHectare × 10.
-// So 4 kg/ha gives 40 PVS/m² and 2,5 kg/ha gives 25 — the brief's own example.
+// PMS 10 g, pureza 100%, viabilidade 100% ⇒ PVS/m² é weightPerHectare × 10.
+// Então 4 kg/ha dá 40 PVS/m² e 2,5 kg/ha dá 25: o exemplo do próprio briefing.
 function entry(overrides: {
   id: string
   weightPerHectare: string
@@ -79,8 +79,8 @@ describe('computeComparisonMetrics', () => {
   })
 
   it('reports a cost advantage as the saving, which can never pass 100%', () => {
-    // 30 vs 20 per kg over one stand: "33,3% cheaper" is the reading a buyer can act on;
-    // as a ratio it reads 50%, the loser's surcharge rather than the saving.
+    // 30 contra 20 por kg sobre o mesmo estande: "33,3% mais barato" é a leitura útil ao
+    // comprador; como razão daria 50%, o acréscimo do perdedor e não a economia.
     const m = computeComparisonMetrics(
       entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
       entry({ id: 'b', weightPerHectare: '4', pricePerKg: '20' }),
@@ -114,8 +114,8 @@ describe('computeComparisonMetrics', () => {
   })
 
   it('calls float noise a tie: differing only in kg/ha leaves cost per 1 000 plants equal', () => {
-    // 3 and 4 kg/ha at one price and one stand rate: the ratio is mathematically
-    // equal but not bit-equal (~1e-14 apart), which used to crown a side at "0,0% melhor".
+    // 3 e 4 kg/ha a um preço e uma taxa de estande: a razão é igual na matemática mas não
+    // bit a bit (~1e-14), o que já coroou um lado com "0,0% melhor".
     const m = computeComparisonMetrics(
       entry({ id: 'a', weightPerHectare: '3', purityPoint: '97', viability: '90', germination: '83', pricePerKg: '17,3' }),
       entry({ id: 'b', weightPerHectare: '4', purityPoint: '97', viability: '90', germination: '83', pricePerKg: '17,3' }),
@@ -144,7 +144,7 @@ describe('computeComparisonMetrics', () => {
   })
 
   it('lets a tied metric cast no vote in the verdict', () => {
-    // Cost and efficiency tie on noise; only the stand has a real gap, so it alone decides.
+    // Custo e eficiência empatam no ruído; só o estande tem diferença real, e decide sozinho.
     const m = computeComparisonMetrics(
       entry({ id: 'a', weightPerHectare: '4', purityPoint: '97', viability: '90', germination: '83', pricePerKg: '17,3' }),
       entry({ id: 'b', weightPerHectare: '3', purityPoint: '97', viability: '90', germination: '83', pricePerKg: '17,3' }),
@@ -221,7 +221,7 @@ describe('computeComparisonMetrics', () => {
 
 describe('projectOverArea', () => {
   it('scales both per-hectare deltas by the area', () => {
-    // cost/ha R$ 120 vs R$ 60; plants/ha 400 000 vs 200 000.
+    // custo/ha R$ 120 contra R$ 60; plantas/ha 400 000 contra 200 000.
     const m = computeComparisonMetrics(
       entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' }),
       entry({ id: 'b', weightPerHectare: '2', pricePerKg: '30' }),
@@ -248,7 +248,7 @@ describe('projectOverArea', () => {
 
 describe('breakEvenPricePerKg', () => {
   it('prices the losing side down to a tie on cost per thousand plants', () => {
-    // a is R$ 0,30 per 1 000 plants; b is R$ 0,60, so b must reach R$ 60/ha to draw.
+    // a custa R$ 0,30 por 1 000 plantas; b, R$ 0,60, então b precisa chegar a R$ 60/ha para empatar.
     const a = entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' })
     const b = entry({ id: 'b', weightPerHectare: '4', pricePerKg: '30', germination: '50' })
     const be = breakEvenPricePerKg(a, b, 'pt')!
@@ -265,7 +265,7 @@ describe('breakEvenPricePerKg', () => {
   })
 
   it('returns null when neither side wins on cost', () => {
-    // Both land on R$ 0,30 per 1 000 plants — nothing to break even on.
+    // Os dois dão R$ 0,30 por 1 000 plantas: não há ponto de equilíbrio.
     const a = entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' })
     const b = entry({ id: 'b', weightPerHectare: '2', pricePerKg: '30' })
     expect(breakEvenPricePerKg(a, b, 'pt')).toBeNull()
@@ -279,7 +279,7 @@ describe('breakEvenPricePerKg', () => {
 })
 
 describe('computeComparisonMetrics with calculated strings', () => {
-  // result.pms is a JS-formatted number: "2.345" is 2,345 g, not 2345.
+  // result.pms é um número formatado em JS: "2.345" é 2,345 g, não 2345.
   it('reads a three-decimal pms as a fraction', () => {
     const a = entry({ id: 'a', weightPerHectare: '4', pricePerKg: '30' })
     a.result = { ...a.result, pms: '2.5' }

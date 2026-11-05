@@ -31,7 +31,7 @@ func ToResponses(models []BrandModel) []BrandResponse {
 	return out
 }
 
-// CreateBrand/UpdateBrand rows: RETURNING *, no image join, no count.
+// FromRow converte as linhas de CreateBrand/UpdateBrand: RETURNING *, sem join de imagem, sem contagem.
 func FromRow(b sqlc.Brand) BrandModel {
 	return BrandModel{
 		ID:                b.ID,

@@ -6,21 +6,23 @@ import (
 	"github.com/google/uuid"
 )
 
-// A partner selling a brand, and the code that proves it. The brand session's subject.
+// PartnerBrandModel é um parceiro vendendo uma marca, e o código que prova isso.
+// É o subject da sessão de marca.
 type PartnerBrandModel struct {
 	ID        uuid.UUID
 	PartnerID uuid.UUID
 	BrandID   uuid.UUID
 	Code      string
-	// Staff's own testing: reports leave it out, and deleting it deletes its report history.
+	// Teste do próprio staff: os relatórios o deixam de fora, e apagá-lo apaga seu histórico de relatórios.
 	IsTest bool
-	// Unexpired refresh tokens, this codebase's session record. Read queries only.
+	// Refresh tokens não expirados, o registro de sessão deste código. Só nas queries de leitura.
 	ActiveSessions int
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }
 
-// One browser/OS/device/location bucket of a code's login history, and its count.
+// LoginAnalyticsBreakdownModel é um balde navegador/SO/aparelho/local do histórico
+// de login de um código, com a contagem.
 type LoginAnalyticsBreakdownModel struct {
 	Browser    string
 	Os         string

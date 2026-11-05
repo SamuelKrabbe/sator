@@ -4,8 +4,8 @@ import { SSE_ENTITIES, useEntitySync } from "@/features/events";
 import { useAuth } from "@/features/auth/context";
 import { useLanguage } from "@/i18n";
 
-// Renders nothing: toasts the moment this user's own is_superuser flips while
-// connected. Promotion is additive, so an offline one needs no persisted ack.
+/** Não renderiza nada: avisa no instante em que o is_superuser do próprio usuário vira com ele
+    conectado. Promoção só acrescenta, então uma feita offline não precisa de ack persistido. */
 export function PromotionNotifier() {
     const { userIsSuperuser, refetchUser } = useAuth();
     const { t } = useLanguage();

@@ -22,12 +22,12 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     login: loginMock,
     logout: logoutMock,
-    // getMe runs on mount and on every route change, so this must stay resolvable.
+    // getMe roda na montagem e a cada troca de rota, então precisa continuar resolvível.
     getMe: getMeMock,
 }))
 
-// All three providers bootstrap as soon as isAuthenticated flips, whatever route
-// is rendered, so every authenticated render needs all three mocked.
+// Os três providers fazem bootstrap assim que isAuthenticated vira, em qualquer rota, então todo
+// render autenticado precisa dos três mockados.
 vi.mock('@/features/partners/api', () => ({
     getPartners: getPartnersMock,
     getAllPartnerBrands: vi.fn().mockResolvedValue([]),
@@ -76,16 +76,16 @@ describe('SignIn flow', () => {
     it('logs in successfully and lands on partners', async () => {
         acceptLegalTerms()
         loginMock.mockResolvedValue(user())
-        // The first call must stay unauthenticated or GuestRoute redirects before the form
-        // renders; later calls must reflect the new session.
+        // A primeira chamada fica sem autenticação, senão o GuestRoute redireciona antes de o formulário
+        // renderizar; as seguintes refletem a sessão nova.
         getMeMock.mockResolvedValueOnce(null)
         getMeMock.mockResolvedValue(user())
 
         await loginAs('owner@example.com', 'password')
 
         expect(loginMock).toHaveBeenCalledWith({ email: 'owner@example.com', password: 'password' })
-        // The page title lives in the app bar as text, so scope to the banner — the same
-        // word is also a nav link label.
+        // O título da página fica na app bar como texto, então a busca se limita ao banner: a mesma
+        // palavra também é rótulo de link de navegação.
         await waitFor(() =>
             expect(within(screen.getByRole('banner')).getByText('Parceiros')).toBeInTheDocument(),
         )
@@ -116,8 +116,8 @@ describe('SignIn flow', () => {
         await loginAs('owner@example.com', 'password')
         const testUser = userEvent.setup()
 
-        // Below lg only Header's trigger mounts an AccountSurface; Sidebar's is unmounted,
-        // not merely hidden.
+        // Abaixo de lg só o trigger do Header monta um AccountSurface; o da Sidebar está desmontado,
+        // não só oculto.
         const accountTrigger = await waitFor(
             () => screen.getByRole('button', { name: 'Conta' }),
             { timeout: 5000 },

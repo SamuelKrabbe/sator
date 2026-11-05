@@ -35,8 +35,8 @@ func RunMigrations(cfg *config.Config) error {
 	return goose.Up(db, cfg.GooseMigrationDir)
 }
 
-// PendingMigrations reports how many migrations in cfg.GooseMigrationDir
-// have not yet been applied to the database.
+// PendingMigrations informa quantas migrações de cfg.GooseMigrationDir ainda não
+// foram aplicadas ao banco.
 func PendingMigrations(cfg *config.Config) (int, error) {
 	db, err := sql.Open("pgx", cfg.GooseDBString)
 	if err != nil {

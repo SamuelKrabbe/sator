@@ -120,7 +120,7 @@ func FromDetailsDB(d sqlc.CultivarDetail) (CultivarDetailsModel, error) {
 	}, nil
 }
 
-// uses is NOT NULL, so an absent list is stored empty.
+// uses é NOT NULL, então lista ausente é gravada vazia.
 func usesForDB(uses []string) []string {
 	if uses == nil {
 		return []string{}
@@ -191,7 +191,7 @@ func ToDetailsUpdateParams(m CultivarDetailsModel) (sqlc.UpdateCultivarDetailsPa
 	}, nil
 }
 
-// Parses and normalises; options, signs and range order are validateDetails' job.
+// FromDetailsRequest analisa e normaliza; opções, sinais e ordem das faixas ficam com validateDetails.
 func FromDetailsRequest(req *CultivarDetailsRequest, cultivarID, actorID uuid.UUID) (CultivarDetailsModel, error) {
 	ranges := make([]*NumRange, 7)
 	for i, f := range []struct {
@@ -291,7 +291,7 @@ func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) (CultivarWithDet
 			Species:   row.Species,
 		},
 	}
-	// LEFT JOIN: no details row leaves every d.* column NULL, the id included.
+	// LEFT JOIN: sem linha de detalhes, toda coluna d.* vem NULL, inclusive o id.
 	if row.DetailsID == nil {
 		return model, nil
 	}
@@ -340,7 +340,7 @@ func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) (CultivarWithDet
 	return model, nil
 }
 
-// The two join queries select the same columns, so their rows convert directly.
+// FromListWithDetailsRow converte direto: as duas consultas com join selecionam as mesmas colunas.
 func FromListWithDetailsRow(row sqlc.ListCultivarsWithDetailsRow) (CultivarWithDetailsModel, error) {
 	return FromWithDetailsRow(sqlc.GetCultivarWithDetailsByIDRow(row))
 }
@@ -356,8 +356,8 @@ func blankToNil(s *string) *string {
 	return &t
 }
 
-// Duplicates collapse and blanks drop; unknown values survive for validateDetails
-// to reject, so a typo is a coded 400 rather than a silent loss.
+// Duplicatas se fundem e vazios caem; valores desconhecidos ficam para validateDetails
+// recusar, e um erro de digitação vira 400 com código, não perda silenciosa.
 func normalizeUses(uses []string) []string {
 	out := make([]string, 0, len(uses))
 	seen := make(map[string]bool, len(uses))
@@ -396,7 +396,7 @@ func parseDate(v *string, field string) (*time.Time, error) {
 	return &t, nil
 }
 
-// Type stays as sent, blank included, for validateDetails to reject with a code.
+// O tipo fica como veio, vazio incluso, para validateDetails recusar com código.
 func sourcesFromRequest(req []DetailsSourceRequest) ([]DetailsSource, error) {
 	out := make([]DetailsSource, 0, len(req))
 	for i, r := range req {
@@ -429,7 +429,7 @@ func sourcesFromDB(raw []byte) ([]DetailsSource, error) {
 	return sources, nil
 }
 
-// sources is NOT NULL, so an absent list is stored empty.
+// sources é NOT NULL, então lista ausente é gravada vazia.
 func sourcesForDB(sources []DetailsSource) (json.RawMessage, error) {
 	if sources == nil {
 		sources = []DetailsSource{}
@@ -476,7 +476,7 @@ func ToNumericRange(r *NumericRangeRequest) (pgtype.Range[pgtype.Numeric], error
 	return result, nil
 }
 
-// pgtype reads "NaN" and "Infinity" as numerics; NaN would slip past every bound check.
+// pgtype lê "NaN" e "Infinity" como numéricos; NaN passaria por toda checagem de limite.
 func scanFinite(n *pgtype.Numeric, raw string) error {
 	if err := n.Scan(raw); err != nil {
 		return err
@@ -565,8 +565,8 @@ func ToStringPtr(g *sqlc.GrowthCycleEnum) *string {
 	return &s
 }
 
-// The request carries counts as float64 so a decimal reaches this check; decoding
-// straight into *int32 would fail with a raw 400 that carries no code.
+// O request traz contagens como float64 para um decimal chegar até aqui; decodificar
+// direto em *int32 falharia com um 400 cru, sem código.
 func wholeNumber(v *float64, field string) (*int32, error) {
 	if v == nil {
 		return nil, nil

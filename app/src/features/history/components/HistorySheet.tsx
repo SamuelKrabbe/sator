@@ -27,7 +27,7 @@ import {
 } from '../utils/historyRow'
 import { HistoryAvatar, HistoryRow, type HistoryRowAction } from './HistoryRow'
 
-// By path, as everything lazy here is: through a barrel it would land in the entry chunk.
+// Por caminho, como tudo que é lazy aqui: por um barrel cairia no chunk de entrada.
 const GeneratePdfDialog = lazy(() =>
   import('@/features/calculator/components/GeneratePDFDialog').then((module) => ({ default: module.GeneratePdfDialog })),
 )
@@ -36,7 +36,7 @@ const ComparisonPdfDialog = lazy(() =>
   import('@/features/calculator/components/ComparisonPdfDialog').then((module) => ({ default: module.ComparisonPdfDialog })),
 )
 
-// Below this the list fits a screen, and a search box would only be a thing to skip.
+// Abaixo disso a lista cabe numa tela, e uma caixa de busca só seria algo a pular.
 const SEARCH_FROM = 6
 
 const SEARCH_HEIGHT_VAR = '--history-search-height'
@@ -55,8 +55,8 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
   const [withPdfOnly, setWithPdfOnly] = useState(false)
   const [confirmingClear, setConfirmingClear] = useState(false)
   const [resharing, setResharing] = useState<HistoryEntry | null>(null)
-  // Day headers stick just under the search block, whose height changes with the chip. The
-  // height goes in a CSS variable on the sheet body: as state it re-rendered every row.
+  // Os cabeçalhos de dia grudam logo abaixo da busca, cuja altura muda com o chip. A altura
+  // vai numa variável CSS no corpo da sheet: como state, re-renderizava todas as linhas.
   const [searchNode, setSearchNode] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -74,11 +74,11 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
 
   const showSearch = entries.length >= SEARCH_FROM
   const hasPdf = entries.some((entry) => entry.frozenAt)
-  // Hidden controls must not keep filtering: a chip or query the user can no longer see would
-  // leave an empty list with nothing to undo it.
+  // Controles ocultos não podem continuar filtrando: um chip ou busca que o usuário não vê
+  // deixaria uma lista vazia sem nada para desfazê-la.
   const activeQuery = showSearch ? query : ''
   const onlyPdf = showSearch && hasPdf && withPdfOnly
-  // The box stays responsive while the list catches up with it.
+  // A caixa continua responsiva enquanto a lista a alcança.
   const listQuery = useDeferredValue(activeQuery)
 
   const { visible, pinned, days } = useMemo(() => {
@@ -97,7 +97,7 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
     }
   }, [entries, onlyPdf, listQuery, loadedAt, locale, t])
 
-  // Built once per list, not per render: a keystroke in the search re-renders every row.
+  // Montado uma vez por lista, não por render: uma tecla na busca re-renderiza todas as linhas.
   const rowTexts = useMemo(() => {
     const format = dateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' })
     return new Map(
@@ -109,8 +109,8 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
   }, [entries, t, locale, language])
 
   const restore = (entry: CalculationHistoryEntry) => {
-    // Replaces the entry that holds ?history, so the sheet closes with the navigation and
-    // back does not reopen it.
+    // Substitui a entrada que guarda ?history, para a sheet fechar com a navegação e o
+    // voltar não reabri-la.
     openInCalculator(
       navigate,
       { kind: 'restore', historyId: entry.id, form: entry.form, areaHa: entry.areaHa },
@@ -119,7 +119,7 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
   }
 
   const openEntry = (entry: HistoryEntry) => {
-    // Replaces the entry that holds ?history, so back from the comparison is the page beneath the sheet.
+    // Substitui a entrada que guarda ?history, para o voltar da comparação ser a página sob a sheet.
     if (isComparisonHistory(entry)) openInComparison(navigate, entry.entries)
     else restore(entry)
   }
@@ -161,7 +161,7 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
     )
   }
 
-  // Built here, inside the menu's click, because navigator.share needs the gesture.
+  // Montado aqui, dentro do clique do menu, porque navigator.share exige o gesto.
   const shareSummary = (entry: HistoryEntry) => {
     const messages = { copied: t('common.summaryCopied'), failed: t('common.copyFailed') }
     if (isComparisonHistory(entry)) {
@@ -261,7 +261,7 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
 
   const renderGroup = (label: string, group: HistoryEntry[]) => (
     <Box as="section" key={label}>
-      {/* Sticky under the search, so the day stays named while its rows scroll. */}
+      {/* Gruda sob a busca, para o dia continuar nomeado enquanto suas linhas rolam. */}
       <Text
         as="h3"
         textStyle="label"
@@ -281,7 +281,7 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
     </Box>
   )
 
-  // Before the first read there is nothing to say yet, and "empty" would flash on every open.
+  // Antes da primeira leitura ainda não há o que dizer, e "vazio" piscaria a cada abertura.
   const isEmpty = !loading && entries.length === 0
   const hasNoMatch = !isEmpty && visible.length === 0
 
@@ -389,7 +389,7 @@ export function HistorySheet({ open, onOpenChange }: HistorySheetProps) {
                 resharing.result.investmentPerHectare,
                 language,
               )}
-              // The standard survives as a name only; the report needs nothing more of it.
+              // O padrão sobrevive só como nome; o relatório não precisa de mais nada dele.
               standards={[
                 {
                   id: resharing.form.cultivarStandard,

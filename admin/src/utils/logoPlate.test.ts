@@ -7,8 +7,8 @@ describe('logoPlateBg', () => {
         expect(logoPlateBg('dark')).toBe('logoPlateDark')
     })
 
-    // Cached records and rows written before the column existed carry no plate,
-    // and light is what every one of them was rendered on.
+    // Registros em cache e linhas gravadas antes de a coluna existir não têm placa, e todos foram
+    // renderizados na clara.
     it('falls back to the light plate for a missing value', () => {
         expect(logoPlateBg(undefined)).toBe('logoPlate')
         expect(logoPlateBg('light')).toBe('logoPlate')
@@ -24,15 +24,15 @@ describe('contrastRatio', () => {
         expect(contrastRatio('#178B51', '#178B51')).toBeCloseTo(1, 2)
     })
 
-    // The measured numbers for Sementes Germano Golden, the logo that prompted
-    // this: the green half holds on both plates, the wordmark only on the dark.
+    // Os números medidos do Sementes Germano Golden, o logo que motivou isto: a metade verde
+    // segura nas duas placas, o logotipo só na escura.
     it('measures the wordmark as illegible on white and legible on the dark plate', () => {
         expect(contrastRatio('#AACEBB', '#FFFFFF')).toBeLessThan(2)
         expect(contrastRatio('#AACEBB', '#151A16')).toBeGreaterThan(7)
     })
 })
 
-// One RGBA pixel per entry, so a fixture reads as a list of colours.
+// Um pixel RGBA por entrada, para a fixture se ler como lista de cores.
 function pixels(...colors: [number, number, number, number][]): Uint8ClampedArray {
     return new Uint8ClampedArray(colors.flat())
 }
@@ -57,8 +57,8 @@ describe('analyseInk', () => {
         expect(result.lightInk).toBe('#FFFFFF')
     })
 
-    // The whole point of the panel: name the plate where every ink population
-    // clears AA, so staff pick a value instead of guessing at a thumbnail.
+    // A razão de ser do painel: nomear a placa em que toda população de tinta passa no AA, para o
+    // staff escolher um valor em vez de adivinhar por uma miniatura.
     it('recommends the dark plate when light ink fails on white', () => {
         const result = analyseInk(pixels([170, 206, 187, 255], [23, 139, 81, 255]))
         expect(result.recommendedPlate).toBe('dark')
@@ -69,8 +69,8 @@ describe('analyseInk', () => {
         expect(result.recommendedPlate).toBe('light')
     })
 
-    // A file with no transparent pixel is a filled rectangle, so the dark plate
-    // will show it as a white box around the logo.
+    // Um arquivo sem pixel transparente é um retângulo preenchido, então a placa escura o mostra
+    // como caixa branca em volta do logo.
     it('reports artwork that carries no transparency at all', () => {
         expect(analyseInk(pixels([255, 255, 255, 255], [0, 0, 0, 255])).hasTransparency).toBe(false)
     })
@@ -80,8 +80,8 @@ describe('analyseInk', () => {
     })
 })
 
-// One [r,g,b] array per ink pixel cost 1.5GB and 3.1s on a raw 5000px pick: the
-// freeze. The margin is wide on purpose; the signal is two orders of magnitude.
+// Um array [r,g,b] por pixel de tinta custava 1.5GB e 3.1s num arquivo cru de 5000px: o
+// travamento. A margem é larga de propósito; o sinal é de duas ordens de grandeza.
 it('analyses a megapixel of ink without allocating per-pixel', () => {
     const px = 1024 * 1024
     const data = new Uint8ClampedArray(px * 4)
@@ -100,10 +100,10 @@ it('analyses a megapixel of ink without allocating per-pixel', () => {
     expect(grewMB).toBeLessThan(20)
 })
 
-// The dialogs measure the raw picked file, which the server has not capped yet.
+// Os diálogos medem o arquivo cru escolhido, que o servidor ainda não limitou.
 describe('sampleDimensions', () => {
-    // Anything already stored went through the API's 1024 bounding box, so every
-    // existing logo is measured exactly as before.
+    // Tudo que já está gravado passou pela caixa de 1024 da API, então todo logo existente é
+    // medido exatamente como antes.
     it('leaves artwork within the cap untouched', () => {
         expect(sampleDimensions(1024, 1024, SAMPLE_MAX_DIM)).toEqual({ width: 1024, height: 1024 })
         expect(sampleDimensions(300, 80, SAMPLE_MAX_DIM)).toEqual({ width: 300, height: 80 })
@@ -119,8 +119,8 @@ describe('sampleDimensions', () => {
         expect(sampleDimensions(1000, 4000, 1024)).toEqual({ width: 256, height: 1024 })
     })
 
-    // A wordmark on one row still has to survive the reduction, so a side may
-    // never collapse to zero and take its ink population with it.
+    // Um logotipo numa linha ainda precisa sobreviver à redução, então um lado nunca pode cair a
+    // zero e levar junto sua população de tinta.
     it('keeps a side of at least one pixel for extreme aspect ratios', () => {
         expect(sampleDimensions(20000, 3, 1024)).toEqual({ width: 1024, height: 1 })
     })
@@ -131,8 +131,8 @@ describe('sampleDimensions', () => {
 })
 
 describe('PLATE_SWATCHES', () => {
-    // Each swatch is a surface a logo really lands on, so its hex has to be the
-    // one that surface paints — not a theme role that follows the console.
+    // Cada amostra é uma superfície onde um logo realmente cai, então o hex tem de ser o que essa
+    // superfície pinta, não um role de tema que segue o console.
     it('carries fixed hexes for the light and dark plates', () => {
         expect(PLATE_SWATCHES.map((s) => s.plate)).toEqual(['light', 'dark'])
         expect(PLATE_SWATCHES[0].hex).toBe('#FFFFFF')

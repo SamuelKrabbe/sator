@@ -8,12 +8,12 @@ import type {
   NegotiationPayload,
 } from '../types'
 
-// Mirrors what the app shows: R$ in Portuguese, US$ otherwise. Never converted.
+/** Espelha o que o app mostra: R$ em português, US$ nos demais. Nunca convertido. */
 export function currencyFor(language: Language): NegotiationCurrency {
   return language === 'pt' ? 'BRL' : 'USD'
 }
 
-// A comparison entry keeps the area as typed; no usable area means "sem área".
+/** A entrada de comparação guarda a área como digitada; sem área utilizável vira "sem área". */
 export function parseEntryArea(raw: string | undefined, language: Language): number | null {
   const area = parseNumber(raw ?? '', language)
   return Number.isFinite(area) && area > 0 ? area : null

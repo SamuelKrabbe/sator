@@ -24,8 +24,8 @@ func NewSystemService(
 	return &SystemService{q: q, a: a, cfg: cfg}
 }
 
-// InitializeSystem bootstraps the first superuser from SUPERUSER_EMAIL/
-// SUPERUSER_PASSWORD on a fresh database. A no-op once any superuser exists.
+// InitializeSystem cria o primeiro superuser a partir de SUPERUSER_EMAIL/
+// SUPERUSER_PASSWORD num banco novo. Não faz nada se já existe algum superuser.
 func (s *SystemService) InitializeSystem(ctx context.Context) error {
 	count, err := s.q.CountSuperusers(ctx)
 	if err != nil {

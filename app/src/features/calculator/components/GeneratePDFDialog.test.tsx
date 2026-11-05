@@ -15,7 +15,7 @@ import { listClients } from '@/features/history/storage/clientStorage'
 import { getQueuedNegotiations, removeQueuedNegotiation } from '@/features/negotiations'
 import { GeneratePdfDialog } from './GeneratePDFDialog'
 
-// jsdom lacks the DOM APIs zag's Select touches.
+// O jsdom não tem as APIs de DOM que o Select do zag usa.
 if (typeof Element.prototype.hasPointerCapture !== 'function') {
     Element.prototype.hasPointerCapture = () => false
 }
@@ -77,23 +77,23 @@ vi.mock('@/features/auth/api/auth', async (importOriginal) => ({
     login: loginMock,
 }))
 
-// AuthProvider loads the seller with getPartnerByID, so every authenticated render needs it.
+// O AuthProvider carrega o vendedor com getPartnerByID; todo render autenticado precisa dele.
 vi.mock('@/features/partners/api', () => ({
     getPartnerByID: getPartnerByIDMock,
 }))
 
-// CultivarsProvider bootstraps on every mount, so its sync needs a mock.
+// O CultivarsProvider faz bootstrap a cada montagem, então a sync dele precisa de mock.
 vi.mock('@/features/cultivars/api', () => ({
     getCultivars: getCultivarsMock,
     getCultivarsWithDetails: getCultivarsWithDetailsMock,
 }))
 
-// useStandards bootstraps on every mount too.
+// O useStandards também faz bootstrap a cada montagem.
 vi.mock('@/features/standards/api', () => ({
     getStandards: getStandardsMock,
 }))
 
-// BRS standards are fetched whenever the selected cultivar is is_brs.
+// Os padrões BRS são buscados sempre que a cultivar selecionada é is_brs.
 vi.mock('@/features/standards/brsApi', () => ({
     getBrsStandards: getBrsStandardsMock,
     getCachedBrsStandards: vi.fn().mockResolvedValue([]),
@@ -108,8 +108,8 @@ vi.mock('@/features/images/api', () => ({
     getImageURLs: vi.fn(),
 }))
 
-// A real jsPDF document is not exercisable under jsdom, so the module is stubbed;
-// resolveWatermark is reimplemented because it is pure and trivial.
+// Um documento jsPDF real não roda no jsdom, então o módulo é stub; resolveWatermark é
+// reimplementado por ser puro e trivial.
 vi.mock('@/lib/pdf', () => ({
     buildPdfDocument: buildPdfDocumentMock,
     shareOrDownloadPdf: shareOrDownloadPdfMock,
@@ -130,8 +130,8 @@ vi.mock('@/lib/pdf', () => ({
 function brand(): AuthBrandResponse {
     return {
         id: 'brand-1',
-        // Empty partner_id keeps AuthProvider's partner-sync effect a no-op,
-        // so getPartnerByID's resolved value doesn't matter for this test.
+        // partner_id vazio deixa o efeito de sync do parceiro no AuthProvider sem efeito,
+        // então o valor resolvido de getPartnerByID não importa aqui.
         partner_id: '',
         logo_image_id: '',
         name: 'Test Brand',
@@ -182,14 +182,14 @@ beforeEach(() => {
     getCultivarsWithDetailsMock.mockResolvedValue([{ ...cultivar(), details: null }])
     getPartnerByIDMock.mockResolvedValue(null)
     getStandardsMock.mockResolvedValue(standards())
-    // The fixture cultivar is is_brs, so this drives the dropdown, not getStandardsMock.
+    // A cultivar do fixture é is_brs, então é isto que alimenta o dropdown, não getStandardsMock.
     getBrsStandardsMock.mockResolvedValue(standards())
     buildPdfDocumentMock.mockResolvedValue(builtPdf())
     downloadPdfWithMessageMock.mockResolvedValue({ messageCopied: false })
 })
 
-// A non-BRS form: cultivarStandard 'other' forces isCustomStandard true, so
-// validity needs only customPMS and never resolves a real record.
+// Formulário não BRS: cultivarStandard 'other' força isCustomStandard, então a
+// validade só precisa de customPMS e nunca resolve um registro real.
 function nonBrsFormState(): FormState {
     return {
         cultivarName: 'Any Cultivar',
@@ -220,7 +220,7 @@ function spvResult(): Result {
 
 function builtPdf(): BuiltPdf {
     return {
-        // Only .output() is called on it; jsPDF itself is out of scope here.
+        // Só .output() é chamado; o jsPDF em si está fora do escopo aqui.
         doc: { output: vi.fn(() => new Blob(['fake'], { type: 'application/pdf' })) } as unknown as BuiltPdf['doc'],
         filename: 'test.pdf',
         shareTitle: 'Test title',
@@ -228,8 +228,8 @@ function builtPdf(): BuiltPdf {
     }
 }
 
-// Rendered directly: onPdfDelivered is a prop no real parent exposes to a spy.
-// The hooks fall back to safe defaults with no provider mounted.
+// Renderizado direto: nenhum pai real expõe onPdfDelivered a um spy. Sem provider
+// montado, os hooks caem em padrões seguros.
 function renderGeneratePdfDialog(onPdfDelivered: (client: { clientName: string; farmName: string }) => void) {
     return render(
         <LanguageProvider>
@@ -262,8 +262,8 @@ function renderForBrand(brandId: string) {
     )
 }
 
-// One input event, not a keystroke each: under jsdom zag's effect rewrites the combobox
-// between keys and a slow runner lost letters. Chromium keeps every key, even throttled 20x.
+// Um único evento de input, não uma tecla por vez: no jsdom o efeito do zag reescreve
+// o combobox entre teclas e um runner lento perdia letras. O Chromium não perde nenhuma.
 async function typeClientName(user: ReturnType<typeof userEvent.setup>, field: HTMLElement, name: string) {
     await user.click(field)
     await user.paste(name)
@@ -359,7 +359,7 @@ describe('GeneratePdfDialog onPdfDelivered', () => {
         await user.click(screen.getByRole('button', { name: 'Compartilhar' }))
 
         await waitFor(() => expect(shareOrDownloadPdfMock).toHaveBeenCalledTimes(1))
-        // The share button leaves its loading state once the handler settles.
+        // O botão de compartilhar sai do estado de carregamento quando o handler termina.
         await waitFor(() => expect(screen.getByRole('button', { name: 'Compartilhar' })).not.toBeDisabled())
         expect(onPdfDelivered).not.toHaveBeenCalled()
         expect(toast).not.toHaveBeenCalled()
@@ -380,8 +380,8 @@ describe('GeneratePdfDialog onPdfDelivered', () => {
     })
 })
 
-// The trigger only renders once a result exists, so there is no shortcut past a
-// real calculation to reach this dialog.
+// O gatilho só aparece quando há resultado, então não há atalho para este diálogo
+// sem um cálculo real.
 async function openGeneratePdfDialogForBrsCultivar() {
     acceptLegalTerms()
     loginMock.mockResolvedValue(brand())
@@ -468,7 +468,7 @@ describe('GeneratePdfDialog client memory', () => {
 })
 
 describe('GeneratePdfDialog reshare from the history', () => {
-    // A stored entry: the standard exists only as a name, so isFormValid could never pass it.
+    // Entrada salva: o padrão existe só como nome, então isFormValid nunca a aprovaria.
     const storedForm = (): FormState => ({ ...nonBrsFormState(), cultivarStandard: 'stored-standard', customPMS: null })
     const storedStandards = (): StandardWithPms[] => [{ id: 'stored-standard', name: 'Podium', pms: {} }]
 
@@ -514,7 +514,7 @@ describe('GeneratePdfDialog reshare from the history', () => {
         expect(args[9]).toBe('mobile')
     })
 
-    // The snackbar sits over the preview's top bar and its share button.
+    // O snackbar fica sobre a barra superior da prévia e o botão de compartilhar.
     it('takes down the "Preparando o PDF" snackbar once the preview is up', async () => {
         const create = vi.spyOn(toaster, 'create')
         const dismiss = vi.spyOn(toaster, 'dismiss')
@@ -645,7 +645,7 @@ describe('GeneratePdfDialog negotiation record', () => {
         expect((await getQueuedNegotiations())[0].payload.delivery).toBe('shared')
     })
 
-    // Without file sharing the Share button saves the file instead; that is a download.
+    // Sem compartilhamento de arquivo, o botão Compartilhar salva o arquivo; isso é um download.
     it('records a downloaded negotiation when the Share button fell back to a download', async () => {
         shareOrDownloadPdfMock.mockResolvedValue({ outcome: 'downloaded', messageCopied: false })
         const user = userEvent.setup()
@@ -676,7 +676,7 @@ describe('GeneratePdfDialog negotiation record', () => {
         expect(await getQueuedNegotiations()).toEqual([])
     })
 
-    // A reshare never fills the form, so the stored names must come from the entry.
+    // Um recompartilhamento nunca preenche o formulário; os nomes salvos vêm da entrada.
     it('records a history reshare with the stored client and farm', async () => {
         const onDone = vi.fn()
         const user = userEvent.setup()
@@ -710,12 +710,12 @@ describe('GeneratePdfDialog negotiation record', () => {
 describe('GeneratePdfDialog BRS pre-flight resolution', () => {
     const realFetch = globalThis.fetch
 
-    // The logo bytes now come from the presigned url, and a logo cached by an earlier
-    // test would hide the failure the regression cases below stage.
+    // Os bytes do logo vêm da URL pré-assinada, e um logo em cache de um teste anterior
+    // esconderia a falha que os casos de regressão abaixo encenam.
     beforeEach(async () => {
         await deleteAllLogos()
-        // Not a real Response: Node 22's rejects a jsdom Blob body ("object.stream is not
-        // a function"), which only CI's Node showed.
+        // Não é um Response real: o do Node 22 rejeita corpo Blob do jsdom ("object.stream is
+        // not a function"), o que só o Node do CI mostrou.
         globalThis.fetch = vi.fn(async () => ({
             ok: true, status: 200, blob: async () => new Blob(['png'], { type: 'image/png' }),
         })) as unknown as typeof fetch
@@ -725,7 +725,7 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
         globalThis.fetch = realFetch
     })
 
-    // Heaviest interaction in the suite; 5000ms is too tight on a slow runner.
+    // Interação mais pesada da suíte; 5000ms é pouco num runner lento.
     it('shows the licensed brand and enables Generate when the brand and both logos resolve', async () => {
         getBrsBrandMock.mockResolvedValue(BRS_BRAND)
         getImageURLMock.mockResolvedValue(resolvedImageURL())
@@ -785,8 +785,8 @@ describe('GeneratePdfDialog BRS pre-flight resolution', () => {
         expect(generateButton).toBeDisabled()
     }, 15000)
 
-    // The licensed brand's partner logo is never fetched: a BRS report carries the
-    // user's own mark, so an unrelated brand's broken logo cannot block generation.
+    // O logo do parceiro da marca licenciada nunca é buscado: o relatório BRS leva a marca do
+    // usuário, então o logo quebrado de outra marca não pode bloquear a geração.
     it("never fetches the licensed brand's partner logo, so its failure cannot block Generate", async () => {
         getBrsBrandMock.mockResolvedValue(BRS_BRAND)
         getImageURLMock.mockImplementation((id: string) =>

@@ -11,11 +11,11 @@ import (
 
 const resendAPIURL = "https://api.resend.com/emails"
 
-// HTTPS rather than SMTP: some hosts block outbound SMTP entirely.
+// ResendSender usa HTTPS, não SMTP: alguns hosts bloqueiam SMTP de saída.
 type ResendSender struct {
 	apiKey     string
 	httpClient *http.Client
-	// baseURL defaults to resendAPIURL; overridable in tests only.
+	// baseURL é resendAPIURL por padrão; só os testes o trocam.
 	baseURL string
 }
 

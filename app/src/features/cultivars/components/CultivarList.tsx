@@ -8,15 +8,15 @@ import { type StandardWithPms, useStandards } from '@/features/standards'
 import { EmptyState, ErrorState, LoadingState, SearchBar } from '@/components/common'
 import { density } from '@/theme/density'
 
-// By path: the barrel is in the main bundle, so importing it here resolved to code
-// already loaded and the split never happened.
+// Por caminho: o barrel está no bundle principal, então importá-lo aqui resolvia para
+// código já carregado e a divisão nunca acontecia.
 const importCultivarDetails = () =>
   import('./CultivarDetails')
   .then(module => ({ default: module.CultivarDetails }));
 
 const CultivarDetails = lazy(importCultivarDetails);
 
-// Sellers type without accents on a phone keyboard: "marandu" must find "Marandú".
+// Vendedores digitam sem acento no teclado do celular: "marandu" precisa achar "Marandú".
 function foldForSearch(value: string): string {
     return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 }
@@ -39,8 +39,8 @@ export function CultivarList() {
         )
     }, [cultivars, search])
 
-    // Warm the chunk as soon as the list mounts so the first card click
-    // doesn't stall the drawer's open animation on a network+eval round trip.
+    // Aquece o chunk assim que a lista monta, para o primeiro clique num card não travar
+    // a animação de abertura do drawer num ida e volta de rede e eval.
     useEffect(() => {
         void importCultivarDetails();
     }, [])
@@ -53,8 +53,8 @@ export function CultivarList() {
     return (
         <>
             <Box maxW="7xl" mx="auto" minH="full">
-                {/* Gated on cultivarsCount: the provider reuses isLoading/error for the details
-                    fetch, so opening the drawer would otherwise blank the whole grid. */}
+                {/* Condicionado a cultivarsCount: o provider reusa isLoading/error no fetch de detalhes,
+                    então abrir o drawer apagaria a grade inteira. */}
                 {error && cultivarsCount === 0 ? (
                     <ErrorState message={t('cultivars.loadFailedBody')} onRetry={refetch} />
                 ) : isLoading && cultivarsCount === 0 ? (
@@ -103,13 +103,13 @@ export function CultivarList() {
 interface CultivarCardProps {
     cultivar: CultivarResponse
     standards: StandardWithPms[]
-    // The id goes up instead of a bound closure coming down: a per-card arrow prop is a
-    // new identity every render and defeats the memo.
+    // O id sobe em vez de uma closure descer: uma arrow por card é uma identidade nova
+    // a cada render e anula o memo.
     onSelect: (cultivarId: string) => void
 }
 
-// Standard names are user data, never routed through t(). A standard with no PMS
-// for this cultivar is a valid state.
+// Nomes de padrão são dados do usuário, nunca passam por t(). Um padrão sem PMS para
+// esta cultivar é um estado válido.
 function formatStandardPms(value: number | undefined, locale: string): string {
     if (value === undefined) return '—'
     return toDisplayFormat(value, locale, 1, 1)
@@ -118,7 +118,7 @@ function formatStandardPms(value: number | undefined, locale: string): string {
 const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect }: CultivarCardProps) {
     const { t, locale } = useLanguage();
     const handleClick = useCallback(() => onSelect(cultivar.id), [onSelect, cultivar.id]);
-    // A div with role=button gets no native key activation; preventDefault on Space stops the page scrolling.
+    // div com role=button não tem ativação nativa por teclado; preventDefault no Espaço evita rolar a página.
     const handleKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
         if (e.key !== 'Enter' && e.key !== ' ') return
         e.preventDefault()
@@ -146,7 +146,6 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect 
         >
             <Card.Body p={3}>
                 <Stack gap={2}>
-                    {/* Title row */}
                     <Stack direction="row" justify="space-between" alignItems="center" wrap="wrap" columnGap={3} rowGap={1}>
                       <Text textStyle="cardTitle" color="text" translate="no">
                           {cultivar.name}
@@ -159,7 +158,6 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect 
                       </Stack>
                     </Stack>
 
-                    {/* Stats */}
                     {standards.length > 0 && (
                         <Stack direction="row" gap={3} wrap="wrap">
                             {standards.map((standard) => (
@@ -167,8 +165,8 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect 
                                     key={standard.id}
                                     flex="1 1 auto"
                                     minW="80px"
-                                    // Not plain surfaceContainer: in dark mode it and `surface`
-                                    // are both gray.800, so the tile vanished into the card.
+                                    // Não é surfaceContainer simples: no modo escuro ele e `surface` são ambos gray.800,
+                                    // e o bloco sumia no card.
                                     bg="surfaceContainer.high"
                                     border="1px solid"
                                     borderColor="border"

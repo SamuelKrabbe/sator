@@ -30,8 +30,8 @@ describe('replaceCultivarCache', () => {
         await expect(getAllCultivarDetails()).resolves.toEqual([zuriDetails])
     })
 
-    // Clearing then writing each store left a window where a concurrent read saw no
-    // cultivars. openDB is pre-warmed so the reads below queue after the write.
+    // Limpar e depois gravar cada store deixava uma janela em que uma leitura concorrente
+    // não via cultivares. openDB é pré-aquecido para as leituras abaixo enfileirarem após a escrita.
     it('never exposes an empty store between the clear and the write', async () => {
         await saveCultivars([marandu])
         await saveCultivarDetails(maranduDetails)

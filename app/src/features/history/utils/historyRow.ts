@@ -13,7 +13,7 @@ interface TextContext {
   language: Language
 }
 
-// 'other' is stored without a name, because its label is the reader's language, not the writer's.
+// 'other' é gravado sem nome, porque o rótulo segue o idioma de quem lê, não de quem gravou.
 function standardLabel(entry: CalculationHistoryEntry | ComparisonEntry, t: Translate): string {
   return entry.form.cultivarStandard === 'other' ? t('calculator.standardOther') : entry.standardName
 }
@@ -30,7 +30,7 @@ export function historyHeadline(entry: HistoryEntry, { t, language }: TextContex
 export function historyResultLine(entry: HistoryEntry, { t, locale, language }: TextContext): string {
   if (isComparisonHistory(entry)) {
     const [a, b] = comparisonLabels(entry.entries, t, language)
-    // Identical names are told apart by the one input that differs.
+    // Nomes idênticos se distinguem pelo único dado que difere.
     return a.detail && b.detail ? `${t('history.comparisonLine')} · ${a.detail} × ${b.detail}` : t('history.comparisonLine')
   }
   const { form, result } = entry
@@ -46,14 +46,16 @@ export function historyResultLine(entry: HistoryEntry, { t, locale, language }: 
     : t('history.resultLine', params)
 }
 
-// Only a delivered PDF knows who the calculation was for.
+/** Só um PDF entregue sabe para quem foi o cálculo. */
 export function historyClientLine(entry: HistoryEntry, t: Translate): string {
   if (entry.clientName && entry.farmName) return t('history.clientFarm', { client: entry.clientName, farm: entry.farmName })
   return entry.clientName ?? entry.farmName ?? ''
 }
 
-// The three strings a row shows, built once: the screen-reader label repeats the headline
-// and result line, which cost a formatter call each when built again for it.
+/**
+ * As três strings que uma linha mostra, montadas uma vez: o rótulo de leitor de tela repete
+ * título e resultado, que custariam uma chamada de formatter cada se montados de novo.
+ */
 export function historyRowText(entry: HistoryEntry, { time, ...context }: TextContext & { time: string }) {
   const headline = historyHeadline(entry, context)
   const resultLine = historyResultLine(entry, context)

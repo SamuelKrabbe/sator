@@ -22,7 +22,7 @@ function Harness({ initial = '', onChange }: { initial?: string; onChange?: (v: 
     )
 }
 
-// zag re-syncs the input from a frame callback, so keystrokes inside one frame are lost under jsdom.
+// O zag ressincroniza o input num callback de frame, então teclas dentro de um frame se perdem no jsdom.
 const user = () => userEvent.setup({ delay: 20 })
 
 const input = () => screen.getByRole('combobox', { name: 'Espécie' }) as HTMLInputElement

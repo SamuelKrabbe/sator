@@ -42,7 +42,7 @@ export const RANGES: Record<RangeKey, { label: DictKey; unit: DictKey }> = {
     sowing_depth_cm: { label: 'cultivars.sowingDepth', unit: 'cultivars.unitCm' },
 }
 
-// The sheet's order. A section tied to a use shows only for a cultivar with that use.
+/** A ordem da sheet. Uma seção ligada a um uso só aparece para cultivar com esse uso. */
 export const SECTIONS: { id: string; title: DictKey; use?: CultivarUse; scales?: ScaleKey[]; ranges?: RangeKey[] }[] = [
     {
         id: 'fit',
@@ -60,7 +60,7 @@ export const SECTIONS: { id: string; title: DictKey; use?: CultivarUse; scales?:
     { id: 'planting', title: 'cultivars.plantingTitle', ranges: ['seeding_rate_kg_spv_ha', 'target_plants_m2', 'sowing_depth_cm'] },
 ]
 
-// A step outside 1–5 can only come from a newer API; it is shown as unknown, not clamped.
+/** Um passo fora de 1–5 só pode vir de uma API mais nova; aparece como desconhecido, não limitado. */
 export function scaleStep(value: number | null | undefined): number | null {
     return value != null && Number.isInteger(value) && value >= 1 && value <= 5 ? value : null
 }
@@ -73,7 +73,7 @@ export function scaleStepLabel(value: number | null | undefined, t: Translate): 
 export const hasRange = (details: CultivarDetailsResponse, key: RangeKey) =>
     Boolean(details[key]?.lower?.trim() || details[key]?.upper?.trim())
 
-// Embrapa/Unipasto read as "Embrapa – Pasto Certo" when titled; another reference is its title.
+// Embrapa/Unipasto viram "Embrapa – Pasto Certo" quando têm título; outra referência é o título.
 function sourceLabel(source: DetailsSource, t: Translate): string {
     const title = source.title?.trim() || null
     if (source.type === 'other') return title ?? t('cultivars.sourceOther')
@@ -81,8 +81,10 @@ function sourceLabel(source: DetailsSource, t: Translate): string {
     return title ? `${name} – ${title}` : name
 }
 
-// Who stands behind a figure, as in "Embrapa recomenda …": the primary source. A cached record
-// from before `sources` existed has none.
+/**
+ * Quem responde por um número, como em "Embrapa recomenda …": a fonte primária. Um registro
+ * em cache de antes de `sources` não tem nenhuma.
+ */
 export function sourceName(details: CultivarDetailsResponse, t: Translate): string {
     const first = details.sources?.[0]
     if (!first) return t('cultivars.sourceOther')
@@ -91,8 +93,10 @@ export function sourceName(details: CultivarDetailsResponse, t: Translate): stri
     return first.title?.trim() || t('cultivars.sourceOther')
 }
 
-// "Fonte: Embrapa – Pasto Certo, consultado em 10/2026" for one source, "Fontes: A (10/2026); B"
-// for several; null when there is nothing to cite.
+/**
+ * "Fonte: Embrapa – Pasto Certo, consultado em 10/2026" para uma fonte, "Fontes: A (10/2026); B"
+ * para várias; null quando não há o que citar.
+ */
 export function sourceLine(details: CultivarDetailsResponse, locale: string, t: Translate): string | null {
     const sources = details.sources ?? []
     if (sources.length === 0) return null
@@ -114,7 +118,7 @@ export interface SourceLink {
     label: string
 }
 
-// One link per distinct web address, in precedence order; anything else (javascript:, relative) is dropped.
+/** Um link por endereço web distinto, em ordem de precedência; o resto (javascript:, relativo) cai. */
 export function sourceLinks(details: CultivarDetailsResponse, t: Translate): SourceLink[] {
     const seen = new Set<string>()
     const links: SourceLink[] = []
@@ -132,7 +136,7 @@ export function sourceLinks(details: CultivarDetailsResponse, t: Translate): Sou
     return links
 }
 
-// UTC on both ends: a calendar date read in local time is the day before west of Greenwich.
+// UTC nas duas pontas: uma data lida em hora local vira o dia anterior a oeste de Greenwich.
 function monthYear(iso: string | null | undefined, locale: string): string | null {
     if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null
     const date = new Date(`${iso}T00:00:00Z`)
@@ -151,8 +155,10 @@ export interface GlanceRow {
     value: string | null
 }
 
-// The few facts that tell two cultivars apart, shared by the comparison and the PDF so
-// both read the same. A missing value is null for the caller to place.
+/**
+ * Os poucos fatos que distinguem duas cultivares, compartilhados pela comparação e pelo PDF
+ * para os dois dizerem o mesmo. Valor ausente é null, e quem chama decide onde pô-lo.
+ */
 export function glanceRows(details: CultivarDetailsResponse | null, locale: string, t: Translate): GlanceRow[] {
     const uses = details ? knownUses(details) : []
     const cycle = details?.growth_cycle === 'perene' ? t('cultivars.growthCyclePerennial')

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toSlug } from './slug'
 
-// The API accepts ^[a-z0-9]+(-[a-z0-9]+)*$ and rejects anything else with a 400.
+// A API aceita ^[a-z0-9]+(-[a-z0-9]+)*$ e recusa o resto com 400.
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 describe('toSlug', () => {

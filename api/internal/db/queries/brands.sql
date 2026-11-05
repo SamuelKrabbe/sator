@@ -59,8 +59,8 @@ RETURNING *;
 -- name: DeleteBrand :exec
 DELETE FROM brands WHERE id = $1;
 
--- The owner's own codes go with its brand; another partner's code makes the
--- following DeleteBrand fail on partner_brands_brand_id_fkey.
+-- Os códigos do próprio dono vão junto com a marca; um código de outro parceiro
+-- faz o DeleteBrand seguinte falhar em partner_brands_brand_id_fkey.
 -- name: DeleteOwnerCodesForBrand :many
 DELETE FROM partner_brands pb
 USING brands b

@@ -2,13 +2,13 @@ import { useToken } from '@chakra-ui/react'
 import { motion } from 'motion/react'
 import { springs } from '@/theme/springs'
 
-// One layoutId across all items in a variant: motion animates the pill from
-// the old item to the new one instead of cross-fading two of them.
+// Um layoutId para todos os itens de uma variante: o motion anima a pílula do item
+// antigo ao novo em vez de fazer cross-fade de duas.
 const { stiffness, damping, mass } = springs.expressive.spatial.fast
 
 export function NavigationIndicator({ radius }: { radius: 'indicator' | 'indicatorLarge' }) {
-  // motion rewrites borderRadius every projection frame and parses it as a number,
-  // so a var() reads as 0 and squares the pill.
+  // O motion reescreve borderRadius a cada frame de projeção e o lê como número, então
+  // um var() vira 0 e deixa a pílula quadrada.
   const [value] = useToken('radii', radius)
   return (
     <motion.div

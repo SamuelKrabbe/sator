@@ -24,7 +24,7 @@ beforeEach(() => {
 })
 
 describe('useWarmReportLogos', () => {
-    // The first report usually comes later, in a field with no signal.
+    // O primeiro relatório costuma vir depois, num campo sem sinal.
     it('caches the seller, brand and licensed BRS logos as soon as a brand is signed in', async () => {
         renderHook(() => useWarmReportLogos())
 

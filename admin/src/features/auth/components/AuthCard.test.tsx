@@ -20,11 +20,11 @@ it('omits the subtitle element entirely when no subtitle is given', () => {
 })
 
 it('keeps its content clear of the notch and the home-indicator bar', () => {
-    // Consumers render full-screen outside the shell, so the card owns its safe-area
-    // handling — AcceptTerms lost exactly this when it moved here.
+    // Quem usa o card renderiza em tela cheia fora da casca, então o card cuida da safe-area; o
+    // AcceptTerms perdeu exatamente isso quando veio para cá.
     render(<AuthCard icon={MdLock} title="Entrar"><span>x</span></AuthCard>)
     const style = getComputedStyle(screen.getByTestId('auth-card-shell'))
-    // The vars resolve to env(safe-area-inset-*); theme.test.ts pins that.
+    // As vars resolvem para env(safe-area-inset-*); o theme.test.ts garante isso.
     expect(style.paddingTop).toContain('--chakra-spacing-safe-top')
     expect(style.paddingBottom).toContain('--chakra-spacing-safe-bottom')
 })

@@ -1,5 +1,5 @@
-// Extends Error so existing instanceof checks keep working; explicit fields
-// because erasableSyntaxOnly disallows parameter properties.
+// Estende Error para os instanceof existentes continuarem valendo; campos explícitos
+// porque erasableSyntaxOnly proíbe parameter properties.
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;

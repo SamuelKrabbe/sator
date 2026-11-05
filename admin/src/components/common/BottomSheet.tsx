@@ -7,34 +7,34 @@ import { useSheetBackDismiss } from './useSheetBackDismiss'
 interface BottomSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Fires once the close animation has finished and the sheet is gone. */
+  /** Dispara quando a animação de fechar termina e o sheet some. */
   onExitComplete?: () => void
   title: ReactNode
   subtitle?: ReactNode
-  /** Icon controls for the header's trailing cluster. */
+  /** Controles de ícone do grupo à direita do cabeçalho. */
   actions?: ReactNode
   children: ReactNode
   footer?: ReactNode
-  /** Sheets that pad their own sections pass p={0} and take the gutters back. */
+  /** Sheets que fazem o próprio padding passam p={0} e recuperam os gutters. */
   bodyProps?: Record<string, unknown>
-  /** Caps header and body on one column; capping only the body left the title
-   * hard left on a wide window while everything under it was centred. */
+  /** Limita cabeçalho e corpo numa coluna; limitar só o corpo deixava o título
+   * colado à esquerda numa janela larga, com o resto centralizado. */
   contentMaxW?: string
-  /** A menu rather than a page: the sheet is as tall as its content, up to the full height. */
+  /** Um menu, não uma página: o sheet tem a altura do conteúdo, até a tela inteira. */
   fitContent?: boolean
-  /** Keeps the title for screen readers only, for a sheet whose content names itself. */
+  /** Mantém o título só para leitores de tela, num sheet cujo conteúdo já se nomeia. */
   titleHidden?: boolean
-  /** False when the caller keeps the sheet in the URL (?history, ?account), which already
-   * gives back its own entry; a second one made a close pop only that. */
+  /** False quando o chamador guarda o sheet na URL (?history, ?account), que já tem
+   * sua entrada no histórico; uma segunda fazia o fechar desempilhar só ela. */
   historyEntry?: boolean
 }
 
-// One shell for every sheet, since two hand-rolled ones drifted apart at once. The
-// backdrop is the close control, so it is a tenth of the viewport or the notch plus a gutter.
+// Uma casca para todo sheet: duas feitas à mão divergiram na hora. O backdrop é o
+// controle de fechar, então ocupa um décimo da viewport ou o notch mais um gutter.
 const SHEET_TOP_GAP = 'max(calc(env(safe-area-inset-top) + var(--chakra-spacing-6)), 10dvh)'
 
-// Out by drag, backdrop tap or Escape, with no X: beside the grabber it said that twice,
-// and the backdrop keeps a single-pointer route for anyone who does not drag.
+// Sai por arrasto, toque no backdrop ou Escape, sem X: ao lado do grabber ele repetia
+// isso, e o backdrop mantém um caminho de um ponteiro para quem não arrasta.
 export function BottomSheet({
   open,
   onOpenChange,
@@ -52,8 +52,8 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const { t } = useLanguage()
   const [isScrolled, setIsScrolled] = useState(false)
-  // Above md this is a centred dialog: drag-to-dismiss is a thumb gesture, and a
-  // full-width sheet wastes a desktop window.
+  // Acima de md vira diálogo centralizado: arrastar para fechar é gesto de polegar, e
+  // um sheet de largura total desperdiça uma janela desktop.
   const asDialog = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false
 
   const dialogW = fitContent ? 'min(480px, 92vw)' : 'min(1100px, 92vw)'
@@ -69,8 +69,8 @@ export function BottomSheet({
   return (
     <Drawer.Root
       open={open}
-      // Reset here rather than in an effect: the header rule belongs to this open
-      // cycle, not to a render pass.
+      // Zerado aqui, não num effect: a regra do cabeçalho pertence a este ciclo de
+      // abertura, não a uma passada de render.
       onOpenChange={(e) => {
         onOpenChange(e.open)
         if (!e.open) setIsScrolled(false)
@@ -95,7 +95,7 @@ export function BottomSheet({
             maxW={asDialog ? dialogW : undefined}
             h={fitContent ? 'auto' : asDialog ? 'min(820px, 84dvh)' : `calc(100dvh - ${SHEET_TOP_GAP})`}
             maxH={fitContent ? (asDialog ? '84dvh' : `calc(100dvh - ${SHEET_TOP_GAP})`) : undefined}
-            // With a footer the inset lives there, so the content would pad it twice.
+            // Com footer o inset fica nele; o conteúdo o aplicaria duas vezes.
             pb={asDialog || footer ? undefined : 'env(safe-area-inset-bottom)'}
             pl={asDialog ? undefined : 'env(safe-area-inset-left)'}
             pr={asDialog ? undefined : 'env(safe-area-inset-right)'}
@@ -105,14 +105,14 @@ export function BottomSheet({
             {...(asDialog ? {} : dragHandlers)}
             style={{
               transform: dragY ? `translate3d(0, ${dragY}px, 0)` : undefined,
-              // No transition while dragging or the sheet lags the finger; it eases on release.
+              // Sem transição durante o arrasto, senão o sheet atrasa em relação ao dedo; suaviza ao soltar.
               transition: isDragging
                 ? 'none'
                 : 'transform var(--chakra-durations-standard) var(--chakra-easings-m3EmphasizedDecelerate)',
             }}
           >
-            {/* The grabber names the gesture the backdrop strip implies. touchAction "none":
-                where the browser may scroll, it claims the drag and the sheet snaps back. */}
+            {/* O grabber nomeia o gesto que a faixa do backdrop sugere. touchAction "none":
+                onde o navegador pode rolar, ele toma o arrasto e o sheet volta. */}
             {!asDialog && (
               <Box
                 pt={2}
@@ -127,13 +127,13 @@ export function BottomSheet({
               </Box>
             )}
 
-            {/* The rule under the title earns its place only once content scrolls
-                beneath it — M3's on-scroll app bar. */}
+            {/* A linha sob o título só aparece quando o conteúdo rola por baixo dela, como
+                a app bar on-scroll do M3. */}
             {titleHidden && !asDialog ? (
               <Drawer.Title srOnly>{title}</Drawer.Title>
             ) : (
               <Drawer.Header
-                // Part of the drag zone: nothing here scrolls, and it is the natural grab point.
+                // Parte da zona de arrasto: nada aqui rola, e é o ponto natural de pegar.
                 touchAction="none"
                 pt={asDialog ? 6 : 2}
                 pb={6}
@@ -152,8 +152,8 @@ export function BottomSheet({
                   </VStack>
                   <HStack gap={2} flexShrink={0}>
                     {actions}
-                    {/* No drag and no strip to aim at, so a pointer needs this. Not
-                        CloseTrigger: that slot is absolutely positioned onto the actions. */}
+                    {/* Sem arrasto nem faixa para mirar, um ponteiro precisa disto. Não é
+                        CloseTrigger: esse slot tem posição absoluta sobre as ações. */}
                     {asDialog && (
                       <CloseButton
                         size="md"
@@ -168,7 +168,7 @@ export function BottomSheet({
               </Drawer.Header>
             )}
 
-            {/* Focusable so a keyboard can scroll a body that holds no control, such as a cultivar's details. */}
+            {/* Focável para o teclado rolar um corpo sem controles, como os detalhes de uma cultivar. */}
             <Drawer.Body
               ref={scrollRef}
               tabIndex={0}
@@ -177,8 +177,8 @@ export function BottomSheet({
               py={4}
               bg="surface"
               overflowY="auto"
-              // Keeps a top-edge drag from bouncing the page behind the sheet, and limits
-              // the browser to a vertical pan.
+              // Impede que um arrasto na borda de cima faça a página atrás quicar e limita o
+              // navegador a pan vertical.
               overscrollBehavior="contain"
               touchAction="pan-y"
               onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 0)}

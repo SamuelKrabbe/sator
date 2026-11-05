@@ -24,15 +24,15 @@ import { buildResultShareText } from '../utils/shareText'
 
 import type { ClientData } from './GeneratePDFDialog';
 
-// By path: eager code imports the barrel, so resolving through it left the dialog
-// in the entry chunk and this lazy() deferred nothing.
+// Por caminho: código eager importa o barrel, e resolver por ele deixava o diálogo no
+// chunk de entrada e este lazy() não adiava nada.
 const GeneratePdfDialog = lazy(() =>
   import("./GeneratePDFDialog")
   .then(module => ({ default: module.GeneratePdfDialog }))
 );
 
-// motion.create(Box) collides with Chakra's own transition prop, so a motion.div
-// wraps it. Mobile rises on the spatial spring, desktop only fades.
+// motion.create(Box) colide com a prop transition do próprio Chakra, então uma motion.div
+// o envolve. No mobile sobe na mola espacial; no desktop só aparece em fade.
 const toTransition = (spring: { stiffness: number; damping: number; mass: number }) => ({
   type: 'spring' as const,
   stiffness: spring.stiffness,
@@ -51,8 +51,8 @@ const pressTransition = {
 
 function Pressable({ flex, children }: { flex?: string; children: React.ReactNode }) {
   return (
-    // tabIndex -1: motion gives a whileTap element tabindex 0, putting this div in
-    // the Tab order ahead of the button, where Enter activates nothing.
+    // tabIndex -1: o motion dá tabindex 0 a um elemento com whileTap, pondo esta div na
+    // ordem de Tab antes do botão, onde o Enter não ativa nada.
     <motion.div tabIndex={-1} style={{ flex }} whileTap={{ scale: 0.98 }} transition={pressTransition}>
       {children}
     </motion.div>
@@ -69,7 +69,7 @@ interface SPVResultDisplayProps {
     onPdfDelivered?: (client: ClientData) => void;
     onAddToComparison: () => void;
     isComparisonFull: boolean;
-    /** The cultivar's cached details, for the published seeding rate. */
+    /** Detalhes em cache da cultivar, para a taxa de semeadura publicada. */
     details?: CultivarDetailsResponse | null;
 }
 
@@ -79,14 +79,14 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
     const pureViableKg = seedingRate ? pureViableKgPerHectare(formState, weightPerHectare, language) : null
     const isThrow = formState.plantationMethod === 'throw'
     const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
-    // lg+ shows the result as a sticky side column next to the form — fade
-    // only there, no rise, no layout shift (spec 5.3).
+    // No lg+ o resultado é uma coluna lateral sticky ao lado do form: ali só fade, sem
+    // subida nem deslocamento de layout.
     const isSideColumn = useBreakpointValue({ base: false, lg: true }) ?? false
 
     const currentAreaResult = computeAreaResult(areaInput, weightPerHectare, result.investmentPerHectare, language)
     const recordNegotiation = useRecordNegotiation()
 
-    // Built in the click, not ahead: navigator.share must run inside the gesture.
+    // Montado no clique, não antes: navigator.share precisa rodar dentro do gesto.
     const handleShare = () => {
         const standardName =
             formState.cultivarStandard === 'other'
@@ -107,8 +107,8 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
         })
     }
 
-    // Pure viable seeds per unit is what the comparison argues from — one metric
-    // headline per screen.
+    // Sementes puras viáveis por unidade é a base do argumento da comparação: uma métrica
+    // de destaque por tela.
     const headlineValue = isThrow ? result.pureAndViableSeedsPerM2 : result.pureAndViableSeedsPerLinearM
 
     return (
@@ -133,7 +133,7 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                     {t('calculator.resultsTitle')}
                 </Text>
 
-                {/* The answer to a reverse calculation, so it reads before the figures it produced. */}
+                {/* A resposta de um cálculo reverso, então vem antes dos números que a produziram. */}
                 {formState.quantityMode === 'target' && (
                     <Box bg="primaryContainer" color="onPrimaryContainer" borderRadius="control" px={3} py={2} mb={4}>
                         <Text textStyle="body" fontWeight="semibold">
@@ -155,7 +155,7 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                             locale,
                         )}
                     />
-                    {/* The published rate is in pure viable seed, so this weight is shown in the same unit beside it. */}
+                    {/* A taxa publicada é em semente pura viável, então este peso aparece na mesma unidade ao lado. */}
                     {details && seedingRate && pureViableKg != null && (
                         <Box pt={3} borderTop="1px solid" borderColor="border">
                             <MetricRow
@@ -206,12 +206,12 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                         )}
                     </Box>
 
-                    {/* Stacked at every width, primary action (PDF) last: the card is a narrow side
-                        column on desktop too, where a viewport breakpoint squeezed three into a row. */}
+                    {/* Empilhado em toda largura, ação principal (PDF) por último: no desktop o card
+                        também é coluna lateral estreita, onde um breakpoint de viewport espremia três numa linha. */}
                     <Stack direction="column" gap={2} pt={3} borderTop="1px solid" borderColor="border">
                         <Pressable flex="1">
-                            {/* Tonal, not outline: next to the solid PDF button an
-                                outline read as disabled. */}
+                            {/* Tonal, não outline: ao lado do botão sólido de PDF, um outline parecia
+                                desabilitado. */}
                             <Button
                                 width="100%"
                                 size="md"

@@ -47,8 +47,8 @@ describe('logo cache', () => {
         await expect(readRaw()).resolves.toEqual([])
     })
 
-    // The clear can commit while the save is still reading its bytes or opening the
-    // db; a put after it would leave the old brand's artwork on the device.
+    // O clear pode confirmar enquanto o save ainda lê os bytes ou abre o db; um put depois
+    // dele deixaria a arte da marca anterior no aparelho.
     it('skips a write whose epoch was superseded by a clear while it was still preparing', async () => {
         const startedAt = getLogoEpoch()
 

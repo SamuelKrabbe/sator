@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// The plate is the only thing standing between a light wordmark and an invisible
-// logo, so it has to survive every hop from row to wire.
+// A placa é o que separa um logotipo claro de um logo invisível, então tem de
+// sobreviver a cada passo da linha até o wire.
 func TestLogoPlateSurvivesRowToResponse(t *testing.T) {
 	rows := []sqlc.ListBrandsRow{
 		{ID: uuid.New(), Name: "Sementes Germano Golden", LogoPlate: "dark"},
@@ -24,8 +24,8 @@ func TestLogoPlateSurvivesRowToResponse(t *testing.T) {
 	}
 }
 
-// The update path reads the existing brand through this row and carries every
-// field the request omitted, so a drop here silently resets the plate to light.
+// O update lê a marca existente por esta linha e carrega cada campo omitido no
+// request; perder a placa aqui a volta para light em silêncio.
 func TestLogoPlateSurvivesGetByIDRow(t *testing.T) {
 	row := sqlc.GetBrandByIDRow{ID: uuid.New(), Name: "Sementes Germano Golden", LogoPlate: "dark"}
 

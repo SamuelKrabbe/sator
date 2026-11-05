@@ -9,13 +9,13 @@ type PartnerBrandCreateRequest struct {
 	IsTest    bool      `json:"is_test"`
 }
 
-// The seller never changes: a code given to the wrong store is deleted, so its
-// sessions cannot move between stores.
+// PartnerBrandUpdateRequest nunca muda o vendedor: um código dado à loja errada é apagado,
+// para suas sessões não migrarem entre lojas.
 type PartnerBrandUpdateRequest struct {
 	BrandID *uuid.UUID `json:"brand_id"`
 	Code    *string    `json:"code" validate:"omitempty,numeric,len=4"`
-	// Only consulted when the code actually changes. Absent means revoke: a code
-	// rotated because it leaked must not leave the old sessions alive by default.
+	// Só consultado quando o código muda de fato. Ausente significa revogar: um código
+	// rotacionado por vazamento não pode deixar as sessões antigas vivas por padrão.
 	RevokeSessions *bool `json:"revoke_sessions"`
 	IsTest         *bool `json:"is_test"`
 }

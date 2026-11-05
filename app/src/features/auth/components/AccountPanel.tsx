@@ -54,9 +54,9 @@ interface RowProps {
   value?: string
   icon?: React.ElementType
   onClick: () => void
-  /** The chevron promises another pane or dialog; an action that just happens has none. */
+  /** A seta promete outro painel ou diálogo; uma ação que só acontece não tem. */
   trailing?: boolean
-  /** A dot for something unseen behind the row; its meaning is the label's. */
+  /** Ponto para algo não visto atrás da linha; o significado vem do rótulo. */
   unseen?: boolean
 }
 
@@ -155,7 +155,7 @@ function RadioPane<T extends string>({ title, options, active, onSelect, onBack,
   )
 }
 
-// One tile size for both logos: two different sizes read as a rank between them.
+// Um só tamanho de bloco para os dois logos: tamanhos diferentes sugerem hierarquia.
 const LOGO_TILE = { w: '88px', h: '56px' }
 
 interface IdentityRowProps {
@@ -178,8 +178,8 @@ function IdentityRow({ role, name, logoUrl, logoPlate, fallbackIcon, websiteUrl,
       h={LOGO_TILE.h}
       flexShrink={0}
       borderRadius="control"
-      // Which plate is the entity's own choice, measured in admin/. The fallback
-      // icon has no such constraint.
+      // A placa é escolha da própria entidade, medida no admin/. O ícone de fallback
+      // não tem essa restrição.
       bg={logoUrl ? logoPlateBg(logoPlate) : 'surfaceContainer.high'}
       border="1px solid"
       borderColor="border"
@@ -209,8 +209,8 @@ function IdentityRow({ role, name, logoUrl, logoPlate, fallbackIcon, websiteUrl,
   )
 }
 
-// One tonal card for who is signed in, as Google's account sheet. The seller is
-// the one signed in, so it comes first; the brand is what it sells.
+// Um cartão tonal para quem está logado, como a folha de conta do Google. O vendedor
+// é quem entrou, então vem primeiro; a marca é o que ele vende.
 function BrandIdentity() {
   const { brand, partner } = useAuth()
   const { t } = useLanguage()
@@ -220,8 +220,8 @@ function BrandIdentity() {
 
   const timeoutRef = useRef<number | undefined>(undefined)
 
-  // A rejected clipboard write used to still report success, and the reset
-  // timer outlived the component.
+  // Uma escrita rejeitada no clipboard ainda reportava sucesso, e o timer de reset
+  // sobrevivia ao componente.
   useEffect(() => () => window.clearTimeout(timeoutRef.current), [])
 
   const handleCopyCode = async () => {
@@ -262,8 +262,8 @@ function BrandIdentity() {
 
       <Separator borderColor="border" />
 
-      {/* The pill is Google's "Manage your account" slot. The code is four opaque
-          characters on its own, so its label rides along inside the button. */}
+      {/* A pílula ocupa o lugar do "Gerenciar sua conta" do Google. O código são quatro
+          caracteres opacos, então o rótulo vai dentro do botão. */}
       <Flex
         as="button"
         onClick={handleCopyCode}
@@ -357,12 +357,12 @@ export function AccountPanel({ pane, onPaneChange, onClose, onOpenSupport, onIns
       </Box>
       <Separator borderColor="border" my={2} />
       <Box px={2}>
-        {/* Neutral, as Google's is: signing out loses nothing, so it is not a danger. */}
+        {/* Neutro, como o do Google: sair não perde nada, então não é perigo. */}
         <Row label={t('auth.signOut')} icon={MdLogout} trailing={false} onClick={handleLogout} />
       </Box>
       <VStack gap={1} px={4} pt={3}>
         <HStack justify="center" gap={2}>
-          {/* The negative margin keeps the row's rhythm while the anchor grows to a 48px hit area. */}
+          {/* A margem negativa mantém o ritmo da linha enquanto a âncora cresce até 48px de toque. */}
           <Text asChild textStyle="bodySm" color="muted" display="inline-flex" alignItems="center" minH="48px" my={-3}>
             <RouterLink to="/legal/privacy" onClick={onClose}>
               {t('legal.privacyPolicy')}

@@ -10,8 +10,8 @@ const entry = (id: string): ComparisonEntry => ({
   addedAt: 1,
   cultivarName: 'Teste',
   standardName: 'Golden',
-  // Distinct inputs per id: an identical pair is refused as a duplicate, and
-  // these cases are about the two-entry limit, not about that rule.
+  // Entradas distintas por id: um par idêntico é recusado como duplicata, e estes casos
+  // tratam do limite de duas entradas, não dessa regra.
   form: { pricePerKg: id } as ComparisonEntry['form'],
   result: {} as ComparisonEntry['result'],
 })
@@ -69,8 +69,8 @@ describe('useComparisons', () => {
   })
 
   it('drops entries whose required fields are present but not usable', () => {
-    // `'form' in e` is satisfied by a null form, and the comparison card then
-    // reads through it. Each of these survived the original key-presence check.
+    // `'form' in e` aceita um form null, e o card de comparação lê através dele.
+    // Cada caso abaixo passou pela checagem original de presença de chave.
     sessionStorage.setItem(
       KEY,
       JSON.stringify([
@@ -90,7 +90,7 @@ describe('useComparisons', () => {
   })
 
   it('falls back to an empty list when the stored value is not an array', () => {
-    // Spreading a parsed object over an array fallback is the bug this guards.
+    // O bug coberto: espalhar um objeto parseado sobre um fallback de array.
     sessionStorage.setItem(KEY, JSON.stringify({ id: 'a' }))
     expect(renderHook(() => useComparisons()).result.current.comparisons).toEqual([])
   })

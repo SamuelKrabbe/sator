@@ -41,8 +41,8 @@ func (s *FeedbackService) Submit(
 	return nil
 }
 
-// Brands sign in with a code, not an email, so there is no address to show —
-// the name and code is what support can act on.
+// Marcas entram com código, não email, então não há endereço para mostrar — nome e
+// código é o que o suporte consegue usar.
 func (s *FeedbackService) resolveReporter(ctx context.Context, subjectID uuid.UUID, subjectType string) (string, error) {
 	switch subjectType {
 	case userauth.SubjectType:

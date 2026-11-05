@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FormState, Result } from '@/features/calculator'
 import type { CultivarDetailsResponse } from '@/features/cultivars'
 
-// The chrome needs canvas, which jsdom lacks; what is testable is the page and the text
-// the builder lays out.
+// A moldura precisa de canvas, que o jsdom não tem; o testável é a página e o texto
+// que o builder monta.
 const { drawWatermarksAndFooter } = vi.hoisted(() => ({
   drawWatermarksAndFooter: vi.fn(async () => true),
 }))
@@ -200,7 +200,7 @@ describe('buildPdfDocument cultivar profile', () => {
     expect(written.map((line) => line.text)).not.toContain('Sobre a cultivar')
   })
 
-  // A full profile does not fit the A4 one-pager's spare 21mm; it flows on like the phone.
+  // Um perfil completo não cabe nos 21mm livres do A4 de uma página; continua como no celular.
   it('flows a full profile on clear of the footer and inside the margins', async () => {
     const spec = pdfLayoutSpec('a4')
     await buildWith({ ...details, waterlogging_tolerance: 2, cold_tolerance: 1, spittlebug_resistance: 5 })
@@ -268,7 +268,7 @@ describe('the message copied with a delivered PDF', () => {
     Reflect.deleteProperty(navigator, 'share')
   })
 
-  // An unawaited write that settles after the share sheet took focus is rejected.
+  // Uma escrita sem await que resolve depois de o share sheet tomar o foco é rejeitada.
   it('copies the message before the share sheet opens', async () => {
     stub()
     await expect(shareOrDownloadPdf(built)).resolves.toEqual({ outcome: 'shared', messageCopied: true })

@@ -4,7 +4,7 @@ INSERT INTO login_analytics_events (
     browser, os, device_type, client_timezone
 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10);
 
--- A test code's logins are staff's own devices; rows from before it was marked stay hidden.
+-- Logins de código de teste vêm de aparelhos da equipe; linhas de antes da marcação também somem.
 -- name: GetLoginAnalyticsBreakdown :many
 SELECT
     browser, os, device_type, geo_country, geo_state, geo_city,

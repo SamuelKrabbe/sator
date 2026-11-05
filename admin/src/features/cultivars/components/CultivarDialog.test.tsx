@@ -49,8 +49,8 @@ const SPECIES_FIXTURE: SpeciesOption[] = [
   { value: 'Megathyrsus maximus', genus: 'Panicum', label: 'Panicum maximum' },
 ];
 
-// The species list comes from context, so exercising the select needs a provider —
-// renderDialog above deliberately has none and sees an empty list.
+// A lista de espécies vem do contexto, então exercitar o select precisa de provider; o
+// renderDialog acima não tem um de propósito e vê a lista vazia.
 function renderDialogWithSpecies(editCultivar: CultivarResponse | null, onSubmit: (data: { name: string; is_brs: boolean; species?: string }) => Promise<void>) {
   render(
     <CultivarsContext.Provider
@@ -66,7 +66,7 @@ function renderDialogWithSpecies(editCultivar: CultivarResponse | null, onSubmit
   );
 }
 
-// The BRS info tip is a popover with role="dialog" too, and both portal to body.
+// A dica de BRS é um popover com role="dialog" também, e os dois fazem portal para o body.
 async function findFormDialog(): Promise<HTMLElement> {
   const all = await screen.findAllByRole('dialog', { hidden: true });
   const dialog = all.find((el) => el.dataset.scope === 'dialog');
@@ -146,7 +146,7 @@ describe('CultivarDialog live auto-toggle while typing', () => {
 });
 
 describe('CultivarDialog species combobox', () => {
-  // zag re-syncs the input from a frame callback, so keystrokes inside one frame are lost under jsdom.
+  // O zag ressincroniza o input num callback de frame, então teclas dentro de um frame se perdem no jsdom.
   const setupUser = () => userEvent.setup({ delay: 20 });
 
   it('omits species from the payload when the field is never touched', async () => {
@@ -167,8 +167,8 @@ describe('CultivarDialog species combobox', () => {
     const testUser = setupUser();
     const dialog = await findFormDialog();
     fireEvent.change(within(dialog).getByPlaceholderText('Nome da cultivar'), { target: { value: 'Marandu' } });
-    // The listbox portals to the body and is labelled by the display label,
-    // while the payload carries the binomial the API stores.
+    // O listbox faz portal para o body e é rotulado pelo nome de exibição, enquanto o payload leva
+    // o binômio que a API grava.
     await testUser.click(within(dialog).getByRole('combobox', { name: 'Espécie (opcional)' }));
     const listbox = await screen.findByRole('listbox', { hidden: true });
     await testUser.click(within(listbox).getByRole('option', { name: 'Brachiaria brizantha', hidden: true }));

@@ -1,7 +1,7 @@
 import type { LogoPlate } from "@/utils/logoPlate";
 
-// A partner entry arrives already resolved: name, logo, plate and site are its
-// partner's live values, so only an own entry carries fields of its own.
+/** Uma entrada de parceiro chega resolvida: nome, logo, placa e site são os valores atuais do
+    parceiro, então só a entrada própria tem campos seus. */
 export interface FooterEntry {
   id: string;
   position: number;
@@ -25,9 +25,9 @@ export interface UpdateFooterEntryRequest {
   name?: string;
   logo?: File;
   logo_plate?: LogoPlate;
-  /** An empty string clears the site. */
+  /** String vazia limpa o site. */
   website_url?: string;
 }
 
-// The API's cap: four logos is what a 360px footer row holds.
+/** O limite da API: quatro logos é o que cabe numa linha de rodapé de 360px. */
 export const MAX_FOOTER_ENTRIES = 4;

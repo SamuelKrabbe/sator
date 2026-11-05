@@ -8,7 +8,6 @@
     "types": ["vite/client", "vitest/globals"],
     "skipLibCheck": true,
 
-    /* Bundler mode */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
@@ -16,7 +15,6 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
-    /* Linting */
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
@@ -28,7 +26,7 @@
       "@/*": ["./src/*"]
     }
   },
-  // sw.ts needs the WebWorker lib, which collides with DOM in one program.
+  // sw.ts precisa da lib WebWorker, que colide com DOM num mesmo programa.
   "include": ["src"],
   "exclude": ["src/sw.ts"]
 }

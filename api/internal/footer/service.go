@@ -71,7 +71,7 @@ func (s *FooterEntryService) CreateFooterEntry(
 		if committed {
 			return
 		}
-		// Rolled back before the delete: the tx's own insert would hold the image row.
+		// Rollback antes do delete: o próprio insert da tx seguraria a linha da imagem.
 		_ = tx.Rollback(ctx)
 		s.discardImage(ctx, logoID)
 	}()
@@ -141,7 +141,7 @@ func (s *FooterEntryService) UpdateFooterEntry(
 		}
 		return FooterEntryModel{}, fmt.Errorf("getting footer entry for update: %w", err)
 	}
-	// Ahead of the upload, or a refused edit leaves an orphan image in the bucket.
+	// Antes do upload, ou uma edição recusada deixa imagem órfã no bucket.
 	if existing.PartnerID != nil {
 		return FooterEntryModel{}, myerrors.ErrFooterEntryIsPartner
 	}
@@ -178,7 +178,7 @@ func (s *FooterEntryService) UpdateFooterEntry(
 		return FooterEntryModel{}, fmt.Errorf("locking footer entries: %w", err)
 	}
 
-	// Re-read under the lock: a delete may have landed since the check above.
+	// Relê sob a trava: um delete pode ter chegado desde a checagem acima.
 	current, err := qtx.GetFooterEntryByID(ctx, footerEntryID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -218,7 +218,7 @@ func (s *FooterEntryService) UpdateFooterEntry(
 
 	s.e.Broadcast(event)
 
-	// Another entity sharing the old artwork makes DeleteImage refuse, which is the point.
+	// Se outra entidade usa a arte antiga, DeleteImage recusa, e é essa a intenção.
 	if newLogoID != nil && current.LogoImageID != nil && *current.LogoImageID != *newLogoID {
 		_ = s.img.DeleteImage(ctx, *current.LogoImageID)
 	}
@@ -251,7 +251,7 @@ func (s *FooterEntryService) DeleteFooterEntry(
 	if err := qtx.DeleteFooterEntry(ctx, footerEntryID); err != nil {
 		return fmt.Errorf("deleting footer entry: %w", err)
 	}
-	// Positions stay 0..n-1, which is what the next insert and the admin's arrows rely on.
+	// As posições ficam 0..n-1, o que o próximo insert e as setas do admin exigem.
 	if err := qtx.RenumberFooterEntries(ctx); err != nil {
 		return fmt.Errorf("renumbering footer entries: %w", err)
 	}
@@ -268,7 +268,7 @@ func (s *FooterEntryService) DeleteFooterEntry(
 
 	s.e.Broadcast(event)
 
-	// Only an own entry owns its logo; a partner's logo belongs to the partner.
+	// Só uma entrada própria é dona do logo; o logo de um parceiro é do parceiro.
 	if existing.LogoImageID != nil {
 		_ = s.img.DeleteImage(ctx, *existing.LogoImageID)
 	}
@@ -324,7 +324,7 @@ func (s *FooterEntryService) ReorderFooterEntries(
 	return FromListRows(rows), nil
 }
 
-// Best effort: DeleteImage refuses while anything else still references the image.
+// Melhor esforço: DeleteImage recusa enquanto algo ainda referencia a imagem.
 func (s *FooterEntryService) discardImage(ctx context.Context, id *uuid.UUID) {
 	if id != nil {
 		_ = s.img.DeleteImage(ctx, *id)

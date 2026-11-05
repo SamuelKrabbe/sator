@@ -15,12 +15,12 @@ import { useLanguage } from '@/i18n';
 
 const MAIN_CONTENT_ID = 'main-content'
 
-// Lazy so the six legal .md files and the markdown pipeline load only on /legal. By
-// path: the legal barrel no longer re-exports it.
+// Lazy para os seis .md legais e o pipeline de markdown só carregarem em /legal. Por caminho:
+// o barrel de legal não o reexporta mais.
 const LegalPage = lazy(() =>
     import('@/features/legal/components/LegalPage').then(m => ({ default: m.LegalPage })))
 
-// Lazy and by path: the chart and report tables load only on /reports.
+// Lazy e por caminho: o gráfico e as tabelas de relatório só carregam em /reports.
 const NegotiationsReportPage = lazy(() =>
     import('@/features/reports/components/NegotiationsReportPage').then(m => ({ default: m.NegotiationsReportPage })))
 const UsageReportPage = lazy(() =>
@@ -33,7 +33,7 @@ function Layout() {
     return (
         <PageHeaderProvider>
             <Flex direction="column" h="100vh" overflow="hidden">
-                {/* Before the header: the sidebar and app bar are a dozen Tab stops. */}
+                {/* Antes do header: a sidebar e a app bar somam uma dúzia de paradas de Tab. */}
                 <SkipNavLink
                     id={MAIN_CONTENT_ID}
                     bg="primaryContainer"
@@ -44,7 +44,7 @@ function Layout() {
                     py={3}
                     zIndex="skipNav"
                     boxShadow="popover"
-                    // A bare fragment link adds a history entry the Back button then has to undo.
+                    // Um link de fragmento puro cria uma entrada no histórico que o Voltar teria de desfazer.
                     onClick={(e) => {
                         e.preventDefault();
                         document.getElementById(MAIN_CONTENT_ID)?.focus();
@@ -67,8 +67,8 @@ function Layout() {
                         flex="1"
                         overflow="auto"
                         p={{ base: 4, md: 8 }}
-                        // The bar renders up to lg, so the clearance must too; below md the create
-                        // FAB floats over the content as well.
+                        // A barra existe até lg, então a folga também; abaixo de md o FAB de criar também flutua
+                        // sobre o conteúdo.
                         pb={{
                             base: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + ${FAB_SIZE} + 2rem)`,
                             md: `calc(${MOBILE_NAV_TOTAL_HEIGHT} + 1rem)`,
@@ -104,8 +104,8 @@ function Layout() {
 function App() {
     const { accepted, isUpdate, accept } = useLegalAcceptance();
     const { isAuthenticated } = useAuth();
-    // Here, not in ProtectedRoute: with the update dialog the app mounts before acceptance,
-    // and the proof must not be posted until the person agrees.
+    // Aqui, não no ProtectedRoute: com o diálogo de atualização o app monta antes do aceite, e a
+    // prova não pode ser enviada antes de a pessoa concordar.
     useLegalAcceptanceSync(isAuthenticated && accepted);
     const location = useLocation();
     const isLegalRoute = location.pathname.startsWith("/legal/");
@@ -116,7 +116,7 @@ function App() {
 
     return (
         <>
-        {/* Off on /legal so the documents it links can be read; back returns to it. */}
+        {/* Desligado em /legal para os documentos linkados poderem ser lidos; voltar retorna a ele. */}
         {!accepted && !isLegalRoute && <TermsUpdateDialog onAccept={accept} />}
         <Routes>
             <Route

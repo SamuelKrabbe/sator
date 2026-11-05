@@ -16,8 +16,8 @@ import (
 	"time"
 )
 
-// fakeNet stands in for DNS and the outside world: names resolve from a table,
-// and a dial to a vetted public address lands on a loopback test listener.
+// fakeNet faz o papel do DNS e do mundo externo: nomes resolvem de uma tabela, e a
+// conexão a um endereço público aprovado cai num listener de teste no loopback.
 type fakeNet struct {
 	t       *testing.T
 	hosts   map[string][]string
@@ -76,7 +76,7 @@ func startTestProxy(t *testing.T, f *fakeNet) string {
 	return addr
 }
 
-// echoServer accepts on loopback, echoes, and counts connections.
+// echoServer aceita no loopback, ecoa e conta conexões.
 func echoServer(t *testing.T) (string, func() int) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -164,7 +164,7 @@ func TestProxy_ConnectTunnelsToTheVettedAddress(t *testing.T) {
 }
 
 func TestProxy_ConnectRefusesLiteralAndNamedPrivateTargets(t *testing.T) {
-	// A real loopback listener: a literal private IP must never reach the dialer.
+	// Listener de loopback real: um IP privado literal nunca pode chegar ao dialer.
 	echo, accepted := echoServer(t)
 	_, port, _ := net.SplitHostPort(echo)
 	f := &fakeNet{t: t, hosts: map[string][]string{}}
@@ -247,8 +247,8 @@ func TestProxy_RefusesAnOriginFormRequest(t *testing.T) {
 	}
 }
 
-// upgrade sends a WebSocket handshake as an absolute-URI request, the form a
-// client uses for ws:// through a plain HTTP proxy.
+// upgrade manda o handshake de WebSocket com URI absoluta, a forma que um cliente usa
+// para ws:// através de um proxy HTTP simples.
 func upgrade(t *testing.T, proxy, target string) (*bufio.Reader, net.Conn, int) {
 	t.Helper()
 	c, err := net.Dial("tcp", proxy)

@@ -22,8 +22,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # One step per layer so a failure names the layer that drifted. Each
-      # runs even if an earlier one failed, so a single run reports all of it.
+      # Um passo por camada, para a falha nomear a camada que divergiu. Cada um roda
+      # mesmo se um anterior falhou, então uma execução só reporta tudo.
       - name: Primitive tokens are identical
         if: always()
         run: diff app/src/theme/tokens.ts admin/src/theme/tokens.ts
@@ -47,9 +47,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # The update path is one implementation living in two trees. It took two
-      # real-device defects to get right and admin/ once ran a stale copy of it
-      # whose button did nothing at all.
+      # Uma implementação do update em duas árvores: custou dois defeitos em aparelho
+      # real, e o admin/ já rodou uma cópia velha cujo botão não fazia nada.
       - name: Worker registration is identical
         if: always()
         run: diff app/src/lib/pwa.ts admin/src/lib/pwa.ts
@@ -69,9 +68,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # One throttle, two trees. The window it enforces is what stops a bulk
-      # edit upstream costing one refetch and one full cache rewrite per row on
-      # every connected device.
+      # Um throttle, duas árvores. A janela dele impede que uma edição em massa custe
+      # um refetch e uma regravação do cache por linha em cada aparelho conectado.
       - name: Entity sync hook is identical
         run: diff app/src/features/events/hooks/useEntitySync.ts admin/src/features/events/hooks/useEntitySync.ts
 
@@ -82,8 +80,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # The drag-to-dismiss gesture took several real-device rounds on Android;
-      # the account sheet is one shape in both apps, so both carry this one copy.
+      # O arrastar-para-fechar levou várias rodadas em Android real; a sheet de conta
+      # tem um formato só nos dois apps, então os dois levam esta mesma cópia.
       - name: Bottom sheet is identical
         if: always()
         run: diff app/src/components/common/BottomSheet.tsx admin/src/components/common/BottomSheet.tsx
@@ -111,12 +109,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Six families shipped side by side before P2.5 — Lucide's 2px open
-      # stroke next to Material's solid fill in one view. Mixed stroke weight
-      # is the kind of drift nobody reports and everybody feels.
+      # Seis famílias de ícones já conviveram, traço aberto do Lucide ao lado do
+      # preenchimento do Material. Ninguém reporta essa mistura, mas todos a sentem.
       - name: Only react-icons/md is imported
         run: |
           if grep -rnE 'react-icons/[a-z0-9]+' app/src admin/src | grep -v 'react-icons/md'; then
-            echo "::error::Import icons from react-icons/md only — see docs/superpowers/specs/2026-08-03-visual-direction-design.md section 5.1"
+            echo "::error::Ícones vêm só de react-icons/md — veja CLAUDE.md, seção \"Theme and tokens\""
             exit 1
           fi

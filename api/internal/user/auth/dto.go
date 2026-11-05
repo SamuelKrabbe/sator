@@ -23,11 +23,11 @@ type AcceptInviteRequest struct {
 
 type ForgotPasswordRequest struct {
 	Email string `json:"email" validate:"required,email"`
-	// AppURL is the caller's own origin, used to build the reset link.
-	// Must match an entry in config.AllowedInviteOrigins.
+	// AppURL é a origem do próprio chamador, usada no link de reset.
+	// Precisa constar em config.AllowedInviteOrigins.
 	AppURL string `json:"appURL" validate:"required,httpurl"`
-	// Lang is the admin caller's active UI language (pt/en/es). Optional —
-	// defaults to "pt" on empty/unrecognized values.
+	// Lang é o idioma ativo da UI do admin (pt/en/es). Opcional — vazio ou desconhecido
+	// vira "pt".
 	Lang string `json:"lang"`
 }
 

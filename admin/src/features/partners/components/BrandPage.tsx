@@ -2,7 +2,7 @@ import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
 import { Link, Stack, Tabs, Text } from "@chakra-ui/react";
 import { MdSearchOff } from "react-icons/md";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common";
-// Direct path: the layout barrel re-exports AccountSurface, which reaches pages again.
+// Caminho direto: o barrel de layout reexporta AccountSurface, que chega às páginas de novo.
 import { usePageHeader } from "@/components/layout/PageHeaderContext";
 import { usePartners } from "@/features/partners/context";
 import { useImageURLs } from "@/features/images";
@@ -31,8 +31,8 @@ export function BrandPage() {
     const { urls, isResolving } = useImageURLs([brand?.logo_image_id]);
 
     if (isBrandsLoading) return <LoadingState rows={4} columns={["136px", "1fr"]} />;
-    // Dialogs stay mounted: a failed background sync must not close an edit mid-typing.
-    // Retry both: `error` is shared, and only a partners sync clears a partners failure.
+    // Os diálogos ficam montados: uma sincronização em segundo plano que falha não pode fechar uma edição no meio.
+    // Repete as duas: `error` é compartilhado, e só uma sincronização de parceiros limpa falha de parceiros.
     if (error) {
         return (
             <>
@@ -54,7 +54,7 @@ export function BrandPage() {
     }
 
     const owner = partners.find((p) => p.id === brand.partner_id);
-    // Every seller's codes, resellers' included: the tab is everyone selling this brand.
+    // Códigos de todo vendedor, revendas incluídas: a aba é todo mundo que vende esta marca.
     const codeCount = allCodes.filter((c) => c.brand_id === brand.id).length;
     const ownerLink = owner && (
         <Link asChild color="primary">

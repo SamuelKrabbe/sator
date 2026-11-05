@@ -42,11 +42,11 @@ const baseMatchMedia = window.matchMedia;
 
 beforeEach(() => {
     vi.clearAllMocks();
-    // Put the base-layout stub back: the sm test swaps it, and a leaked stub silently
-    // renders the table here.
+    // Restaura o stub do layout base: o teste sm o troca, e um stub vazado renderiza a tabela
+    // aqui em silêncio.
     window.matchMedia = baseMatchMedia;
-    // A bare render skips the harness that pins the language, so the provider would
-    // follow jsdom's en-US and the pt assertions would miss.
+    // Um render puro pula o harness que fixa o idioma, então o provider seguiria o en-US do jsdom
+    // e as asserções em pt errariam.
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'pt');
 });
 
@@ -62,14 +62,14 @@ describe('CodeAnalyticsDialog', () => {
 
         renderDialog(code());
 
-        // setup.ts stubs every media query as non-matching, so this is the
-        // base (phone) layout: stacked rows, not the table.
+        // O setup.ts faz toda media query não casar, então este é o layout base (celular): linhas
+        // empilhadas, não a tabela.
         expect(await screen.findByText('Chrome')).toBeInTheDocument();
         expect(screen.getByText('Vetmais · Ponto Alto')).toBeInTheDocument();
         expect(screen.getByText('Android · Celular')).toBeInTheDocument();
         expect(screen.getByText('5')).toBeInTheDocument();
         expect(screen.getByText('São Paulo, SP, Brazil')).toBeInTheDocument();
-        // City is labeled approximate per the spec's accuracy caveat.
+        // A cidade é rotulada aproximada pela ressalva de precisão da spec.
         expect(screen.getByText(/aproximad/i)).toBeInTheDocument();
         expect(getPartnerBrandLoginAnalyticsMock).toHaveBeenCalledWith('code-1');
     });
@@ -102,8 +102,8 @@ describe('CodeAnalyticsDialog', () => {
         expect(screen.getByRole('cell', { name: 'São Paulo, SP, Brazil' })).toBeInTheDocument();
     });
 
-    // A login whose geo lookup was unavailable stores NULLs, which the API
-    // flattens to empty strings — the row must still render.
+    // Um login cuja consulta de geo falhou grava NULLs, que a API achata em strings vazias; a linha
+    // ainda precisa renderizar.
     it('renders a placeholder for empty columns', async () => {
         getPartnerBrandLoginAnalyticsMock.mockResolvedValue([
             {
@@ -116,8 +116,8 @@ describe('CodeAnalyticsDialog', () => {
         renderDialog(code());
 
         expect(await screen.findByText('Firefox')).toBeInTheDocument();
-        // Unknown OS/device renders nothing next to the browser name; only
-        // the location line falls back to a dash.
+        // SO/dispositivo desconhecido não renderiza nada ao lado do navegador; só a linha de local cai
+        // para um travessão.
         expect(screen.getAllByText('—')).toHaveLength(1);
     });
 

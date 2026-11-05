@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// Declared here so this package need not import brand.
+// SessionBrandResolver é declarado aqui para este pacote não importar brand.
 type SessionBrandResolver interface {
 	ResolveSessionBrandID(ctx context.Context, partnerBrandID uuid.UUID) (uuid.UUID, error)
 	ResolveBrsBrandIDForSession(ctx context.Context, partnerBrandID uuid.UUID) (uuid.UUID, error)
@@ -25,8 +25,8 @@ func NewStandardHandler(service *StandardService, brands SessionBrandResolver) *
 	return &StandardHandler{service: service, brands: brands}
 }
 
-// A body without "source" decodes to "", which validateCreateSource has no case
-// for — left uncorrected it rejects every plain create.
+// Um corpo sem "source" decodifica para "", que validateCreateSource não trata — sem
+// correção, todo create simples é rejeitado.
 func defaultSourceMode(raw string) SourceMode {
 	if raw == "" {
 		return SourceEmpty
@@ -34,7 +34,7 @@ func defaultSourceMode(raw string) SourceMode {
 	return SourceMode(raw)
 }
 
-// helpers.ParseUUID only ever reads "id"; pms routes also carry "cultivarId".
+// helpers.ParseUUID só lê "id"; as rotas de pms também levam "cultivarId".
 func cultivarIDFromPath(r *http.Request) (uuid.UUID, error) {
 	idStr := r.PathValue("cultivarId")
 	if idStr == "" {
@@ -99,7 +99,7 @@ func (h *StandardHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// source=share points at an already-shared set, so SharedWith is not empty here.
+	// source=share aponta para um conjunto já compartilhado, então SharedWith não é vazio aqui.
 	shared, err := h.service.ListSharingBrandsForStandard(r.Context(), created.PmsSetID, created.ID)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
@@ -136,7 +136,7 @@ func (h *StandardHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// A rename or a no-op detach leaves sharing intact, so SharedWith is not empty.
+	// Um rename ou um detach sem efeito mantém o compartilhamento, então SharedWith não é vazio.
 	shared, err := h.service.ListSharingBrandsForStandard(r.Context(), updated.PmsSetID, updated.ID)
 	if err != nil {
 		helpers.WriteError(w, myerrors.HTTPStatus(err), err)
@@ -240,7 +240,7 @@ func (h *StandardHandler) ClearPms(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Cross-brand source picker for the admin create dialog. Staff-only.
+// ListAll alimenta o seletor de origem entre marcas do diálogo de criação do admin. Só staff.
 func (h *StandardHandler) ListAll(w http.ResponseWriter, r *http.Request) {
 	standards, err := h.service.ListAllStandards(r.Context())
 	if err != nil {
@@ -252,8 +252,8 @@ func (h *StandardHandler) ListAll(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *StandardHandler) ListForSession(w http.ResponseWriter, r *http.Request) {
-	// Brand comes from the session, never the URL, or a guessed id reads another
-	// brand's standards.
+	// A marca vem da sessão, nunca da URL, ou um id adivinhado lê os padrões de outra
+	// marca.
 	partnerBrandID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {
 		helpers.WriteError(w, http.StatusUnauthorized, err)
@@ -274,8 +274,8 @@ func (h *StandardHandler) ListForSession(w http.ResponseWriter, r *http.Request)
 	helpers.WriteJSON(w, http.StatusOK, ToStandardWithPmsResponses(standards))
 }
 
-// Same resolution as the report watermark, so standards and logo can never
-// disagree about which brand carries the cultivar.
+// ListBrsForSession usa a mesma resolução da marca d'água do relatório, para padrões e logo
+// nunca discordarem sobre qual marca carrega a cultivar.
 func (h *StandardHandler) ListBrsForSession(w http.ResponseWriter, r *http.Request) {
 	brandID, err := genericauth.GetSubjectIDFromContext(r.Context())
 	if err != nil {

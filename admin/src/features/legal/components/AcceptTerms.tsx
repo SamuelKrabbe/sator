@@ -81,7 +81,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
 
   return (
     <AuthCard
-      // Denser than the forms: two document rows, a checkbox and a button.
+      // Mais denso que os formulários: duas linhas de documento, um checkbox e um botão.
       maxW="440px"
       icon={MdVerifiedUser}
       title={t('legal.welcomeTitle', { appName: __APP_NAME__ })}
@@ -118,7 +118,7 @@ export function AcceptTerms({ onAccept }: AcceptTermsProps) {
         >
           <Checkbox.HiddenInput />
           <Checkbox.Control
-            // outline, not border: the unchecked box must clear 3:1 on the surface.
+            // outline, não border: a caixa desmarcada precisa passar de 3:1 sobre a superfície.
             borderWidth="2px"
             borderColor="outline"
             _checked={{

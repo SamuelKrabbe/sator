@@ -99,7 +99,7 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrPasswordResetRateLimitExceeded, http.StatusTooManyRequests},
 		{ErrCurrentPasswordRateLimited, http.StatusTooManyRequests},
 
-		// 502: an upstream dependency failed, not a bug in this service
+		// 502: uma dependência externa falhou, não um bug deste serviço
 		{ErrFeedbackDeliveryFailed, http.StatusBadGateway},
 		{ErrPastoCertoURLInvalid, http.StatusBadRequest},
 		{fmt.Errorf("%w: %q", ErrPastoCertoPageUnrecognised, "Cultivar"), http.StatusBadGateway},
@@ -107,7 +107,7 @@ func TestHTTPStatus(t *testing.T) {
 		{ErrPastoCertoNotLoaded, http.StatusGatewayTimeout},
 		{ErrPastoCertoUnreachable, http.StatusBadGateway},
 
-		// 500: not explicitly mapped, falls through to the default case
+		// 500: sem mapeamento explícito, cai no caso default
 		{ErrEnvVarsMissing, http.StatusInternalServerError},
 		{ErrPasswordHash, http.StatusInternalServerError},
 		{ErrNoBrandCodeSuggestion, http.StatusInternalServerError},
@@ -125,8 +125,8 @@ func TestHTTPStatus(t *testing.T) {
 
 func TestHTTPStatus_WrappedError(t *testing.T) {
 	wrapped := errors.New("context: " + ErrCultivarNotFound.Error())
-	// errors.Is requires %w wrapping, not string concatenation — this
-	// confirms HTTPStatus relies on errors.Is (identity), not message match.
+	// errors.Is exige embrulho com %w, não concatenação de string: confirma que
+	// HTTPStatus usa errors.Is (identidade), não comparação de mensagem.
 	if got := HTTPStatus(wrapped); got != http.StatusInternalServerError {
 		t.Fatalf("plain string-wrapped error should NOT match via errors.Is, got %d", got)
 	}

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { springs, defaultSprings, type Spring } from './springs'
 
-// M3 publishes a damping ratio; motion takes c = 2ζ√(k·m), m = 1. Computed
-// independently and hardcoded, so a wrong formula in springs.ts fails here.
+// O M3 publica uma razão de amortecimento; o motion recebe c = 2ζ√(k·m), m = 1. Calculado à
+// parte e fixado, para uma fórmula errada em springs.ts falhar aqui.
 const EXPECTED: Record<string, { dampingRatio: number; stiffness: number; damping: number }> = {
   'expressive.spatial.default': { dampingRatio: 0.8, stiffness: 380, damping: 31.189741903388683 },
   'expressive.spatial.fast': { dampingRatio: 0.6, stiffness: 800, damping: 33.94112549695428 },

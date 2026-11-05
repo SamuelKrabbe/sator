@@ -34,7 +34,7 @@ export async function getPartnerBrandLoginAnalytics(id: string): Promise<LoginAn
   return fetchWithRefresh<LoginAnalyticsBreakdown[]>(`${ENDPOINT}/${id}/login-analytics`, "GET");
 }
 
-// Opens a test code for one sign-in in the app, for ten minutes.
+/** Libera um código de teste para um login no app, por dez minutos. */
 export async function unlockPartnerBrandLogin(id: string): Promise<{ unlocked_until: string }> {
   return fetchWithRefresh<{ unlocked_until: string }>(`${ENDPOINT}/${id}/unlock-login`, "POST");
 }

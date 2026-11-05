@@ -3,9 +3,8 @@ import { ApiError } from "@/lib/api";
 import { useAuth } from "@/features/auth";
 import { getQueuedFeedback, removeQueuedFeedback, sendFeedback } from "@/features/feedback";
 
-// 401/403 are about the session and 408/429 about the moment: the item itself may
-// still go through later, so only the rest of the 4xx range means it never will.
-// An empty code is a body the API did not write (a route it lacks yet, a proxy), not a verdict.
+// 401/403 dizem respeito à sessão e 408/429 ao momento: o item pode passar depois, só o
+// resto dos 4xx diz que nunca vai. Código vazio é corpo que a API não escreveu, não veredito.
 function isPermanentRejection(err: unknown): boolean {
   return (
     err instanceof ApiError &&
@@ -29,7 +28,7 @@ export function FeedbackSyncProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     async function flush() {
-      // A brand change mid-drain must not be skipped: rerun once this pass ends.
+      // Uma troca de marca no meio do envio não pode ser pulada: roda de novo ao fim desta passada.
       if (isFlushingRef.current) {
         rerunRef.current = true;
         return;
@@ -41,16 +40,16 @@ export function FeedbackSyncProvider({ children }: { children: ReactNode }) {
         const queued = await getQueuedFeedback();
         for (const item of queued) {
           if (sessionBrandIdRef.current !== flushBrandId) break;
-          // An unstamped item predates the stamp: the current brand is the only
-          // owner left to give it.
+          // Um item sem carimbo é anterior ao carimbo: a marca atual é a única dona que
+          // resta para ele.
           if (item.sessionBrandId && item.sessionBrandId !== flushBrandId) continue;
           try {
             await sendFeedback({ category: item.category, message: item.message });
             await removeQueuedFeedback(item.id);
           } catch (err) {
             if (isPermanentRejection(err)) {
-              // Left in the queue it would be retried first on every flush and
-              // starve everything behind it.
+              // Deixado na fila, seria reenviado primeiro a cada flush e
+              // travaria tudo o que vem atrás.
               console.warn("[FeedbackSyncProvider] Dropping feedback the server rejected:", err);
               try {
                 await removeQueuedFeedback(item.id);
@@ -59,8 +58,8 @@ export function FeedbackSyncProvider({ children }: { children: ReactNode }) {
                 console.warn("[FeedbackSyncProvider] Could not remove the rejected feedback:", removeErr);
               }
             }
-            // Likely still offline (or the server is down) - stop draining
-            // and let the next "online" event retry from where we left off.
+            // Provavelmente ainda offline (ou o servidor caiu): para de drenar e o próximo
+            // evento "online" retoma de onde parou.
             break;
           }
         }

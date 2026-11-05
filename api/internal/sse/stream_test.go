@@ -16,8 +16,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// Broadcast sends to a snapshot taken under the lock, so a stream can end between
-// the snapshot and the send; that send must not find a closed channel.
+// Broadcast envia para um snapshot tirado sob o lock, então um stream pode acabar entre o
+// snapshot e o envio; esse envio não pode achar um canal fechado.
 func TestDeliverToAStreamThatHasEndedDoesNotPanic(t *testing.T) {
 	s := NewEventService(nil, context.Background())
 	ctx, cancel := context.WithCancel(context.Background())
@@ -82,8 +82,8 @@ func readFrames(t *testing.T, body string) []frame {
 	return frames
 }
 
-// A client back after a week offline only needs to know which entities changed;
-// replaying every row since its last id was an unbounded write per reconnect.
+// Um cliente que volta após uma semana offline só precisa saber quais entidades mudaram;
+// reenviar toda linha desde o último id era uma escrita sem limite por reconexão.
 func TestReplaySendsTheLatestEventPerVisibleEntityInIDOrder(t *testing.T) {
 	staffID := uuid.New()
 	all := []sqlc.Event{
@@ -92,7 +92,7 @@ func TestReplaySendsTheLatestEventPerVisibleEntityInIDOrder(t *testing.T) {
 		{ID: 14, Entity: "brand_standards", CreatedBy: staffID},
 		{ID: 15, Entity: "users", CreatedBy: staffID},
 	}
-	// DISTINCT ON orders by entity, not by id.
+	// DISTINCT ON ordena por entidade, não por id.
 	latest := []sqlc.Event{all[2], all[1], all[3]}
 	s := NewEventService(replayQuerier{latest: latest}, context.Background())
 	rec := httptest.NewRecorder()
@@ -108,7 +108,7 @@ func TestReplaySendsTheLatestEventPerVisibleEntityInIDOrder(t *testing.T) {
 	}
 }
 
-// Who on staff made a change is not a brand session's business.
+// Quem do staff fez uma mudança não é assunto da sessão de marca.
 func TestBrandSessionEventsCarryNoStaffID(t *testing.T) {
 	staffID := uuid.New()
 	e := sqlc.Event{ID: 3, Entity: "cultivars", CreatedBy: staffID}
