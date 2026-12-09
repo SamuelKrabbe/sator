@@ -142,7 +142,7 @@ func TestValidateDetails_Ranges(t *testing.T) {
 		m    CultivarDetailsModel
 		want error
 	}{
-		{"ordered", CultivarDetailsModel{SeedingRateKgSpvHa: &NumRange{Lower: f(2), Upper: f(4)}}, nil},
+		{"ordered", CultivarDetailsModel{DmYieldTHaYear: &NumRange{Lower: f(2), Upper: f(4)}}, nil},
 		{"open upper", CultivarDetailsModel{TargetPlantsM2: &NumRange{Lower: f(9)}}, nil},
 		{"inverted, last range", CultivarDetailsModel{SowingDepthCm: &NumRange{Lower: f(3), Upper: f(1)}}, myerrors.ErrRangeInverted},
 		{"negative yield", CultivarDetailsModel{DmYieldTHaYear: &NumRange{Lower: f(-1), Upper: f(4)}}, myerrors.ErrRangeNegative},

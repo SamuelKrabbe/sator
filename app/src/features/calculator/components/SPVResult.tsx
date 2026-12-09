@@ -2,7 +2,7 @@ import { Box, Button, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { motion } from 'motion/react'
 import { lazy, Suspense } from 'react'
 import { MdNotes } from 'react-icons/md'
-import { formatCountValue, formatCurrency, formatMass, formatValue, toLocaleFormat } from '@/utils/formatting'
+import { formatCountValue, formatCurrency, formatMass, formatValue } from '@/utils/formatting'
 import { parseCalculatedNumber } from '@/utils/numbers'
 import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
@@ -15,11 +15,7 @@ import {
   NumericField
 } from '@/features/calculator'
 import type { StandardWithPms } from '@/features/standards'
-import type { CultivarDetailsResponse } from '@/features/cultivars'
-import { formatRange } from '@/features/cultivars/components/formatRange'
-import { sourceName } from '@/features/cultivars/components/detailsDisplay'
 import { computeAreaResult } from '../utils/areaResult'
-import { pureViableKgPerHectare } from '../utils/cultivarGuidance'
 import { buildResultShareText } from '../utils/shareText'
 
 import type { ClientData } from './GeneratePDFDialog';
@@ -69,14 +65,13 @@ interface SPVResultDisplayProps {
     onPdfDelivered?: (client: ClientData) => void;
     onAddToComparison: () => void;
     isComparisonFull: boolean;
-    /** Detalhes em cache da cultivar, para a taxa de semeadura publicada. */
-    details?: CultivarDetailsResponse | null;
+    /** O form mudou depois deste cálculo: os números ficam à vista, esmaecidos e sem ação. */
+    stale?: boolean;
+    onRecalculate?: () => void;
 }
 
-export function SPVResult({ result, formState, weightPerHectare, areaInput, onAreaChange, standards, onPdfDelivered, onAddToComparison, isComparisonFull, details }: SPVResultDisplayProps) {
+export function SPVResult({ result, formState, weightPerHectare, areaInput, onAreaChange, standards, onPdfDelivered, onAddToComparison, isComparisonFull, stale = false, onRecalculate }: SPVResultDisplayProps) {
     const { t, locale, language } = useLanguage()
-    const seedingRate = details ? formatRange(details.seeding_rate_kg_spv_ha, t('cultivars.unitSeeding'), locale, t) : undefined
-    const pureViableKg = seedingRate ? pureViableKgPerHectare(formState, weightPerHectare, language) : null
     const isThrow = formState.plantationMethod === 'throw'
     const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
     // No lg+ o resultado é uma coluna lateral sticky ao lado do form: ali só fade, sem
@@ -133,134 +128,156 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                     {t('calculator.resultsTitle')}
                 </Text>
 
-                {/* A resposta de um cálculo reverso, então vem antes dos números que a produziram. */}
-                {formState.quantityMode === 'target' && (
-                    <Box bg="primaryContainer" color="onPrimaryContainer" borderRadius="control" px={3} py={2} mb={4}>
-                        <Text textStyle="body" fontWeight="semibold">
-                            {t('calculator.requiredWeight', { value: formatValue(weightPerHectare, locale, language) })}
-                        </Text>
-                    </Box>
+                {stale && (
+                    <Stack
+                        data-testid="stale-result-notice"
+                        gap={3}
+                        bg="warningContainer"
+                        color="onWarningContainer"
+                        borderRadius="control"
+                        p={3}
+                        mb={4}
+                    >
+                        <Text textStyle="body">{t('calculator.staleResult')}</Text>
+                        <Button
+                            size="md"
+                            minH={12}
+                            width="full"
+                            bg="primary"
+                            color="onPrimary"
+                            fontWeight="semibold"
+                            borderRadius="control"
+                            _active={{ bg: 'primary.active' }}
+                            onClick={onRecalculate}
+                        >
+                            {t('calculator.recalculate')}
+                        </Button>
+                    </Stack>
                 )}
 
-                <Stack gap={3}>
-                    <MetricRow
-                        label={t('calculator.pureSeedsPerUnit', { unit })}
-                        value={formatCountValue(parseCalculatedNumber(headlineValue), locale)}
-                        emphasis
-                    />
-                    <MetricRow
-                        label={t('calculator.establishedPlantsPerUnit', { unit })}
-                        value={formatCountValue(
-                            parseCalculatedNumber(isThrow ? result.establishedPlantsPerM2 : result.establishedPlantsPerLinearM),
-                            locale,
-                        )}
-                    />
-                    {/* A taxa publicada é em semente pura viável, então este peso aparece na mesma unidade ao lado. */}
-                    {details && seedingRate && pureViableKg != null && (
-                        <Box pt={3} borderTop="1px solid" borderColor="border">
-                            <MetricRow
-                                label={t('calculator.pureViableWeight')}
-                                value={toLocaleFormat(pureViableKg, locale, 0, 1)}
-                                unit={t('cultivars.unitSeeding')}
-                            />
-                            <Text textStyle="bodySm" color="muted">
-                                {t('calculator.sourceRecommends', { source: sourceName(details, t), range: seedingRate })}
+                {/* inert tira os números velhos do toque e do Tab: compartilhar ou gerar PDF deles
+                    entregaria um cálculo que o form já não diz. */}
+                <motion.div
+                    data-testid="result-content"
+                    inert={stale}
+                    animate={{ opacity: stale ? 0.38 : 1 }}
+                    transition={entryTransitionDesktop}
+                >
+                    {/* A resposta de um cálculo reverso, então vem antes dos números que a produziram. */}
+                    {formState.quantityMode === 'target' && (
+                        <Box bg="primaryContainer" color="onPrimaryContainer" borderRadius="control" px={3} py={2} mb={4}>
+                            <Text textStyle="body" fontWeight="semibold">
+                                {t('calculator.requiredWeight', { value: formatValue(weightPerHectare, locale, language) })}
                             </Text>
                         </Box>
                     )}
 
-                    <Box pt={3} borderTop="1px solid" borderColor="border">
+                    <Stack gap={3}>
                         <MetricRow
-                            label={t('calculator.totalInvestmentPerHa')}
-                            value={formatCurrency(parseCalculatedNumber(result.investmentPerHectare), language)}
+                            label={t('calculator.pureSeedsPerUnit', { unit })}
+                            value={formatCountValue(parseCalculatedNumber(headlineValue), locale)}
+                            emphasis
                         />
-                    </Box>
-
-                    <Box pt={3} borderTop="1px solid" borderColor="border">
-                        <Text textStyle="label" color="muted" mb={3}>
-                            {t('calculator.calculateForArea')}
-                        </Text>
-                        <Box mb={3}>
-                            <NumericField
-                                label={t('calculator.areaLabel')}
-                                placeholder={t('calculator.valuePlaceholder')}
-                                value={areaInput}
-                                onChange={onAreaChange}
-                                unit="ha"
-                                onEnter="blur"
+                        <MetricRow
+                            label={t('calculator.establishedPlantsPerUnit', { unit })}
+                            value={formatCountValue(
+                                parseCalculatedNumber(isThrow ? result.establishedPlantsPerM2 : result.establishedPlantsPerLinearM),
+                                locale,
+                            )}
+                        />
+                        <Box pt={3} borderTop="1px solid" borderColor="border">
+                            <MetricRow
+                                label={t('calculator.totalInvestmentPerHa')}
+                                value={formatCurrency(parseCalculatedNumber(result.investmentPerHectare), language)}
                             />
                         </Box>
 
-                        {currentAreaResult && (
-                            <Stack gap={2}>
-                                <MetricRow
-                                    label={t('calculator.totalSeeds')}
-                                    value={formatMass(currentAreaResult.totalSeeds, locale)}
-                                    unit="kg"
+                        <Box pt={3} borderTop="1px solid" borderColor="border">
+                            <Text textStyle="label" color="muted" mb={3}>
+                                {t('calculator.calculateForArea')}
+                            </Text>
+                            <Box mb={3}>
+                                <NumericField
+                                    label={t('calculator.areaLabel')}
+                                    placeholder={t('calculator.valuePlaceholder')}
+                                    value={areaInput}
+                                    onChange={onAreaChange}
+                                    unit="ha"
+                                    onEnter="blur"
                                 />
-                                <MetricRow
-                                    label={t('calculator.totalInvestment')}
-                                    value={formatCurrency(currentAreaResult.totalInvestment, language)}
-                                />
-                            </Stack>
-                        )}
-                    </Box>
+                            </Box>
 
-                    {/* Empilhado em toda largura, ação principal (PDF) por último: no desktop o card
-                        também é coluna lateral estreita, onde um breakpoint de viewport espremia três numa linha. */}
-                    <Stack direction="column" gap={2} pt={3} borderTop="1px solid" borderColor="border">
-                        <Pressable flex="1">
-                            {/* Tonal, não outline: ao lado do botão sólido de PDF, um outline parecia
-                                desabilitado. */}
-                            <Button
-                                width="100%"
-                                size="md"
-                                minH={12}
-                                bg="secondaryContainer"
-                                color="onSecondaryContainer"
-                                fontWeight="semibold"
-                                borderRadius="control"
-                                _hover={{ bg: { _light: 'pasture.200', _dark: 'pasture.700' } }}
-                                _active={{ bg: { _light: 'pasture.300', _dark: 'pasture.900' } }}
-                                disabled={isComparisonFull}
-                                onClick={onAddToComparison}
-                            >
-                                {isComparisonFull ? t('comparison.limitReachedShort') : t('comparison.addButton')}
-                            </Button>
-                        </Pressable>
-                        <Stack direction="row" gap={2} minW={0}>
+                            {currentAreaResult && (
+                                <Stack gap={2}>
+                                    <MetricRow
+                                        label={t('calculator.totalSeeds')}
+                                        value={formatMass(currentAreaResult.totalSeeds, locale)}
+                                        unit="kg"
+                                    />
+                                    <MetricRow
+                                        label={t('calculator.totalInvestment')}
+                                        value={formatCurrency(currentAreaResult.totalInvestment, language)}
+                                    />
+                                </Stack>
+                            )}
+                        </Box>
+
+                        {/* Empilhado em toda largura, ação principal (PDF) por último: no desktop o card
+                            também é coluna lateral estreita, onde um breakpoint de viewport espremia três numa linha. */}
+                        <Stack direction="column" gap={2} pt={3} borderTop="1px solid" borderColor="border">
                             <Pressable flex="1">
+                                {/* Tonal, não outline: ao lado do botão sólido de PDF, um outline parecia
+                                    desabilitado. */}
                                 <Button
                                     width="100%"
                                     size="md"
                                     minH={12}
-                                    px={3}
                                     bg="secondaryContainer"
                                     color="onSecondaryContainer"
                                     fontWeight="semibold"
                                     borderRadius="control"
                                     _hover={{ bg: { _light: 'pasture.200', _dark: 'pasture.700' } }}
                                     _active={{ bg: { _light: 'pasture.300', _dark: 'pasture.900' } }}
-                                    onClick={handleShare}
+                                    disabled={isComparisonFull}
+                                    onClick={onAddToComparison}
                                 >
-                                    <MdNotes />
-                                    {t('common.sendSummary')}
+                                    {isComparisonFull ? t('comparison.limitReachedShort') : t('comparison.addButton')}
                                 </Button>
                             </Pressable>
-                            <Box flex="1" minW={0}>
-                                <Suspense fallback={null}>
-                                    <GeneratePdfDialog
-                                        spvResult={result}
-                                        spvFormState={formState}
-                                        spvAreaResult={currentAreaResult}
-                                        standards={standards}
-                                        onPdfDelivered={onPdfDelivered}
-                                    />
-                                </Suspense>
-                            </Box>
+                            <Stack direction="row" gap={2} minW={0}>
+                                <Pressable flex="1">
+                                    <Button
+                                        width="100%"
+                                        size="md"
+                                        minH={12}
+                                        px={3}
+                                        bg="secondaryContainer"
+                                        color="onSecondaryContainer"
+                                        fontWeight="semibold"
+                                        borderRadius="control"
+                                        _hover={{ bg: { _light: 'pasture.200', _dark: 'pasture.700' } }}
+                                        _active={{ bg: { _light: 'pasture.300', _dark: 'pasture.900' } }}
+                                        onClick={handleShare}
+                                    >
+                                        <MdNotes />
+                                        {t('common.sendSummary')}
+                                    </Button>
+                                </Pressable>
+                                <Box flex="1" minW={0}>
+                                    <Suspense fallback={null}>
+                                        <GeneratePdfDialog
+                                            spvResult={result}
+                                            spvFormState={formState}
+                                            spvAreaResult={currentAreaResult}
+                                            standards={standards}
+                                            onPdfDelivered={onPdfDelivered}
+                                        />
+                                    </Suspense>
+                                </Box>
+                            </Stack>
                         </Stack>
                     </Stack>
-                </Stack>
+                </motion.div>
             </Box>
         </motion.div>
     )

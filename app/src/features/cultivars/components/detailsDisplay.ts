@@ -1,6 +1,5 @@
 import type { DictKey } from '@/i18n'
 import { type CultivarDetailsResponse, type CultivarUse, type DetailsSource, type RangeKey, type ScaleKey, knownUses } from '@/features/cultivars'
-import { formatRange } from './formatRange'
 
 type Translate = (key: DictKey, params?: Record<string, string | number>) => string
 
@@ -37,7 +36,6 @@ export const RANGES: Record<RangeKey, { label: DictKey; unit: DictKey }> = {
     crude_protein_pct: { label: 'cultivars.crudeProtein', unit: 'cultivars.unitProtein' },
     stocking_rate_ua_ha: { label: 'cultivars.stockingRate', unit: 'cultivars.unitStocking' },
     daily_gain_g: { label: 'cultivars.dailyGain', unit: 'cultivars.unitGain' },
-    seeding_rate_kg_spv_ha: { label: 'cultivars.seedingRate', unit: 'cultivars.unitSeeding' },
     target_plants_m2: { label: 'cultivars.targetPlants', unit: 'cultivars.unitPlants' },
     sowing_depth_cm: { label: 'cultivars.sowingDepth', unit: 'cultivars.unitCm' },
 }
@@ -57,7 +55,7 @@ export const SECTIONS: { id: string; title: DictKey; use?: CultivarUse; scales?:
     },
     { id: 'soilCover', title: 'cultivars.soilCoverTitle', use: 'cobertura_solo', scales: ['ground_cover_speed', 'desiccation_ease'] },
     { id: 'integration', title: 'cultivars.integrationTitle', use: 'integracao', scales: ['shade_tolerance', 'intercropping_ease'] },
-    { id: 'planting', title: 'cultivars.plantingTitle', ranges: ['seeding_rate_kg_spv_ha', 'target_plants_m2', 'sowing_depth_cm'] },
+    { id: 'planting', title: 'cultivars.plantingTitle', ranges: ['target_plants_m2', 'sowing_depth_cm'] },
 ]
 
 /** Um passo fora de 1–5 só pode vir de uma API mais nova; aparece como desconhecido, não limitado. */
@@ -159,19 +157,13 @@ export interface GlanceRow {
  * Os poucos fatos que distinguem duas cultivares, compartilhados pela comparação e pelo PDF
  * para os dois dizerem o mesmo. Valor ausente é null, e quem chama decide onde pô-lo.
  */
-export function glanceRows(details: CultivarDetailsResponse | null, locale: string, t: Translate): GlanceRow[] {
+export function glanceRows(details: CultivarDetailsResponse | null, t: Translate): GlanceRow[] {
     const uses = details ? knownUses(details) : []
     const cycle = details?.growth_cycle === 'perene' ? t('cultivars.growthCyclePerennial')
         : details?.growth_cycle === 'anual' ? t('cultivars.growthCycleAnnual') : null
-    const seeding = RANGES.seeding_rate_kg_spv_ha
     return [
         { key: 'uses', label: t('cultivars.usesLabel'), value: uses.length ? uses.map((u) => t(USE_LABELS[u])).join(', ') : null },
         { key: 'growth_cycle', label: t('cultivars.growthCycleLabel'), value: cycle },
         ...GLANCE_SCALES.map((key) => ({ key, label: t(SCALE_LABELS[key]), value: scaleStepLabel(details?.[key], t) })),
-        {
-            key: 'seeding_rate_kg_spv_ha',
-            label: t(seeding.label),
-            value: formatRange(details?.seeding_rate_kg_spv_ha, t(seeding.unit), locale, t) ?? null,
-        },
     ]
 }

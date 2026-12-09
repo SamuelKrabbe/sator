@@ -312,7 +312,6 @@ func validateDetailRanges(m CultivarDetailsModel) error {
 		{m.CrudeProteinPct, "crude_protein_pct", false},
 		{m.StockingRateUaHa, "stocking_rate_ua_ha", false},
 		{m.DailyGainG, "daily_gain_g", true},
-		{m.SeedingRateKgSpvHa, "seeding_rate_kg_spv_ha", false},
 		{m.TargetPlantsM2, "target_plants_m2", false},
 		{m.SowingDepthCm, "sowing_depth_cm", false},
 	}

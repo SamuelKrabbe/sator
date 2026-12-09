@@ -56,7 +56,6 @@ type CultivarDetailsRequest struct {
 	DesiccationEase       *float64               `json:"desiccation_ease"`
 	ShadeTolerance        *float64               `json:"shade_tolerance"`
 	IntercroppingEase     *float64               `json:"intercropping_ease"`
-	SeedingRateKgSpvHa    *NumericRangeRequest   `json:"seeding_rate_kg_spv_ha"`
 	TargetPlantsM2        *NumericRangeRequest   `json:"target_plants_m2"`
 	SowingDepthCm         *NumericRangeRequest   `json:"sowing_depth_cm"`
 	Sources               []DetailsSourceRequest `json:"sources"`
@@ -95,7 +94,6 @@ type CultivarDetailsResponse struct {
 	DesiccationEase       *int16                  `json:"desiccation_ease"`
 	ShadeTolerance        *int16                  `json:"shade_tolerance"`
 	IntercroppingEase     *int16                  `json:"intercropping_ease"`
-	SeedingRateKgSpvHa    *NumericRangeResponse   `json:"seeding_rate_kg_spv_ha"`
 	TargetPlantsM2        *NumericRangeResponse   `json:"target_plants_m2"`
 	SowingDepthCm         *NumericRangeResponse   `json:"sowing_depth_cm"`
 	Sources               []DetailsSourceResponse `json:"sources"`

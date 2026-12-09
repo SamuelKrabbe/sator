@@ -14,7 +14,6 @@ const DETAILS: Record<string, CultivarDetailsResponse> = {
         cultivar_id: 'id-marandu',
         uses: ['pastejo'],
         drought_tolerance: 4,
-        seeding_rate_kg_spv_ha: { lower: '3', upper: '4' },
         sources: [PASTO_CERTO],
     },
     'id-mombaca': {
@@ -53,8 +52,7 @@ describe('ComparisonCultivars', () => {
         expect(screen.getByTestId('cultivar-row-uses')).toHaveTextContent('Pastejo, Silagem')
         expect(screen.getByTestId('cultivar-row-drought_tolerance')).toHaveTextContent('Média/alta')
         expect(screen.getByTestId('cultivar-row-drought_tolerance')).toHaveTextContent('Média/baixa')
-        expect(screen.getByTestId('cultivar-row-seeding_rate_kg_spv_ha')).toHaveTextContent('3 a 4 kg SPV/ha')
-        expect(screen.getByTestId('cultivar-row-seeding_rate_kg_spv_ha')).toHaveTextContent('—')
+        expect(screen.queryByTestId('cultivar-row-seeding_rate_kg_spv_ha')).not.toBeInTheDocument()
         // Nenhum tem ciclo, então a linha fica de fora.
         expect(screen.queryByTestId('cultivar-row-growth_cycle')).not.toBeInTheDocument()
         // Uma só linha de fonte quando ambos citam a mesma.

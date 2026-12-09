@@ -102,7 +102,7 @@ describe('CultivarDetails', () => {
         ground_cover_speed: 5,
         dm_yield_t_ha_year: { lower: '10', upper: '15.5' },
         crude_protein_pct: { lower: null, upper: null },
-        seeding_rate_kg_spv_ha: { lower: '3', upper: '4' },
+        target_plants_m2: { lower: '30', upper: '50' },
         sowing_depth_cm: { lower: '1', upper: '2' },
         sources: [
             { type: 'embrapa', title: 'Pasto Certo', url: 'https://www.pastocerto.com/details/12/piata', checked_on: '2026-10-01' },
@@ -129,7 +129,8 @@ describe('CultivarDetails', () => {
         expect(cattle).not.toHaveTextContent('Proteína bruta')
 
         const planting = screen.getByRole('region', { name: 'Plantio' })
-        expect(planting).toHaveTextContent('3 a 4 kg SPV/ha')
+        expect(planting).toHaveTextContent('30 a 50')
+        expect(planting).not.toHaveTextContent('Taxa de semeadura')
         expect(planting).toHaveTextContent('1 a 2 cm')
 
         expect(screen.getByText('Fonte: Embrapa – Pasto Certo, consultado em 10/2026')).toBeInTheDocument()

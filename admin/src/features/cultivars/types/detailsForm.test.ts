@@ -81,10 +81,10 @@ describe('cleanDetailsDTO', () => {
         { type: 'embrapa', title: '   ', url: ' https://example.com/a ', checked_on: ' 2026-10-20 ' },
         { type: 'other', title: ' Ficha ', url: '', checked_on: '  ' },
       ],
-      seeding_rate_kg_spv_ha: { lower: ' 3 ', upper: '' },
+      target_plants_m2: { lower: ' 3 ', upper: '' },
     });
     expect(dto.dm_yield_t_ha_year).toBeNull();
-    expect(dto.seeding_rate_kg_spv_ha).toEqual({ lower: '3', upper: null });
+    expect(dto.target_plants_m2).toEqual({ lower: '3', upper: null });
     expect(dto.sources).toEqual([
       { type: 'embrapa', title: null, url: 'https://example.com/a', checked_on: '2026-10-20' },
       { type: 'other', title: 'Ficha', url: null, checked_on: null },

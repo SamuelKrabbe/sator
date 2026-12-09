@@ -562,10 +562,10 @@ func TestCultivarSpecies(t *testing.T) {
 type detailsPayload struct {
 	Uses                 []string `json:"uses"`
 	FertilityRequirement *int     `json:"fertility_requirement"`
-	SeedingRateKgSpvHa   *struct {
+	TargetPlantsM2       *struct {
 		Lower string `json:"lower"`
 		Upper string `json:"upper"`
-	} `json:"seeding_rate_kg_spv_ha"`
+	} `json:"target_plants_m2"`
 	Sources []struct {
 		Type      string  `json:"type"`
 		Title     *string `json:"title"`
@@ -605,9 +605,9 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 	}
 
 	resp, body = e.doJSON(t, owner, http.MethodPost, path, map[string]any{
-		"uses":                   []string{"pastejo", "feno"},
-		"fertility_requirement":  4,
-		"seeding_rate_kg_spv_ha": map[string]string{"lower": "3", "upper": "4.5"},
+		"uses":                  []string{"pastejo", "feno"},
+		"fertility_requirement": 4,
+		"target_plants_m2":      map[string]string{"lower": "30", "upper": "40.5"},
 		"sources": []map[string]any{
 			{"type": "embrapa", "title": "Pasto Certo", "url": "https://www.pastocerto.com/details/1/marandu", "checked_on": "2026-10-19"},
 			{"type": "other", "title": "IZ/APTA"},
@@ -618,7 +618,7 @@ func TestCultivarDetailsCRUD(t *testing.T) {
 	}
 	created := mustField[detailsPayload](t, body.Data)
 	if len(created.Uses) != 2 || created.FertilityRequirement == nil || *created.FertilityRequirement != 4 ||
-		created.SeedingRateKgSpvHa == nil || created.SeedingRateKgSpvHa.Upper != "4.5" ||
+		created.TargetPlantsM2 == nil || created.TargetPlantsM2.Upper != "40.5" ||
 		len(created.Sources) != 2 || created.Sources[0].CheckedOn == nil || *created.Sources[0].CheckedOn != "2026-10-19" ||
 		created.Sources[1].Type != "other" || created.Sources[1].URL != nil {
 		t.Fatalf("created = %+v, want every sent field back", created)

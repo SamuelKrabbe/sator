@@ -19,7 +19,7 @@ INSERT INTO cultivar_details (
     fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance,
     dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g,
     ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease,
-    seeding_rate_kg_spv_ha, target_plants_m2, sowing_depth_cm,
+    target_plants_m2, sowing_depth_cm,
     sources,
     created_by, updated_by
 )
@@ -28,9 +28,9 @@ VALUES (
     $5, $6, $7, $8, $9,
     $10, $11, $12, $13,
     $14, $15, $16, $17,
-    $18, $19, $20,
-    $21,
-    $22, $23
+    $18, $19,
+    $20,
+    $21, $22
 )
 RETURNING id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang, uses, propagation, fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance, dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g, ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease, seeding_rate_kg_spv_ha, target_plants_m2, source, source_title, source_url, source_checked_on, sources
 `
@@ -53,7 +53,6 @@ type CreateCultivarDetailsParams struct {
 	DesiccationEase       *int16                       `json:"desiccation_ease"`
 	ShadeTolerance        *int16                       `json:"shade_tolerance"`
 	IntercroppingEase     *int16                       `json:"intercropping_ease"`
-	SeedingRateKgSpvHa    pgtype.Range[pgtype.Numeric] `json:"seeding_rate_kg_spv_ha"`
 	TargetPlantsM2        pgtype.Range[pgtype.Numeric] `json:"target_plants_m2"`
 	SowingDepthCm         pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
 	Sources               json.RawMessage              `json:"sources"`
@@ -80,7 +79,6 @@ func (q *Queries) CreateCultivarDetails(ctx context.Context, arg CreateCultivarD
 		arg.DesiccationEase,
 		arg.ShadeTolerance,
 		arg.IntercroppingEase,
-		arg.SeedingRateKgSpvHa,
 		arg.TargetPlantsM2,
 		arg.SowingDepthCm,
 		arg.Sources,
@@ -303,11 +301,10 @@ SET
     desiccation_ease = $15,
     shade_tolerance = $16,
     intercropping_ease = $17,
-    seeding_rate_kg_spv_ha = $18,
-    target_plants_m2 = $19,
-    sowing_depth_cm = $20,
-    sources = $21,
-    updated_by = $22,
+    target_plants_m2 = $18,
+    sowing_depth_cm = $19,
+    sources = $20,
+    updated_by = $21,
     updated_at = now()
 WHERE cultivar_id = $1
 RETURNING id, cultivar_id, growth_form_pt, height_cm, usage_pt, rainfall_min_mm, dry_matter_protein_percent, sowing_depth_cm, growth_cycle, forage_production_ton_ms_ha_year, ind_soil_fertility, ind_digestibility, ind_palatability, ind_drought_tolerance, ind_cold_tolerance, ind_spittlebug_tolerance, created_by, updated_by, created_at, updated_at, growth_form_en, growth_form_es, growth_form_source_lang, usage_en, usage_es, usage_source_lang, uses, propagation, fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance, dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g, ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease, seeding_rate_kg_spv_ha, target_plants_m2, source, source_title, source_url, source_checked_on, sources
@@ -331,7 +328,6 @@ type UpdateCultivarDetailsParams struct {
 	DesiccationEase       *int16                       `json:"desiccation_ease"`
 	ShadeTolerance        *int16                       `json:"shade_tolerance"`
 	IntercroppingEase     *int16                       `json:"intercropping_ease"`
-	SeedingRateKgSpvHa    pgtype.Range[pgtype.Numeric] `json:"seeding_rate_kg_spv_ha"`
 	TargetPlantsM2        pgtype.Range[pgtype.Numeric] `json:"target_plants_m2"`
 	SowingDepthCm         pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
 	Sources               json.RawMessage              `json:"sources"`
@@ -359,7 +355,6 @@ func (q *Queries) UpdateCultivarDetails(ctx context.Context, arg UpdateCultivarD
 		arg.DesiccationEase,
 		arg.ShadeTolerance,
 		arg.IntercroppingEase,
-		arg.SeedingRateKgSpvHa,
 		arg.TargetPlantsM2,
 		arg.SowingDepthCm,
 		arg.Sources,

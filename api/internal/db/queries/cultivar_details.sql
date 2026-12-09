@@ -4,7 +4,7 @@ INSERT INTO cultivar_details (
     fertility_requirement, drought_tolerance, waterlogging_tolerance, cold_tolerance, spittlebug_resistance,
     dm_yield_t_ha_year, crude_protein_pct, stocking_rate_ua_ha, daily_gain_g,
     ground_cover_speed, desiccation_ease, shade_tolerance, intercropping_ease,
-    seeding_rate_kg_spv_ha, target_plants_m2, sowing_depth_cm,
+    target_plants_m2, sowing_depth_cm,
     sources,
     created_by, updated_by
 )
@@ -13,9 +13,9 @@ VALUES (
     $5, $6, $7, $8, $9,
     $10, $11, $12, $13,
     $14, $15, $16, $17,
-    $18, $19, $20,
-    $21,
-    $22, $23
+    $18, $19,
+    $20,
+    $21, $22
 )
 RETURNING *;
 
@@ -47,11 +47,10 @@ SET
     desiccation_ease = $15,
     shade_tolerance = $16,
     intercropping_ease = $17,
-    seeding_rate_kg_spv_ha = $18,
-    target_plants_m2 = $19,
-    sowing_depth_cm = $20,
-    sources = $21,
-    updated_by = $22,
+    target_plants_m2 = $18,
+    sowing_depth_cm = $19,
+    sources = $20,
+    updated_by = $21,
     updated_at = now()
 WHERE cultivar_id = $1
 RETURNING *;

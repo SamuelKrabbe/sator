@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FormState, Result } from '@/features/calculator'
-import type { CultivarDetailsResponse } from '@/features/cultivars'
 import { render, screen, userEvent } from '@/test/utils'
 import { SPVResult } from './SPVResult'
 
@@ -41,7 +40,7 @@ function result(overrides: Partial<Result> = {}): Result {
 }
 
 // A área agora fica na calculadora; isto faz o papel dela.
-function WithArea({ r, weightPerHectare, form = formState(), details }: { r: Result; weightPerHectare: string; form?: FormState; details?: CultivarDetailsResponse }) {
+function WithArea({ r, weightPerHectare, form = formState(), stale, onRecalculate }: { r: Result; weightPerHectare: string; form?: FormState; stale?: boolean; onRecalculate?: () => void }) {
     const [areaInput, setAreaInput] = useState('')
     return (
         <SPVResult
@@ -53,13 +52,14 @@ function WithArea({ r, weightPerHectare, form = formState(), details }: { r: Res
             standards={[]}
             onAddToComparison={vi.fn()}
             isComparisonFull={false}
-            details={details}
+            stale={stale}
+            onRecalculate={onRecalculate}
         />
     )
 }
 
-function renderResult(r: Result, weightPerHectare = '15', form?: FormState, details?: CultivarDetailsResponse) {
-    return render(<WithArea r={r} weightPerHectare={weightPerHectare} form={form} details={details} />)
+function renderResult(r: Result, weightPerHectare = '15', form?: FormState) {
+    return render(<WithArea r={r} weightPerHectare={weightPerHectare} form={form} />)
 }
 
 describe('SPVResult', () => {
@@ -188,25 +188,30 @@ describe('SPVResult', () => {
     })
 })
 
-describe('SPVResult published seeding rate', () => {
-    const details: CultivarDetailsResponse = {
-        id: 'd',
-        cultivar_id: 'c',
-        sources: [{ type: 'embrapa', title: null, url: null, checked_on: null }],
-        seeding_rate_kg_spv_ha: { lower: '3', upper: '4' },
-    }
+describe('SPVResult when the form changed after the calculation', () => {
+    it('keeps the numbers in place, dimmed and out of reach, with a way to recalculate', async () => {
+        const onRecalculate = vi.fn()
+        render(<WithArea r={result()} weightPerHectare="15" stale onRecalculate={onRecalculate} />)
 
-    // 15 kg/ha com 99% de pureza e 90% de viabilidade dão 13,4 kg de semente pura viável.
-    it('sets the weight in pure viable seed beside the published rate', () => {
-        renderResult(result(), '15', formState(), details)
+        expect(screen.getByTestId('stale-result-notice')).toHaveTextContent('Os dados mudaram')
+        expect(screen.getByTestId('result-content')).toHaveAttribute('inert')
+        expect(screen.getByText('100')).toBeInTheDocument()
 
-        expect(screen.getByText('13,4 kg SPV/ha')).toBeInTheDocument()
-        expect(screen.getByText('Embrapa recomenda 3 a 4 kg SPV/ha')).toBeInTheDocument()
+        await userEvent.setup().click(screen.getByRole('button', { name: 'Recalcular' }))
+        expect(onRecalculate).toHaveBeenCalledTimes(1)
     })
 
-    it('shows no check for a cultivar without a published rate', () => {
-        renderResult(result(), '15', formState(), { ...details, seeding_rate_kg_spv_ha: null })
+    it('shows no notice on a current result', () => {
+        renderResult(result())
 
+        expect(screen.queryByTestId('stale-result-notice')).not.toBeInTheDocument()
+        expect(screen.getByTestId('result-content')).not.toHaveAttribute('inert')
+    })
+
+    it('never offers the dropped published-rate check', () => {
+        renderResult(result())
+
+        expect(screen.queryByText(/recomenda/)).not.toBeInTheDocument()
         expect(screen.queryByText(/kg SPV\/ha/)).not.toBeInTheDocument()
     })
 })

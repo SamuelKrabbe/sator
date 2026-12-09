@@ -149,7 +149,6 @@ describe('buildPdfDocument cultivar profile', () => {
     growth_cycle: 'perene',
     fertility_requirement: 4,
     drought_tolerance: 3,
-    seeding_rate_kg_spv_ha: { lower: '3', upper: '4' },
     sources: [{ type: 'embrapa', title: 'Pasto Certo', url: null, checked_on: '2026-10-01' }],
   }
 
@@ -166,7 +165,7 @@ describe('buildPdfDocument cultivar profile', () => {
     expect(texts).toContain('Pastejo, Feno')
     expect(texts).toContain('Perene')
     expect(texts).toContain('Média/alta')
-    expect(texts).toContain('3 a 4 kg SPV/ha')
+    expect(texts.some((text) => text.includes('kg SPV/ha'))).toBe(false)
     expect(texts).not.toContain('Tolerância ao frio')
     expect(texts).toContain('Fonte: Embrapa – Pasto Certo, consultado em 10/2026')
   })

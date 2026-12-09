@@ -36,7 +36,6 @@ const (
 	labelDesiccation   = "Facilidade de dessecação"
 	labelShade         = "Tolerância ao Sombreamento"
 	labelIntercropping = "Facilidade de consorciamento com gramíneas anuais"
-	labelSeedingRate   = "Semeadura (Quilograma de Sementes Puras Viáveis por hectare - Kg SPV/ha)"
 	labelTargetPlants  = "Nº de plantas desejáveis por metro quadrado - 40 dias após a emergência"
 	labelSowingDepth   = "Profundidade de semeadura (cm)"
 	labelHay           = "Fenação (Aptidão)"
@@ -70,7 +69,6 @@ type Values struct {
 	DesiccationEase       *int16      `json:"desiccation_ease,omitempty"`
 	ShadeTolerance        *int16      `json:"shade_tolerance,omitempty"`
 	IntercroppingEase     *int16      `json:"intercropping_ease,omitempty"`
-	SeedingRateKgSpvHa    *RangeValue `json:"seeding_rate_kg_spv_ha,omitempty"`
 	TargetPlantsM2        *RangeValue `json:"target_plants_m2,omitempty"`
 	SowingDepthCm         *RangeValue `json:"sowing_depth_cm,omitempty"`
 	// Chave por uso: true adiciona, false remove. O Pasto Certo só marca estes dois.
@@ -241,7 +239,6 @@ func Map(pageURL string, pairs []Pair) (*Result, error) {
 	m.scale("desiccation_ease", labelDesiccation, &v.DesiccationEase)
 	m.scale("shade_tolerance", labelShade, &v.ShadeTolerance)
 	m.scale("intercropping_ease", labelIntercropping, &v.IntercroppingEase)
-	m.rangeOf("seeding_rate_kg_spv_ha", &v.SeedingRateKgSpvHa, labelSeedingRate)
 	m.rangeOf("target_plants_m2", &v.TargetPlantsM2, labelTargetPlants)
 	m.rangeOf("sowing_depth_cm", &v.SowingDepthCm, labelSowingDepth)
 	m.flag("feno", labelHay)

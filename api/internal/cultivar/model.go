@@ -42,7 +42,6 @@ type CultivarDetailsModel struct {
 	DesiccationEase       *int16
 	ShadeTolerance        *int16
 	IntercroppingEase     *int16
-	SeedingRateKgSpvHa    *NumRange
 	TargetPlantsM2        *NumRange
 	SowingDepthCm         *NumRange
 	Sources               []DetailsSource

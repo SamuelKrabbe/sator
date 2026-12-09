@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emptyForm } from './formState'
-import { pureViableKgPerHectare, targetSuggestions } from './cultivarGuidance'
+import { targetSuggestions } from './cultivarGuidance'
 
 const form = { ...emptyForm, plantationMethod: 'throw' as const, purityPoint: '80', viability: '75' }
 
@@ -23,17 +23,5 @@ describe('targetSuggestions', () => {
     expect(targetSuggestions({ lower: '12', upper: '12' }, form, 'pt')).toEqual([12])
     expect(targetSuggestions({ lower: null, upper: '20' }, form, 'pt')).toEqual([20])
     expect(targetSuggestions(null, form, 'pt')).toEqual([])
-  })
-})
-
-describe('pureViableKgPerHectare', () => {
-  it('scales the commercial weight by purity and viability', () => {
-    expect(pureViableKgPerHectare(form, '10', 'pt')).toBeCloseTo(6)
-    expect(pureViableKgPerHectare(form, '7,5', 'pt')).toBeCloseTo(4.5)
-  })
-
-  it('is null while an input is missing', () => {
-    expect(pureViableKgPerHectare({ ...form, viability: '' }, '10', 'pt')).toBeNull()
-    expect(pureViableKgPerHectare(form, '', 'pt')).toBeNull()
   })
 })

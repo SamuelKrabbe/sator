@@ -121,16 +121,19 @@ parseadas").
 ### 2.5 Detalhes de cultivar e Pasto Certo
 
 Detalhes guardam **só valores publicados**, rastreáveis a uma fonte: usos, ciclo,
-propagação, nove níveis O5 (1 = baixa … 5 = alta), sete faixas `numrange` e `sources`,
+propagação, nove níveis O5 (1 = baixa … 5 = alta), seis faixas `numrange` e `sources`,
 lista jsonb ordenada de `{type, title, url, checked_on}`, no máximo 10, `type` em
-`embrapa`/`unipasto`/`other`. A primeira é a principal ("Embrapa recomenda …"); a ordem
+`embrapa`/`unipasto`/`other`. A primeira é a principal ("Embrapa recomenda …" na meta de
+plantas); a ordem
 do dono é Embrapa, Unipasto, o resto. Sem texto livre, nada se traduz; o DeepL saiu.
 `PATCH` substitui os detalhes como enviados.
 
 A migração `00039` arquivou cada linha antiga inteira em `cultivar_details_archive`, em
 vez de converter valores sem fonte. A `00040` virou as colunas `source*` numa lista de
 um. As duas mantêm as colunas antigas para que uma imagem de rollback suba; uma migração
-futura as apaga.
+futura as apaga. A taxa de semeadura (`seeding_rate_kg_spv_ha`) saiu do produto em 5.34:
+ignora o fator de estabelecimento e confundia o vendedor ao lado do cálculo; a coluna fica
+até a mesma limpeza.
 
 O Pasto Certo da Embrapa é uma casca que o navegador preenche via API assinada, então a
 `api/` não consegue buscá-lo: `POST /pasto-certo/read` (só staff) chama o `reader/`, que

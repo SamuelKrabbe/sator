@@ -56,8 +56,9 @@ passagem do sistema é o `docs/HANDOFF.md`, não este.
 
 **Detalhes de cultivar (5.30–5.33)**
 
-- Uma migration de limpeza ainda vai remover as colunas anteriores à `00039` e
-  as quatro colunas `source*` que a `00040` manteve.
+- Uma migration de limpeza ainda vai remover as colunas anteriores à `00039`,
+  as quatro colunas `source*` que a `00040` manteve e `seeding_rate_kg_spv_ha`, que
+  nenhum código lê nem grava desde 5.34.
 - Rollback para 5.32: a imagem 5.32 lê as colunas `source*` como estavam no
   upgrade, e as edições dela se perdem na 5.33 (o backfill rodou uma vez). Um
   rollback que vá receber edições roda `goose down` antes: ele copia a primeira

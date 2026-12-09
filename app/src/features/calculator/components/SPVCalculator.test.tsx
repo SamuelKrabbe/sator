@@ -835,7 +835,8 @@ describe('SPVCalculator load channel', () => {
         expect(await screen.findByDisplayValue(brs.name)).toBeInTheDocument()
         expect(screen.getByDisplayValue('99')).toBeInTheDocument()
         expect(screen.queryByDisplayValue('Podium')).not.toBeInTheDocument()
-        expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument()
+        // O resultado guardado é de outra cultivar: fica à vista, mas marcado como desatualizado.
+        expect(screen.getByTestId('stale-result-notice')).toBeInTheDocument()
     }, 15000)
 
     it('ignores a malformed load instead of throwing', async () => {
@@ -1170,7 +1171,7 @@ describe('SPVCalculator reverse calculation', () => {
         expect(await screen.findByLabelText('Plantas estabelecidas / m linear')).toBeInTheDocument()
     }, 15000)
 
-    it('switching mode clears the result', async () => {
+    it('switching mode marks the result stale, in place, until recalculated', async () => {
         seed(targetForm())
         renderApp('/')
         const user = userEvent.setup()
@@ -1179,8 +1180,28 @@ describe('SPVCalculator reverse calculation', () => {
 
         await user.click(screen.getByText('Quantidade (kg/ha)'))
 
-        await waitFor(() => expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument())
+        expect(await screen.findByTestId('stale-result-notice')).toBeInTheDocument()
+        expect(screen.getByTestId('result-content')).toHaveAttribute('inert')
         expect(screen.getByLabelText('kg por hectare')).toBeInTheDocument()
+
+        await user.click(screen.getByRole('button', { name: 'Recalcular' }))
+
+        await waitFor(() => expect(screen.queryByTestId('stale-result-notice')).not.toBeInTheDocument())
+        expect(screen.getByTestId('result-content')).not.toHaveAttribute('inert')
+    }, 15000)
+
+    it('clearing the form drops a stale result too', async () => {
+        seed(targetForm())
+        renderApp('/')
+        const user = userEvent.setup()
+        await calculate(user)
+        await screen.findByText('Quantidade necessária: 80,1 kg/ha')
+        await user.click(screen.getByText('Quantidade (kg/ha)'))
+        await screen.findByTestId('stale-result-notice')
+
+        await user.click(screen.getByRole('button', { name: 'Limpar formulário' }))
+
+        await waitFor(() => expect(screen.queryByText('Resultados da análise')).not.toBeInTheDocument())
     }, 15000)
 
     it('Calculate in target mode with blank purity marks purity and focuses it', async () => {

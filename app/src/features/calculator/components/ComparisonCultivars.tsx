@@ -25,8 +25,8 @@ export function ComparisonCultivars({ a, b, labels }: ComparisonCultivarsProps) 
     // Dois lotes do mesmo cultivar diferem na semente, não na planta.
     if (a.cultivarName === b.cultivarName) return null
 
-    const rowsA = glanceRows(detailsA, locale, t)
-    const rowsB = glanceRows(detailsB, locale, t)
+    const rowsA = glanceRows(detailsA, t)
+    const rowsB = glanceRows(detailsB, t)
     const rows = rowsA
         .map((row, i) => ({ key: row.key, label: row.label, a: row.value, b: rowsB[i].value }))
         .filter((row) => row.a != null || row.b != null)

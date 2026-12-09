@@ -109,7 +109,7 @@ SELECT
     d.fertility_requirement, d.drought_tolerance, d.waterlogging_tolerance, d.cold_tolerance, d.spittlebug_resistance,
     d.dm_yield_t_ha_year, d.crude_protein_pct, d.stocking_rate_ua_ha, d.daily_gain_g,
     d.ground_cover_speed, d.desiccation_ease, d.shade_tolerance, d.intercropping_ease,
-    d.seeding_rate_kg_spv_ha, d.target_plants_m2, d.sowing_depth_cm,
+    d.target_plants_m2, d.sowing_depth_cm,
     d.sources,
     d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
 FROM cultivars c
@@ -143,7 +143,6 @@ type GetCultivarWithDetailsByIDRow struct {
 	DesiccationEase       *int16                       `json:"desiccation_ease"`
 	ShadeTolerance        *int16                       `json:"shade_tolerance"`
 	IntercroppingEase     *int16                       `json:"intercropping_ease"`
-	SeedingRateKgSpvHa    pgtype.Range[pgtype.Numeric] `json:"seeding_rate_kg_spv_ha"`
 	TargetPlantsM2        pgtype.Range[pgtype.Numeric] `json:"target_plants_m2"`
 	SowingDepthCm         pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
 	Sources               []byte                       `json:"sources"`
@@ -182,7 +181,6 @@ func (q *Queries) GetCultivarWithDetailsByID(ctx context.Context, id uuid.UUID) 
 		&i.DesiccationEase,
 		&i.ShadeTolerance,
 		&i.IntercroppingEase,
-		&i.SeedingRateKgSpvHa,
 		&i.TargetPlantsM2,
 		&i.SowingDepthCm,
 		&i.Sources,
@@ -236,7 +234,7 @@ SELECT
     d.fertility_requirement, d.drought_tolerance, d.waterlogging_tolerance, d.cold_tolerance, d.spittlebug_resistance,
     d.dm_yield_t_ha_year, d.crude_protein_pct, d.stocking_rate_ua_ha, d.daily_gain_g,
     d.ground_cover_speed, d.desiccation_ease, d.shade_tolerance, d.intercropping_ease,
-    d.seeding_rate_kg_spv_ha, d.target_plants_m2, d.sowing_depth_cm,
+    d.target_plants_m2, d.sowing_depth_cm,
     d.sources,
     d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
 FROM cultivars c
@@ -270,7 +268,6 @@ type ListCultivarsWithDetailsRow struct {
 	DesiccationEase       *int16                       `json:"desiccation_ease"`
 	ShadeTolerance        *int16                       `json:"shade_tolerance"`
 	IntercroppingEase     *int16                       `json:"intercropping_ease"`
-	SeedingRateKgSpvHa    pgtype.Range[pgtype.Numeric] `json:"seeding_rate_kg_spv_ha"`
 	TargetPlantsM2        pgtype.Range[pgtype.Numeric] `json:"target_plants_m2"`
 	SowingDepthCm         pgtype.Range[pgtype.Numeric] `json:"sowing_depth_cm"`
 	Sources               []byte                       `json:"sources"`
@@ -315,7 +312,6 @@ func (q *Queries) ListCultivarsWithDetails(ctx context.Context) ([]ListCultivars
 			&i.DesiccationEase,
 			&i.ShadeTolerance,
 			&i.IntercroppingEase,
-			&i.SeedingRateKgSpvHa,
 			&i.TargetPlantsM2,
 			&i.SowingDepthCm,
 			&i.Sources,

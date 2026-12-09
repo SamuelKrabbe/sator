@@ -159,7 +159,7 @@ export async function buildPdfDocument(
   )
 
   // As mesmas linhas da comparação, para o cliente ler uma cultivar do mesmo jeito em todo lugar.
-  const profileRows = glanceRows(cultivarDetails, locale, t).filter((row) => row.value != null)
+  const profileRows = glanceRows(cultivarDetails, t).filter((row) => row.value != null)
   if (profileRows.length) {
     detailSection(t('pdf.cultivarProfileTitle'), profileRows.map((row) => [row.label, row.value ?? '']), spec.table.pad.detail)
     const source = cultivarDetails && sourceLine(cultivarDetails, locale, t)

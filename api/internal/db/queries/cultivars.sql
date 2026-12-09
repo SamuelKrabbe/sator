@@ -15,7 +15,7 @@ SELECT
     d.fertility_requirement, d.drought_tolerance, d.waterlogging_tolerance, d.cold_tolerance, d.spittlebug_resistance,
     d.dm_yield_t_ha_year, d.crude_protein_pct, d.stocking_rate_ua_ha, d.daily_gain_g,
     d.ground_cover_speed, d.desiccation_ease, d.shade_tolerance, d.intercropping_ease,
-    d.seeding_rate_kg_spv_ha, d.target_plants_m2, d.sowing_depth_cm,
+    d.target_plants_m2, d.sowing_depth_cm,
     d.sources,
     d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
 FROM cultivars c
@@ -29,7 +29,7 @@ SELECT
     d.fertility_requirement, d.drought_tolerance, d.waterlogging_tolerance, d.cold_tolerance, d.spittlebug_resistance,
     d.dm_yield_t_ha_year, d.crude_protein_pct, d.stocking_rate_ua_ha, d.daily_gain_g,
     d.ground_cover_speed, d.desiccation_ease, d.shade_tolerance, d.intercropping_ease,
-    d.seeding_rate_kg_spv_ha, d.target_plants_m2, d.sowing_depth_cm,
+    d.target_plants_m2, d.sowing_depth_cm,
     d.sources,
     d.created_by AS details_created_by, d.updated_by AS details_updated_by, d.created_at AS details_created_at, d.updated_at AS details_updated_at
 FROM cultivars c

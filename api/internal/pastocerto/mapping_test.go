@@ -80,7 +80,6 @@ func TestMap_Piata(t *testing.T) {
 	rangeIs(t, "crude_protein_pct", v.CrudeProteinPct, "7", "10")
 	rangeIs(t, "stocking_rate_ua_ha", v.StockingRateUaHa, "1.2", "3.3")
 	rangeIs(t, "daily_gain_g", v.DailyGainG, "380", "720")
-	rangeIs(t, "seeding_rate_kg_spv_ha", v.SeedingRateKgSpvHa, "4", "6")
 	rangeIs(t, "target_plants_m2", v.TargetPlantsM2, "30", "50")
 	rangeIs(t, "sowing_depth_cm", v.SowingDepthCm, "3", "6")
 	if !v.Uses["feno"] || !v.Uses["silagem"] {
@@ -99,12 +98,10 @@ func TestMap_ALegumeLacksTheGrassFields(t *testing.T) {
 	if r.Values.Propagation == nil || *r.Values.Propagation != "seedlings" {
 		t.Errorf("propagation = %v, want seedlings", r.Values.Propagation)
 	}
-	for _, field := range []string{"seeding_rate_kg_spv_ha", "spittlebug_resistance"} {
-		if !slices.Contains(r.Missing, field) {
-			t.Errorf("missing = %v, want %s in it", r.Missing, field)
-		}
+	if !slices.Contains(r.Missing, "spittlebug_resistance") {
+		t.Errorf("missing = %v, want spittlebug_resistance in it", r.Missing)
 	}
-	if r.Values.SeedingRateKgSpvHa != nil {
+	if r.Values.SpittlebugResistance != nil {
 		t.Error("a missing field carries a value")
 	}
 }
@@ -212,8 +209,8 @@ func TestMap_AnUnreadableValueIsReportedRaw(t *testing.T) {
 		{Label: labelDrought, Value: "Depende do solo"},
 		{Label: labelProteinDry, Value: "7 a 8"},
 		{Label: labelProteinWet, Value: "alta"},
-		// Espaços no fim de um rótulo, como a taxa de semeadura tem no site ao vivo.
-		{Label: labelSeedingRate + " ", Value: "3 a 4"},
+		// Espaços no fim de um rótulo, como alguns têm no site ao vivo.
+		{Label: labelTargetPlants + " ", Value: "30 a 40"},
 	}
 	r, err := Map("https://www.pastocerto.com/details/1/x", pairs)
 	if err != nil {
@@ -229,7 +226,7 @@ func TestMap_AnUnreadableValueIsReportedRaw(t *testing.T) {
 	if r.Values.DroughtTolerance != nil || r.Values.CrudeProteinPct != nil {
 		t.Error("an unreadable value was filled")
 	}
-	rangeIs(t, "seeding_rate_kg_spv_ha", r.Values.SeedingRateKgSpvHa, "3", "4")
+	rangeIs(t, "target_plants_m2", r.Values.TargetPlantsM2, "30", "40")
 	if slices.Contains(r.Missing, "drought_tolerance") {
 		t.Error("an unreadable field is also listed as missing")
 	}

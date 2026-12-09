@@ -106,7 +106,6 @@ function cultivars(): CultivarWithDetailsResponse[] {
                 propagation: 'seed',
                 drought_tolerance: 4,
                 crude_protein_pct: { lower: '8', upper: '12' },
-                seeding_rate_kg_spv_ha: { lower: '3', upper: '5' },
                 sowing_depth_cm: { lower: '2', upper: '4' },
             },
         },
@@ -128,7 +127,6 @@ function cultivars(): CultivarWithDetailsResponse[] {
                 growth_cycle: 'anual',
                 propagation: 'seed',
                 drought_tolerance: 2,
-                seeding_rate_kg_spv_ha: { lower: '6', upper: '9' },
                 sowing_depth_cm: { lower: '1', upper: '3' },
             },
         },
@@ -227,7 +225,7 @@ describe('CultivarList flow', () => {
         })
         // Os detalhes da outra cultivar não podem vazar para o drawer aberto.
         expect(screen.queryByText('Feno')).not.toBeInTheDocument()
-        expect(screen.queryByText('6 a 9 kg SPV/ha')).not.toBeInTheDocument()
+        expect(screen.queryByText('1 a 3 cm')).not.toBeInTheDocument()
     })
 
     it('the primary button opens the calculator with the cultivar', async () => {

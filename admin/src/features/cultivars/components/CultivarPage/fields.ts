@@ -41,7 +41,6 @@ export const RANGES: Record<RangeKey, { label: DictKey; unit: DictKey; seasonal?
     crude_protein_pct: { label: 'cultivarsDetails.crudeProtein', unit: 'cultivarsDetails.unitProtein', seasonal: true },
     stocking_rate_ua_ha: { label: 'cultivarsDetails.stockingRate', unit: 'cultivarsDetails.unitStocking', seasonal: true },
     daily_gain_g: { label: 'cultivarsDetails.dailyGain', unit: 'cultivarsDetails.unitGain', seasonal: true },
-    seeding_rate_kg_spv_ha: { label: 'cultivarsDetails.seedingRate', unit: 'cultivarsDetails.unitSeeding' },
     target_plants_m2: { label: 'cultivarsDetails.targetPlants', unit: 'cultivarsDetails.unitPlants' },
     sowing_depth_cm: { label: 'cultivarsDetails.sowingDepth', unit: 'cultivarsDetails.unitCm' },
 };
@@ -64,7 +63,7 @@ export const GROUPS: { id: GroupId; title: DictKey; use?: CultivarUse; scales?: 
     },
     { id: "soilCover", title: 'cultivarPage.soilCoverCard', use: "cobertura_solo", scales: ["ground_cover_speed", "desiccation_ease"] },
     { id: "integration", title: 'cultivarPage.integrationCard', use: "integracao", scales: ["shade_tolerance", "intercropping_ease"] },
-    { id: "planting", title: 'cultivarPage.plantingCard', ranges: ["seeding_rate_kg_spv_ha", "target_plants_m2", "sowing_depth_cm"] },
+    { id: "planting", title: 'cultivarPage.plantingCard', ranges: ["target_plants_m2", "sowing_depth_cm"] },
 ];
 
 const DETAIL_LABELS: Record<string, DictKey> = {

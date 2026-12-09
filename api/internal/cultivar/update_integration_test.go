@@ -86,7 +86,6 @@ func seedDetails(t *testing.T, q *sqlc.Queries, actor uuid.UUID) sqlc.CultivarDe
 		DesiccationEase:       &n,
 		ShadeTolerance:        &n,
 		IntercroppingEase:     &n,
-		SeedingRateKgSpvHa:    r,
 		TargetPlantsM2:        r,
 		SowingDepthCm:         r,
 		Sources:               []DetailsSource{{Type: "embrapa", Title: &title, URL: &url, CheckedOn: &day}},
@@ -145,7 +144,7 @@ func TestUpdateCultivarDetails_AbsentFieldsClear(t *testing.T) {
 	}
 	for name, v := range map[string]*NumRange{
 		"yield": m.DmYieldTHaYear, "protein": m.CrudeProteinPct, "stocking": m.StockingRateUaHa, "gain": m.DailyGainG,
-		"seeding": m.SeedingRateKgSpvHa, "target": m.TargetPlantsM2, "depth": m.SowingDepthCm,
+		"target": m.TargetPlantsM2, "depth": m.SowingDepthCm,
 	} {
 		if v != nil {
 			t.Errorf("%s: an absent range must clear, got %+v", name, v)

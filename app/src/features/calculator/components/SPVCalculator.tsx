@@ -1,4 +1,4 @@
-import { Box, Button, Stack, Text, Grid } from '@chakra-ui/react'
+import { Box, Button, Stack, Text, Grid, useBreakpointValue } from '@chakra-ui/react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -16,6 +16,7 @@ import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
 import {
   type FormState,
+  type Result,
   NumericField,
   NumericFields,
   SPVResult,
@@ -77,6 +78,15 @@ export function SPVCalculator() {
     const prefersReducedMotion = useReducedMotion()
     // Limpo antes de cada execução para um resultado idêntico ser falado de novo.
     const [announcement, setAnnouncement] = useState('')
+    // Editar um campo invalida o resultado, mas o card fica, esmaecido: sumir com ele fechava a
+    // coluna lateral e jogava o form para o lado no desktop.
+    const [staleShown, setStaleShown] = useState<{ form: FormState; result: Result } | null>(null)
+    if (result && staleShown) setStaleShown(null)
+    const shown = result ? { form, result } : staleShown
+    const markStale = () => {
+        if (result) setStaleShown({ form, result })
+    }
+    const isSideColumn = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false
 
     const selectedCultivar = cultivars.find(c => c.name === form.cultivarName)
     const cultivarDetails = useCachedCultivarDetails(selectedCultivar?.id)
@@ -93,11 +103,17 @@ export function SPVCalculator() {
 
     const handleChange = (key: keyof FormState, value: string) => {
         if (key === 'cultivarName') {
-            selectCultivar(value)
+            handleCultivarSelect(value)
             return
         }
+        markStale()
         setForm({ ...form, [key]: value })
         setResult(null)
+    }
+
+    const handleCultivarSelect = (name: string) => {
+        markStale()
+        selectCultivar(name)
     }
 
     const handleStandardChange = (value: string) => {
@@ -109,6 +125,7 @@ export function SPVCalculator() {
             cultivarStandard: value,
             customPMS: needsCustomPMS ? (form.customPMS ?? '') : null,
         }
+        markStale()
         setForm(nextForm)
         setResult(null)
     }
@@ -117,6 +134,7 @@ export function SPVCalculator() {
         const snapshot = { form, result, areaInput }
         setSubmitAttempted(false)
         setFormGeneration(n => n + 1)
+        setStaleShown(null)
         clearForm()
         showUndoToast({
             title: t('calculator.formClearedToast'),
@@ -146,7 +164,8 @@ export function SPVCalculator() {
         setAnnouncement('')
         const newResult = calculate() ?? null
         if (newResult) {
-            shouldScrollRef.current = true
+            // Recalcular um card esmaecido na coluna lateral não move nada: ele já está à vista.
+            shouldScrollRef.current = !(staleShown && isSideColumn)
             maybeOfferInstall(t)
         }
     }
@@ -162,9 +181,11 @@ export function SPVCalculator() {
 
     const applyLoad = useEffectEvent((load: CalculatorLoad) => {
         if (load.kind === 'cultivar') {
-            selectCultivar(load.cultivarName)
+            handleCultivarSelect(load.cultivarName)
             return
         }
+        // Uma entrada carregada é outro cálculo, não uma edição deste.
+        setStaleShown(null)
         if (load.kind === 'restore') {
             const snapshot = { form, result, areaInput }
             const wasDirty = hasUserInput
@@ -279,19 +300,19 @@ export function SPVCalculator() {
 
     return (
         <Grid
-            templateColumns={{ base: 'minmax(0,1fr)', lg: result ? 'minmax(0,1fr) minmax(340px,420px)' : 'minmax(0,1fr)' }}
+            templateColumns={{ base: 'minmax(0,1fr)', lg: shown ? 'minmax(0,1fr) minmax(340px,420px)' : 'minmax(0,1fr)' }}
             gap={{ base: 0, lg: 6 }}
             alignItems="start"
-            maxWidth={{ lg: result ? '900px' : '560px', xl: result ? '1100px' : '560px', '2xl': result ? '1280px' : '560px' }}
+            maxWidth={{ lg: shown ? '900px' : '560px', xl: shown ? '1100px' : '560px', '2xl': shown ? '1280px' : '560px' }}
             mx={{ lg: 'auto' }}
         >
             <Box
                 minW={0}
                 // Um card só ganha borda diante de um par visível: no mobile a borda da tela é o
                 // limite, e no lg o form recua para o resultado ser o foco.
-                bg={{ base: 'transparent', lg: result ? 'surfaceContainer.low' : 'transparent' }}
+                bg={{ base: 'transparent', lg: shown ? 'surfaceContainer.low' : 'transparent' }}
                 borderRadius={{ lg: 'surface' }}
-                p={{ base: 0, lg: result ? 6 : 0 }}
+                p={{ base: 0, lg: shown ? 6 : 0 }}
             >
                 <Stack as="form" key={formGeneration} ref={formRef} onSubmit={handleCalculate} gap={3}>
                     <CultivarCombobox
@@ -299,7 +320,7 @@ export function SPVCalculator() {
                         value={form.cultivarName}
                         groups={cultivarGroups}
                         recentNames={recentNames}
-                        onChange={selectCultivar}
+                        onChange={handleCultivarSelect}
                         loading={cultivarsLoading}
                         errorText={requiredErrorFor(form.cultivarName)}
                     />
@@ -399,19 +420,20 @@ export function SPVCalculator() {
                 live region precisa já estar na árvore quando o texto muda. */}
             <Box role="status" srOnly>{announcement}</Box>
 
-            <Box ref={resultRef} minW={0} display={{ base: result ? 'block' : 'none', xl: result ? 'block' : 'none' }}>
-                {result && form && (
+            <Box ref={resultRef} minW={0} display={shown ? 'block' : 'none'}>
+                {shown && (
                     <SPVResult
-                        result={result}
-                        formState={form}
-                        weightPerHectare={form.weightPerHectare}
+                        result={shown.result}
+                        formState={shown.form}
+                        weightPerHectare={shown.form.weightPerHectare}
                         areaInput={areaInput}
                         onAreaChange={setAreaInput}
                         standards={standards}
                         onPdfDelivered={freezeHistory}
                         onAddToComparison={handleAddToComparison}
                         isComparisonFull={isComparisonFull}
-                        details={cultivarDetails}
+                        stale={!result}
+                        onRecalculate={handleCalculate}
                     />
                 )}
             </Box>

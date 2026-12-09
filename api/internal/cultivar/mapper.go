@@ -74,7 +74,6 @@ func ToDetailsResponse(m CultivarDetailsModel) CultivarDetailsResponse {
 		DesiccationEase:       m.DesiccationEase,
 		ShadeTolerance:        m.ShadeTolerance,
 		IntercroppingEase:     m.IntercroppingEase,
-		SeedingRateKgSpvHa:    numRangeToResponse(m.SeedingRateKgSpvHa),
 		TargetPlantsM2:        numRangeToResponse(m.TargetPlantsM2),
 		SowingDepthCm:         numRangeToResponse(m.SowingDepthCm),
 		Sources:               sources,
@@ -109,7 +108,6 @@ func FromDetailsDB(d sqlc.CultivarDetail) (CultivarDetailsModel, error) {
 		DesiccationEase:       d.DesiccationEase,
 		ShadeTolerance:        d.ShadeTolerance,
 		IntercroppingEase:     d.IntercroppingEase,
-		SeedingRateKgSpvHa:    numericRangeToModel(d.SeedingRateKgSpvHa),
 		TargetPlantsM2:        numericRangeToModel(d.TargetPlantsM2),
 		SowingDepthCm:         numericRangeToModel(d.SowingDepthCm),
 		Sources:               sources,
@@ -151,7 +149,6 @@ func ToDetailsCreateParams(m CultivarDetailsModel) (sqlc.CreateCultivarDetailsPa
 		DesiccationEase:       m.DesiccationEase,
 		ShadeTolerance:        m.ShadeTolerance,
 		IntercroppingEase:     m.IntercroppingEase,
-		SeedingRateKgSpvHa:    ToPgRange(m.SeedingRateKgSpvHa),
 		TargetPlantsM2:        ToPgRange(m.TargetPlantsM2),
 		SowingDepthCm:         ToPgRange(m.SowingDepthCm),
 		Sources:               sources,
@@ -183,7 +180,6 @@ func ToDetailsUpdateParams(m CultivarDetailsModel) (sqlc.UpdateCultivarDetailsPa
 		DesiccationEase:       m.DesiccationEase,
 		ShadeTolerance:        m.ShadeTolerance,
 		IntercroppingEase:     m.IntercroppingEase,
-		SeedingRateKgSpvHa:    ToPgRange(m.SeedingRateKgSpvHa),
 		TargetPlantsM2:        ToPgRange(m.TargetPlantsM2),
 		SowingDepthCm:         ToPgRange(m.SowingDepthCm),
 		Sources:               sources,
@@ -193,7 +189,7 @@ func ToDetailsUpdateParams(m CultivarDetailsModel) (sqlc.UpdateCultivarDetailsPa
 
 // FromDetailsRequest analisa e normaliza; opções, sinais e ordem das faixas ficam com validateDetails.
 func FromDetailsRequest(req *CultivarDetailsRequest, cultivarID, actorID uuid.UUID) (CultivarDetailsModel, error) {
-	ranges := make([]*NumRange, 7)
+	ranges := make([]*NumRange, 6)
 	for i, f := range []struct {
 		val  *NumericRangeRequest
 		name string
@@ -202,7 +198,6 @@ func FromDetailsRequest(req *CultivarDetailsRequest, cultivarID, actorID uuid.UU
 		{req.CrudeProteinPct, "crude_protein_pct"},
 		{req.StockingRateUaHa, "stocking_rate_ua_ha"},
 		{req.DailyGainG, "daily_gain_g"},
-		{req.SeedingRateKgSpvHa, "seeding_rate_kg_spv_ha"},
 		{req.TargetPlantsM2, "target_plants_m2"},
 		{req.SowingDepthCm, "sowing_depth_cm"},
 	} {
@@ -258,9 +253,8 @@ func FromDetailsRequest(req *CultivarDetailsRequest, cultivarID, actorID uuid.UU
 		CrudeProteinPct:       ranges[1],
 		StockingRateUaHa:      ranges[2],
 		DailyGainG:            ranges[3],
-		SeedingRateKgSpvHa:    ranges[4],
-		TargetPlantsM2:        ranges[5],
-		SowingDepthCm:         ranges[6],
+		TargetPlantsM2:        ranges[4],
+		SowingDepthCm:         ranges[5],
 		Sources:               sources,
 		CreatedBy:             actorID,
 		UpdatedBy:             actorID,
@@ -319,7 +313,6 @@ func FromWithDetailsRow(row sqlc.GetCultivarWithDetailsByIDRow) (CultivarWithDet
 		DesiccationEase:       row.DesiccationEase,
 		ShadeTolerance:        row.ShadeTolerance,
 		IntercroppingEase:     row.IntercroppingEase,
-		SeedingRateKgSpvHa:    numericRangeToModel(row.SeedingRateKgSpvHa),
 		TargetPlantsM2:        numericRangeToModel(row.TargetPlantsM2),
 		SowingDepthCm:         numericRangeToModel(row.SowingDepthCm),
 		Sources:               sources,

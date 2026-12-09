@@ -78,7 +78,6 @@ export const RANGE_KEYS = [
   "crude_protein_pct",
   "stocking_rate_ua_ha",
   "daily_gain_g",
-  "seeding_rate_kg_spv_ha",
   "target_plants_m2",
   "sowing_depth_cm",
 ] as const;
