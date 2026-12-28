@@ -282,6 +282,8 @@ describe('StandardsPage flow', () => {
         await screen.findByText('Nenhum padrão cadastrado ainda.')
 
         const brandSelect = container.querySelector('select') as HTMLSelectElement
+        // As marcas chegam depois do estado vazio, e escolher uma opção ausente não faz nada.
+        await waitFor(() => expect(brandSelect.querySelector('option[value="brand-1"]')).not.toBeNull())
         fireEvent.change(brandSelect, { target: { value: 'brand-1' } })
 
         // O botão da barra e o estado vazio oferecem os dois.

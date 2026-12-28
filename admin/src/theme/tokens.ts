@@ -127,6 +127,13 @@ export const tokens = {
 
   // Para transições de hover, foco e cor que devem ficar em CSS. O que é espacial usa as
   // springs de ./springs.ts.
+  // O Chakra deixa a seta nestes quatro; aqui tudo que se clica mostra a mão.
+  cursor: {
+    option: { value: "pointer" },
+    menuitem: { value: "pointer" },
+    checkbox: { value: "pointer" },
+    radio: { value: "pointer" },
+  },
   durations: {
     quick: { value: "150ms" },
     standard: { value: "250ms" },

@@ -123,8 +123,7 @@ parseadas").
 Detalhes guardam **só valores publicados**, rastreáveis a uma fonte: usos, ciclo,
 propagação, nove níveis O5 (1 = baixa … 5 = alta), seis faixas `numrange` e `sources`,
 lista jsonb ordenada de `{type, title, url, checked_on}`, no máximo 10, `type` em
-`embrapa`/`unipasto`/`other`. A primeira é a principal ("Embrapa recomenda …" na meta de
-plantas); a ordem
+`embrapa`/`unipasto`/`other`. A primeira é a principal; a ordem
 do dono é Embrapa, Unipasto, o resto. Sem texto livre, nada se traduz; o DeepL saiu.
 `PATCH` substitui os detalhes como enviados.
 

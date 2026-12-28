@@ -30,6 +30,10 @@ const config = defineConfig({
       boxSizing: "border-box",
       colorScheme: { _light: "light", _dark: "dark" },
     },
+    // O navegador dá a seta a botões e rótulos, e nada sob o mouse parecia clicável.
+    "button:not(:disabled), label[data-part='item']:not([data-disabled]), label[data-part='root']:not([data-disabled])": {
+      cursor: "pointer",
+    },
     // Verde aqui apesar de reservado em outros lugares: anel de foco é estado, não
     // decoração. Só focus-visible: um clique de mouse não pode ganhar anel.
     "*:focus-visible": {

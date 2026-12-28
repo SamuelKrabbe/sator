@@ -10,6 +10,17 @@ afterEach(async () => {
   await new Promise((resolve) => setTimeout(resolve, 0))
 })
 
+// O cache do teste anterior aparecia antes da resposta do servidor: no CI, mais lento, o menu
+// abria num card velho que sumia em seguida. openDB fecha a conexão no versionchange.
+afterEach(async () => {
+  const databases = await indexedDB.databases()
+  await Promise.all(databases.map(({ name }) => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(name!)
+    request.onsuccess = () => resolve()
+    request.onerror = () => reject(request.error)
+  })))
+})
+
 // Nenhum teste pode chegar à rede: uma rejeição que cai após o fim do arquivo fica sem tratamento
 // e mata o worker. Um teste que precisa de resposta faz o próprio stub de fetch.
 globalThis.fetch = (() =>

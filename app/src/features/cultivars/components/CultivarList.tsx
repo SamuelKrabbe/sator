@@ -159,12 +159,15 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect,
             // Uma coluna no lg: ali o painel de detalhes já leva 400px da janela.
             width={{ base: '100%', md: 'calc(50% - 6px)', lg: '100%', xl: 'calc(50% - 6px)' }}
             borderRadius="surface"
-            bg={isCurrent ? 'secondaryContainer' : 'surface'}
+            bg="surface"
             border="1px solid"
             borderColor={isCurrent ? 'primary' : 'border'}
+            // Borda grossa em vez de fundo verde, que brigava com o cinza dos blocos. Sombra
+            // interna: o card não muda de tamanho e o outline fica livre para o foco.
+            boxShadow={isCurrent ? 'inset 0 0 0 1px {colors.primary}' : undefined}
             cursor="pointer"
             transition="all 0.15s ease"
-            _hover={{ borderColor: "primary", boxShadow: "popover" }}
+            _hover={{ borderColor: "primary", boxShadow: isCurrent ? undefined : "popover" }}
             _active={{
                 transform: "scale(0.98)",
                 bg: "border",

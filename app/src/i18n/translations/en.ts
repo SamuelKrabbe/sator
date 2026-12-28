@@ -91,8 +91,6 @@ export const en = {
     quantityModeLabel: 'How to set the seeding rate',
     requiredWeight: 'Seeding rate needed: {{value}} kg/ha',
     targetHelper: 'We work out the kg/ha needed to reach this target.',
-    sourceRecommends: '{{source}} recommends {{range}}',
-    applyTarget: 'Use {{value}}',
     targetValue: '{{value}} plants / {{unit}}',
     pricePerKgLabel: 'Price per kg ({{currencySymbol}})',
     calculateButton: 'Calculate',

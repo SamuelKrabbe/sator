@@ -22,6 +22,10 @@ const config = defineConfig({
       boxSizing: "border-box",
       colorScheme: { _light: "light", _dark: "dark" },
     },
+    // O navegador dá a seta a botões e rótulos, e nada sob o mouse parecia clicável.
+    "button:not(:disabled), label[data-part='item']:not([data-disabled]), label[data-part='root']:not([data-disabled])": {
+      cursor: "pointer",
+    },
     "[data-part='badge']": {
       colorScheme: { _light: "light", _dark: "dark" },
     },

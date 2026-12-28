@@ -156,10 +156,11 @@ manual *Deploy Latest Commit*, to ever ship.
   mid-file and killed the worker — `app-ci` red on every run 2026-08-15 →
   2026-10-09, `64 passed (65)`, while local runs finished first and stayed green.
 - **A sync query or assertion racing an async write passes locally and fails only
-  on CI's slower runner** — six so far (a fetch, a portalled `PageActions` commit
+  on CI's slower runner** — seven so far (a fetch, a portalled `PageActions` commit
   twice, a 5000ms default on a heavy sequence, a `sessionStorage` seed clobbered
-  by a persist effect, an `aria-describedby` read before its text mounts; listed
-  in `docs/STATUS.md`). Ask what write the assertion races; never add a retry.
+  by a persist effect, an `aria-describedby` read before its text mounts, the
+  previous test's IndexedDB cache, wiped by `admin/`'s `setup.ts`; listed in
+  `docs/STATUS.md`). Ask what write the assertion races; never add a retry.
 - `app/` is offline-first (IndexedDB, `src/lib/db`); a `DB_VERSION` bump is what
   creates a store. Brand-scoped stores stamp `sessionBrandId` and treat a
   mismatch as a cache miss. **Cached records predate fields added since.**

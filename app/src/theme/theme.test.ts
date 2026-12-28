@@ -339,6 +339,27 @@ describe('theme system', () => {
     expect(JSON.stringify(system.getGlobalCss())).not.toContain('"animation":"none"')
   })
 
+  // O navegador dá a seta a <button> e a <label>, e o recipe do Chakra a item de lista: metade dos
+  // controles não parecia clicável sob o mouse.
+  it('shows the hand over everything clickable', () => {
+    for (const name of ['option', 'menuitem', 'checkbox', 'radio']) {
+      expect(system.token(`cursor.${name}`)).toBe('pointer')
+    }
+    type Css = Record<string, Record<string, unknown>>
+    const base = (system.getGlobalCss() as Record<string, unknown>)['@layer base'] as Css
+    const selectors = Object.entries(base).filter(([, rule]) => rule.cursor === 'pointer').map(([key]) => key.replaceAll('&', ''))
+    const matches = (html: string) => {
+      const host = document.createElement('div')
+      host.innerHTML = html
+      return selectors.some((selector) => host.firstElementChild?.matches(selector))
+    }
+    expect(matches('<button></button>')).toBe(true)
+    expect(matches('<label data-scope="segment-group" data-part="item"></label>')).toBe(true)
+    expect(matches('<button disabled></button>')).toBe(false)
+    expect(matches('<label data-scope="segment-group" data-part="item" data-disabled></label>')).toBe(false)
+    expect(matches('<label data-scope="field" data-part="label"></label>')).toBe(false)
+  })
+
   it('guards the landscape notch on the root element', () => {
     const rule = JSON.stringify(system.getGlobalCss())
     expect(rule).toContain('env(safe-area-inset-left)')

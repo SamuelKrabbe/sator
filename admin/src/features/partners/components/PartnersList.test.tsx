@@ -363,7 +363,8 @@ describe('PartnersList flow', () => {
         const testUser = userEvent.setup()
 
         // Aqui getPartners só é chamado na sincronização de bootstrap: uma segunda chamada
-        // significaria que o refetch() removido voltou.
+        // significaria que o refetch() removido voltou. O card só existe depois dela.
+        await screen.findByText(activePartner.name)
         getPartnersMock.mockClear()
 
         await deactivate(testUser)

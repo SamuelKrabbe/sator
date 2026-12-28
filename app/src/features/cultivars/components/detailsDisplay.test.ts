@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CultivarDetailsResponse, DetailsSource } from '@/features/cultivars'
 import { dictionaries, interpolate, lookup, type DictKey } from '@/i18n'
-import { sourceLine, sourceName } from './detailsDisplay'
+import { sourceLine } from './detailsDisplay'
 
 const t = (key: DictKey, params?: Record<string, string | number>) => interpolate(lookup(dictionaries.pt, key), params)
 
@@ -11,20 +11,6 @@ const src = (type: DetailsSource['type'], title: string | null = null, checked_o
     title,
     url: null,
     checked_on,
-})
-
-describe('sourceName', () => {
-    it('names the first source only', () => {
-        expect(sourceName(withSources([src('unipasto'), src('embrapa')]), t)).toBe('Unipasto')
-        expect(sourceName(withSources([src('embrapa', 'Pasto Certo'), src('other', 'Boletim')]), t)).toBe('Embrapa')
-        expect(sourceName(withSources([src('other', ' Boletim Matsuda '), src('embrapa')]), t)).toBe('Boletim Matsuda')
-    })
-
-    it('falls back to a generic reference when there is no source', () => {
-        expect(sourceName(withSources([]), t)).toBe('Outra referência')
-        expect(sourceName(withSources([src('other')]), t)).toBe('Outra referência')
-        expect(sourceName(withSources(), t)).toBe('Outra referência')
-    })
 })
 
 describe('sourceLine', () => {

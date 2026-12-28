@@ -254,11 +254,11 @@ testa uma correção A/B sem deploy.
 
 ## Testes e CI
 
-### Corridas assíncronas no CI (seis até agora)
+### Corridas assíncronas no CI (sete até agora)
 
 Uma query ou asserção síncrona contra algo que um portal, fetch ou effect escreve
-passa local e perde a corrida no runner mais lento do CI. Nenhuma reproduziu
-local; o argumento é o mecanismo, não as rodadas. Pergunte qual escrita a
+passa local e perde a corrida no runner mais lento do CI. Só a sétima reproduziu
+local; nas outras o argumento é o mecanismo, não as rodadas. Pergunte qual escrita a
 asserção disputa. Nunca adicione retry.
 
 1. **Um fetch.** `app/` `CultivarList.test.tsx` "renders cultivar cards and opens
@@ -277,12 +277,13 @@ asserção disputa. Nunca adicione retry.
    `emptyForm.cultivarName`, não uma chave ausente.
 6. **`aria-describedby` lido antes do texto montar.**
 
-Parente próximo: `CodesList > badges a test code` (2026-10-30). O
-`fake-indexeddb` sobrevive ao teste, o `PartnersProvider` pintou o `4321` em
-cache do teste anterior e o `findByText('4321')` resolveu na linha velha. O
-arquivo agora limpa os três stores de parceiros no `beforeEach`. A conexão
-`openDB` em cache impede um reset global no `setup.ts`; todo arquivo que afirma
-dados sincronizados depois de uma pintura em cache tem a mesma exposição.
+7. **Cache do teste anterior.** O `fake-indexeddb` sobrevive ao teste, e o
+   `PartnersProvider` pinta o cache antes da resposta do servidor. Em
+   `CodesList > badges a test code` (2026-10-30) o `findByText('4321')` resolveu
+   na linha velha; em `PartnersList > reactivates in one tap` (2026-12-28) o menu
+   abriu no card velho, que sumiu, e o deploy da API 5.35.1 foi pulado. Este
+   reproduz local: atrase o `getPartnersMock` em 150ms. O `setup.ts` do `admin/`
+   apaga os bancos depois de cada teste.
 
 ### Corridas que só existem no jsdom
 

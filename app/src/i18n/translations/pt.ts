@@ -89,8 +89,6 @@ export const pt = {
     quantityModeLabel: 'Como informar a quantidade',
     requiredWeight: 'Quantidade necessária: {{value}} kg/ha',
     targetHelper: 'Calculamos os kg/ha necessários para chegar a esta meta.',
-    sourceRecommends: '{{source}} recomenda {{range}}',
-    applyTarget: 'Usar {{value}}',
     targetValue: '{{value}} plantas / {{unit}}',
     pricePerKgLabel: 'Preço por kg ({{currencySymbol}})',
     calculateButton: 'Calcular resultados',

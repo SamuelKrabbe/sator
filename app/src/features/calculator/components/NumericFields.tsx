@@ -1,12 +1,6 @@
-import { Box, Button, Field, Flex, SegmentGroup, SimpleGrid, Stack, Text } from '@chakra-ui/react'
-import { MdCheck } from 'react-icons/md'
+import { Box, Field, SegmentGroup, SimpleGrid, Text } from '@chakra-ui/react'
 import type { FieldValidator, FormState } from '@/features/calculator'
-import { NumericField, formatInputNumber, targetSuggestions, validatePercentRange, validatePositive } from '@/features/calculator'
-import type { CultivarDetailsResponse } from '@/features/cultivars'
-import { formatRange } from '@/features/cultivars/components/formatRange'
-import { sourceName } from '@/features/cultivars/components/detailsDisplay'
-import { parseNumber } from '@/utils/numbers'
-import { toLocaleFormat } from '@/utils/formatting'
+import { NumericField, validatePercentRange, validatePositive } from '@/features/calculator'
 import { useLanguage } from '@/i18n'
 import { NewBadge, useNewBadge } from '@/features/whatsNew'
 
@@ -19,8 +13,6 @@ interface FormFieldsProps {
 }
 
 interface QuantityFieldsProps extends FormFieldsProps {
-    /** Detalhes em cache da cultivar selecionada, para a meta de plantio publicada. */
-    details?: CultivarDetailsResponse | null;
     /** No desktop o modo divide a linha com o método, então leva um rótulo como os vizinhos. */
     modeLabelled?: boolean;
 }
@@ -32,52 +24,6 @@ interface FieldSpec {
     validate: FieldValidator;
     last?: boolean;
     helperText?: string;
-}
-
-// Aplicado só num toque: um vendedor que digitou uma meta nunca pode vê-la trocada em silêncio.
-function TargetSuggestion({ form, details, onApply }: {
-    form: FormState;
-    details: CultivarDetailsResponse;
-    onApply: (value: string) => void;
-}) {
-    const { t, language, locale } = useLanguage();
-    const range = formatRange(details.target_plants_m2, t('cultivars.unitPlants'), locale, t);
-    if (!range) return null;
-    const values = targetSuggestions(details.target_plants_m2, form, language);
-    const current = parseNumber(form.plantTarget, language);
-    return (
-        <Stack gap={2}>
-            <Text textStyle="bodySm" color="muted">
-                {t('calculator.sourceRecommends', { source: sourceName(details, t), range })}
-            </Text>
-            {values.length > 0 && (
-                <Flex wrap="wrap" gap={2}>
-                    {values.map((value) => {
-                        const selected = current === value;
-                        return (
-                            <Button
-                                key={value}
-                                type="button"
-                                size="sm"
-                                minH={12}
-                                borderRadius="control"
-                                variant="outline"
-                                borderColor={selected ? 'secondaryContainer' : 'outline'}
-                                bg={selected ? 'secondaryContainer' : 'transparent'}
-                                color={selected ? 'onSecondaryContainer' : 'text'}
-                                textStyle="label"
-                                aria-pressed={selected}
-                                onClick={() => onApply(formatInputNumber(value, language))}
-                            >
-                                {selected && <MdCheck aria-hidden="true" />}
-                                {t('calculator.applyTarget', { value: toLocaleFormat(value, locale, 0, 1) })}
-                            </Button>
-                        );
-                    })}
-                </Flex>
-            )}
-        </Stack>
-    );
 }
 
 function FormField({ field, form, onUpdate, showErrors }: FormFieldsProps & { field: FieldSpec }) {
@@ -125,7 +71,7 @@ export function LotFields(props: FormFieldsProps) {
     );
 }
 
-export function QuantityFields({ details, modeLabelled = false, ...props }: QuantityFieldsProps) {
+export function QuantityFields({ modeLabelled = false, ...props }: QuantityFieldsProps) {
     const { form, onUpdate } = props;
     const { t, language } = useLanguage();
     const { markUsed } = useNewBadge('plantTarget');
@@ -198,12 +144,9 @@ export function QuantityFields({ details, modeLabelled = false, ...props }: Quan
                 </SegmentGroup.Root>
             </Field.Root>
             <SimpleGrid gridColumn={{ lg: '1 / -1' }} columns={{ base: 1, lg: 2 }} gap={3} alignItems="start">
-                <Stack gap={3} minW={0}>
+                <Box minW={0}>
                     <FormField key={quantityField.id} field={quantityField} {...props} />
-                    {isTarget && details && (
-                        <TargetSuggestion form={form} details={details} onApply={(value) => onUpdate('plantTarget', value)} />
-                    )}
-                </Stack>
+                </Box>
                 <Box minW={0}>
                     <FormField field={priceField} {...props} />
                 </Box>

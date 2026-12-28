@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { focusAndScrollIntoView, scrollPageToTop } from '@/utils/dom'
 import { FormSelect } from '@/components/common'
 import { showUndoToast, toaster } from '@/components/ui'
-import { useCachedCultivarDetails, useCultivars } from '@/features/cultivars'
+import { useCultivars } from '@/features/cultivars'
 import { useHistoryEntries } from '@/features/history/hooks/useHistoryEntries'
 import { recentCultivarNames } from '@/features/history/utils/recentCultivars'
 import { maybeOfferInstall } from '@/features/install/installToast'
@@ -94,7 +94,6 @@ export function SPVCalculator() {
     const formId = useId()
 
     const selectedCultivar = cultivars.find(c => c.name === form.cultivarName)
-    const cultivarDetails = useCachedCultivarDetails(selectedCultivar?.id)
     // Editável quando não há registro em que se apoiar. Recalculado do form e dos padrões,
     // não da nulidade de customPMS, para uma troca de cultivar continuar correta.
     const isCustom = isCustomStandard(form, selectedCultivar, standards)
@@ -419,7 +418,7 @@ export function SPVCalculator() {
 
     const lotFields = <LotFields form={form} onUpdate={handleChange} showErrors={submitAttempted} />
     const quantityFields = (
-        <QuantityFields form={form} onUpdate={handleChange} showErrors={submitAttempted} details={cultivarDetails} modeLabelled={isTwoPane} />
+        <QuantityFields form={form} onUpdate={handleChange} showErrors={submitAttempted} modeLabelled={isTwoPane} />
     )
 
     const resultCard = shown && (

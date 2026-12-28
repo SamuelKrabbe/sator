@@ -88,14 +88,16 @@ export function Header() {
         >
             <ToggleTip
                 content={t('header.tooltip')}
+                positioning={{ placement: 'bottom-start' }}
                 contentProps={{
                     maxW: "280px",
                     textAlign: "center"
                 }}
             >
               {/* Um botão, não uma div, senão a dica fica inalcançável pelo teclado; um span, porque
-                  um heading não cabe dentro de um botão. */}
-              <HStack as="button" gap={{ base: 1, sm: 2 }} align="center" alignSelf="stretch" minW={0} flex="1 1 auto" overflow="hidden" cursor="pointer">
+                  um heading não cabe dentro de um botão. Só da largura do nome: esticado, a dica
+                  centrava no cabeçalho inteiro, longe dele. */}
+              <HStack as="button" gap={{ base: 1, sm: 2 }} align="center" alignSelf="stretch" minW={0} flex="0 1 auto" overflow="hidden" cursor="pointer">
                   <Text as="span" textStyle="sectionTitle" color="primary" lineHeight="shorter" truncate>
                     {__APP_NAME__}
                   </Text>

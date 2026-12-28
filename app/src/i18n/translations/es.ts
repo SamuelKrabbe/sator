@@ -91,8 +91,6 @@ export const es = {
     quantityModeLabel: 'Cómo indicar la densidad',
     requiredWeight: 'Densidad necesaria: {{value}} kg/ha',
     targetHelper: 'Calculamos los kg/ha necesarios para alcanzar esta meta.',
-    sourceRecommends: '{{source}} recomienda {{range}}',
-    applyTarget: 'Usar {{value}}',
     targetValue: '{{value}} plantas / {{unit}}',
     pricePerKgLabel: 'Precio por kg ({{currencySymbol}})',
     calculateButton: 'Calcular resultados',

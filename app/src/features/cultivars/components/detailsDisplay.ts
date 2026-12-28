@@ -80,18 +80,6 @@ function sourceLabel(source: DetailsSource, t: Translate): string {
 }
 
 /**
- * Quem responde por um número, como em "Embrapa recomenda …": a fonte primária. Um registro
- * em cache de antes de `sources` não tem nenhuma.
- */
-export function sourceName(details: CultivarDetailsResponse, t: Translate): string {
-    const first = details.sources?.[0]
-    if (!first) return t('cultivars.sourceOther')
-    if (first.type === 'embrapa') return t('cultivars.sourceEmbrapa')
-    if (first.type === 'unipasto') return t('cultivars.sourceUnipasto')
-    return first.title?.trim() || t('cultivars.sourceOther')
-}
-
-/**
  * "Fonte: Embrapa – Pasto Certo, consultado em 10/2026" para uma fonte, "Fontes: A (10/2026); B"
  * para várias; null quando não há o que citar.
  */
