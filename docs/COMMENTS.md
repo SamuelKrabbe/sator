@@ -1,7 +1,7 @@
 # Comentários e documentação
 
-Regras para todo comentário em `api/`, `app/`, `admin/` e `reader/` e para os
-Markdown de `docs/`. Seguem os guias de estilo do Google para Go, TypeScript e
+Regras para todo comentário em `api/`, `app/`, `admin/`, `reader/` e `backup/`
+e para os Markdown de `docs/`. Seguem os guias de estilo do Google para Go, TypeScript e
 documentação.
 
 ## Idioma

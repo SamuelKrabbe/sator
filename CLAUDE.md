@@ -3,7 +3,7 @@
 Sator: SPV (Sementes Puras Viáveis) calculator for agri clients. Monorepo, **no
 shared package** — `api/` (Go, source of truth for business rules), `app/`
 (customer PWA), `admin/` (staff console), `reader/` (Pasto Certo page reader for
-`api/`), `docs/`.
+`api/`), `backup/` (nightly encrypted dump, Railway cron), `docs/`.
 
 Docs are pt-BR: `docs/HANDOFF.md` (whole system), a README per component,
 `docs/STATUS.md` (branch state, open debt, the *why* behind these rules),

@@ -15,6 +15,7 @@ que o ambiente de dev publica e recebe fast-forward de `main`.
 admin/            # console da equipe (React + Vite)
 api/              # API REST e regras de negócio (Go)
 app/              # aplicação do cliente (React + Vite)
+backup/           # backup diário e cifrado do banco e dos logos (Go)
 docs/             # HANDOFF.md, STATUS.md, documentos legais
 reader/           # lê páginas do Pasto Certo em Chromium headless para a api/ (Go)
 run               # sobe Postgres, api/, app/ e admin/ juntos
@@ -35,6 +36,7 @@ convenções são paralelas, não comuns, de propósito.
   marcas, padrões de PMS por marca, usuários, papéis e logos.
 - **`reader/`**: serviço interno que a API chama para ler uma página do Pasto Certo da
   Embrapa, que só um navegador renderiza. Não tem regra de negócio.
+- **`backup/`**: job noturno que salva banco e logos, cifrados, num bucket separado.
 
 ## Rodando
 
@@ -58,7 +60,7 @@ redeploy dos frontends.
 ## Stack
 
 React 19, TypeScript, Vite e Chakra UI 3 nos frontends; Go, PostgreSQL, sqlc, Goose e JWT
-no backend. Deploy no Railway (API, banco e `reader/`) e na Vercel (os dois frontends),
+no backend. Deploy no Railway (API, banco, `reader/` e `backup/`) e na Vercel (os dois frontends),
 com Cloudflare R2 para imagens, Resend para e-mail e MaxMind para geolocalização.
 
 ## Documentação
@@ -67,8 +69,8 @@ Documentação em português do Brasil, conforme `docs/COMMENTS.md`.
 
 - **`docs/HANDOFF.md`: o sistema inteiro.** Regras de negócio, os dois sistemas de auth,
   eventos, deploy e runbook, para quem chega sem contexto. Comece aqui.
-- `api/README.md`, `app/README.md`, `admin/README.md`, `reader/README.md`: comandos,
-  configuração e armadilhas de cada componente.
+- `api/README.md`, `app/README.md`, `admin/README.md`, `reader/README.md`,
+  `backup/README.md`: comandos, configuração e armadilhas de cada componente.
 - `docs/STATUS.md`: estado das branches, dívida aberta e planos estacionados.
 - `docs/COMMENTS.md`: a regra de comentários e documentação do código todo.
 - `docs/relatorio-tecnico-sator.md`: relatório técnico para os interessados.

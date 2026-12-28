@@ -19,6 +19,7 @@ sementes viáveis e plantas estabelecidas por m² e por metro linear, e custo po
 - **`api/`**: Go. Fonte da verdade de toda regra abaixo. Os frontends espelham regras
   pela interface; nunca são donos de uma.
 - **`reader/`**: lê páginas do Pasto Certo em Chromium headless para a `api/` (§2.5).
+- **`backup/`**: job noturno que salva banco e logos, cifrados, em outro bucket (§6).
 
 Cliente não tem conta. Um **código** (um parceiro vendedor vendendo uma marca) entra com
 quatro dígitos, e essa sessão é a identidade de tudo no `app/`. Vários parceiros podem
@@ -446,6 +447,7 @@ test ./...` verde **não** significa que os caminhos transacionais rodaram.
 | --- | --- | --- |
 | `api/` | Railway, de `api/Dockerfile` | Migrações no comando de pré-deploy |
 | `reader/` | Railway, só rede privada | Raiz `/reader`, watch path `/reader/**` |
+| `backup/` | Railway, cron diário | Raiz `/backup`, watch path `/backup/**`; só produção |
 | `app/`, `admin/` | Vercel, um `vercel.json` cada | Rewrite de SPA e headers de segurança |
 | Banco | Postgres no Railway | Migrações Goose |
 | Object storage | Cloudflare R2 | MinIO local |
@@ -502,6 +504,14 @@ Chromium falhou (`net::ERR_*` no log do reader); o site caiu, não nós.
 vendedor, encerra o acesso na próxima requisição ou refresh, em todo aparelho. Desativar
 o *dono* da marca não. Trocar o código com a caixa de revogação marcada encerra toda
 sessão na próxima requisição, inclusive access tokens já emitidos.
+
+**Perda ou corrupção do banco ou dos logos.** Restaure o backup da última noite num banco
+novo, nunca por cima do defeituoso: `backup/README.md`, "Restaurar". Precisa da chave
+privada do age, que não está na Railway nem na Cloudflare. Perde-se o que entrou desde a
+última madrugada.
+
+**Chegou "Backup do Sator FALHOU", ou não chegou o e-mail do dia 1º.**
+`backup/README.md`, "Se falhar".
 
 **Alguém precisa de conta de staff.** Convites saem do `admin/`. O primeiro superusuário
 nasce no boot de `SUPERUSER_EMAIL` / `SUPERUSER_PASSWORD`. Não há cadastro público e

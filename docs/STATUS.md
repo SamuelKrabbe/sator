@@ -15,16 +15,17 @@ passagem do sistema é o `docs/HANDOFF.md`, não este.
 
 ## Pendências do dono e de operação
 
-- **Não existe backup do banco.** O plano Hobby da Railway não tira snapshot de
-  volume. O Postgres de produção é a única cópia de parceiros, códigos e padrões.
+- **O backup diário ainda não está ligado.** O plano Hobby da Railway não tira
+  snapshot de volume. O job está em `backup/`, e o bucket e os tokens foram criados
+  em 2026-12-28. Falta o serviço na Railway e a primeira execução real, com
+  restauração (`backup/README.md`, "Configurar"). Até lá só existem dumps
+  manuais, o último de 2026-12-28.
 - **Serviço `reader`.** Existe na Railway (root `/reader`, branch `development`,
   rede privada). `dev-sator-api` e `sator-api` têm `READER_URL` e `READER_TOKEN`.
-  Uma leitura real do Pasto Certo pelo proxy na Railway
-  ainda não foi feita.
-- **Variáveis da DeepL.** `DEEPL_*` e `TRANSLATION_TIMEOUT` saem do dev quando um
-  preenchimento funcionar lá, e de produção agora que a 5.30 roda na `main`.
-- **A política de privacidade ainda cita a DeepL** como operadora. O texto
-  depende de decisão do dono.
+  Em 2026-12-28 o preenchimento da BRS Piatã funcionou no admin do dev.
+- **A política de privacidade ainda cita a DeepL** como operadora, e não diz que
+  dados apagados seguem até 30 dias nos backups. O texto depende de decisão do
+  dono.
 - **Fontes da Aruana.** Recadastrar os sete links de referência no formato da
   5.33.
 - **Códigos de teste.** Marcar os códigos do dono como teste no console. Depois
