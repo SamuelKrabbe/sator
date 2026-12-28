@@ -59,5 +59,5 @@ abaixo.
 - A exportação CSV é exclusiva de superusuários e protege contra injeção de fórmula em
   planilha.
 - O tratamento segue a seção 6 da política: os provedores de hospedagem e armazenamento
-  estão listados ali, incluindo a base para a transferência internacional (art. 33, II).
+  estão listados ali, incluindo a base para a transferência internacional (art. 33, IX).
 - Os titulares dos dados podem pedir esta avaliação pelo canal da seção 16 da política.

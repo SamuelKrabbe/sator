@@ -1,6 +1,6 @@
 # Política de Privacidade
 
-**Última atualização:** 19 de outubro de 2026
+**Última atualização:** 28 de dezembro de 2026
 
 ## 1. Apresentação
 
@@ -147,7 +147,7 @@ Nos termos dos arts. 7º e 9º da LGPD, cada finalidade de tratamento tem uma ba
 | Autenticação, controle de permissões, manutenção de sessões e recuperação de acesso | Legítimo interesse (art. 7º, IX) do Controlador e das empresas clientes em prestar e utilizar o serviço contratado; execução de contrato (art. 7º, V), quando o próprio usuário for parte do contrato com o Controlador |
 | Geração de relatórios e demais funcionalidades contratadas | Legítimo interesse (art. 7º, IX) do Controlador e das empresas clientes em prestar e utilizar o serviço contratado; execução de contrato (art. 7º, V), quando o próprio usuário for parte do contrato com o Controlador |
 | Conservação de registros de acesso a aplicações de internet | Cumprimento de obrigação legal (art. 7º, II), conforme o art. 15 do Marco Civil da Internet (Lei nº 12.965/2014) |
-| Prevenção a fraudes, segurança dos sistemas e dos titulares e auditoria | Legítimo interesse (art. 7º, IX) |
+| Prevenção a fraudes, segurança dos sistemas e dos titulares, cópias de segurança e auditoria | Legítimo interesse (art. 7º, IX) |
 | Suporte técnico e melhoria contínua dos aplicativos | Legítimo interesse (art. 7º, IX) |
 | Análise estatística de utilização e planejamento comercial | Legítimo interesse (art. 7º, IX), utilizando preferencialmente informações agregadas |
 | Registro de negociações (seção 3.2) e acompanhamento comercial da atividade dos vendedores e das marcas | Legítimo interesse (art. 7º, IX) |
@@ -169,15 +169,14 @@ Os dados são processados por prestadores de serviços necessários ao funcionam
 | --- | --- |
 | Railway | Hospedagem da aplicação e do banco de dados |
 | Vercel | Hospedagem das interfaces e, no aplicativo Sator, métricas de uso por meio do Vercel Analytics |
-| Cloudflare R2 | Armazenamento dos logotipos e das fotos de perfil dos usuários do Sator Admin |
+| Cloudflare R2 | Armazenamento dos logotipos, das fotos de perfil dos usuários do Sator Admin e das cópias de segurança cifradas (seção 7) |
 | Resend | Envio, por e-mail, de convites de acesso, de mensagens de redefinição de senha e das mensagens de feedback destinadas ao suporte |
 | Google (Gmail) | Caixa de e-mail do suporte e do Encarregado, que recebe as mensagens de feedback e as comunicações enviadas ao endereço da seção 16 |
 | MaxMind | Fornecimento da base de dados GeoLite2; a consulta ocorre localmente e nenhum dado de usuário é transmitido à MaxMind |
-| DeepL | Tradução automática das descrições de cultivares cadastradas no Sator Admin; nenhum dado pessoal é enviado à DeepL |
 
 ### 6.1 Transferência internacional de dados
 
-**Todos os fornecedores acima estão sediados nos Estados Unidos da América**, exceto a DeepL, sediada na Alemanha. A MaxMind e a DeepL não recebem dados pessoais; para os demais fornecedores, o funcionamento da plataforma implica transferência internacional de dados pessoais, nos termos do Capítulo V da LGPD.
+**Todos os fornecedores acima estão sediados nos Estados Unidos da América.** A MaxMind não recebe dados pessoais; para os demais fornecedores, o funcionamento da plataforma implica transferência internacional de dados pessoais, nos termos do Capítulo V da LGPD.
 
 Quando a transferência for necessária ao cumprimento de obrigação legal, à execução de contrato ou ao exercício regular de direitos, ela se fundamenta no art. 33, IX, da LGPD. Em todos os casos, o Controlador contrata apenas fornecedores que, em seus termos de tratamento de dados, se comprometem a usar os dados pessoais somente para prestar o serviço e a protegê-los com medidas de segurança e confidencialidade.
 
@@ -207,6 +206,9 @@ Os prazos de conservação são os seguintes:
 | Registros de uso diário (seção 4.3) | 6 meses, após o que são eliminados; permanecem apenas totais mensais de dias de uso por código de acesso e por cidade, sem identificador de dispositivo |
 | Histórico de cálculos e comparações, com os nomes de clientes e de fazendas (apenas no dispositivo do usuário) | Até o encerramento da sessão, o uso de "Limpar histórico" ou a remoção do item pelo usuário; 90 dias após sua última alteração, se não estiver fixado, com a eliminação na primeira consulta do aplicativo ao histórico após esse prazo; se fixado, até ser removido pelo usuário |
 | Sugestões de clientes (apenas no dispositivo do usuário) | Até o encerramento da sessão, o uso de "Limpar histórico" ou a remoção da sugestão pelo usuário (opção "Esquecer"); 90 dias após o último uso, com a eliminação na primeira consulta do aplicativo às sugestões após esse prazo |
+| Cópias de segurança do banco de dados e das imagens | Até 35 dias, após o que são eliminadas |
+
+Uma cópia de segurança cifrada do banco de dados e das imagens é feita todos os dias, para permitir a recuperação do sistema em caso de falha. **Um dado eliminado ou anonimizado no sistema permanece nas cópias já feitas até que elas vençam, por até 35 dias**, e nesse período não é usado para nenhuma outra finalidade. Se uma cópia precisar ser restaurada, o Controlador refaz as eliminações e anonimizações posteriores a ela de que tenha registro.
 
 Encerrado o tratamento, os dados são eliminados nos termos do art. 15 da LGPD, ressalvadas as hipóteses de conservação previstas no art. 16.
 
@@ -235,6 +237,8 @@ A exclusão remove do sistema o cadastro, a foto de perfil e as sessões da cont
 No aplicativo Sator o acesso ocorre por código de acesso, e não por conta individual. Solicitações relativas aos registros de acesso associados a um código devem ser encaminhadas pelo mesmo canal.
 
 O cliente cujo nome consta de uma negociação (seção 3.2) pode solicitar, pelo mesmo canal, a anonimização do seu nome e do nome da fazenda em todas as negociações em que constem. Os demais dados da negociação, que não o identificam, são mantidos.
+
+Os dados eliminados ou anonimizados permanecem nas cópias de segurança até que elas vençam, conforme a seção 7.
 
 ---
 

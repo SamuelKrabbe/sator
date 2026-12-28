@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** October 19, 2026
+**Last updated:** December 28, 2026
 
 ## 1. Introduction
 
@@ -147,7 +147,7 @@ Under arts. 7 and 9 of the LGPD, each purpose has a specific legal basis:
 | Authentication, permission control, session maintenance and access recovery | Legitimate interests (art. 7, IX) of the Controller and its client companies in providing and using the contracted service; performance of a contract (art. 7, V), where the user is a party to the contract with the Controller |
 | Report generation and other contracted functionality | Legitimate interests (art. 7, IX) of the Controller and its client companies in providing and using the contracted service; performance of a contract (art. 7, V), where the user is a party to the contract with the Controller |
 | Retention of internet application access logs | Compliance with a legal obligation (art. 7, II), under art. 15 of the Brazilian Internet Bill of Rights (Marco Civil da Internet, Law No. 12,965/2014) |
-| Fraud prevention, security of the systems and of data subjects, and audit | Legitimate interests (art. 7, IX) |
+| Fraud prevention, security of the systems and of data subjects, backups, and audit | Legitimate interests (art. 7, IX) |
 | Technical support and continuous improvement | Legitimate interests (art. 7, IX) |
 | Statistical usage analysis and commercial planning | Legitimate interests (art. 7, IX), using aggregated information wherever possible |
 | Negotiation records (section 3.2) and commercial follow-up of the sellers' and brands' activity | Legitimate interests (art. 7, IX) |
@@ -169,15 +169,14 @@ Data is processed by service providers necessary to operate the platform. They a
 | --- | --- |
 | Railway | Application and database hosting |
 | Vercel | Interface hosting and, in the Sator application, usage metrics via Vercel Analytics |
-| Cloudflare R2 | Storage of logos and of Sator Admin users' profile photos |
+| Cloudflare R2 | Storage of logos, of Sator Admin users' profile photos and of the encrypted backups (section 7) |
 | Resend | Email delivery of access invitations, password reset messages, and feedback messages addressed to support |
 | Google (Gmail) | Mailbox of support and of the Data Protection Officer, which receives feedback messages and communications sent to the address in section 16 |
 | MaxMind | Supply of the GeoLite2 database; lookups happen locally and no user data is sent to MaxMind |
-| DeepL | Machine translation of the cultivar descriptions entered in Sator Admin; no personal data is sent to DeepL |
 
 ### 6.1 International data transfer
 
-**All of the providers above are established in the United States of America**, except DeepL, established in Germany. MaxMind and DeepL receive no personal data; for the other providers, operating the platform involves an international transfer of personal data under Chapter V of the LGPD.
+**All of the providers above are established in the United States of America.** MaxMind receives no personal data; for the other providers, operating the platform involves an international transfer of personal data under Chapter V of the LGPD.
 
 Where a transfer is necessary to comply with a legal obligation, to perform a contract or to exercise rights regularly, it is based on art. 33, IX of the LGPD. In every case, the Controller only uses providers whose data processing terms commit them to use personal data solely to provide their service and to protect it with security and confidentiality measures.
 
@@ -207,6 +206,9 @@ Retention periods are as follows:
 | Daily usage records (section 4.3) | 6 months, after which they are deleted; only monthly totals of days of use per access code and per city remain, with no device identifier |
 | History of calculations and comparisons, with customer and farm names (on the user's device only) | Until the user signs out, uses "Clear history" or removes the item; 90 days after its last change if not pinned, deleted the first time the app reads the history after that period; if pinned, until the user removes it |
 | Customer suggestions (on the user's device only) | Until the user signs out, uses "Clear history" or removes the suggestion (the "Forget" option); 90 days after last use, deleted the first time the app reads the suggestions after that period |
+| Backups of the database and images | Up to 35 days, after which they are deleted |
+
+An encrypted backup of the database and images is made every day, so the system can be recovered after a failure. **Data deleted or anonymized in the system remains in the backups already made until they expire, for up to 35 days**, and is not used for any other purpose during that time. If a backup has to be restored, the Controller repeats the later deletions and anonymizations of which it has a record.
 
 Once processing ends, data is deleted under art. 15 of the LGPD, save for the retention grounds in art. 16.
 
@@ -235,6 +237,8 @@ Deletion removes the account, the profile photo and the account's sessions from 
 In the Sator application, access is by access code rather than by individual account. Requests concerning the access records associated with a code should be sent through the same channel.
 
 A customer whose name appears in a negotiation (section 3.2) may ask, through the same channel, for their name and farm name to be anonymized in every negotiation in which they appear. The rest of the negotiation, which does not identify them, is kept.
+
+Deleted or anonymized data remains in the backups until they expire, as described in section 7.
 
 ---
 

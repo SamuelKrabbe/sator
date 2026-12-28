@@ -1,6 +1,6 @@
 # Política de Privacidad
 
-**Última actualización:** 19 de octubre de 2026
+**Última actualización:** 28 de diciembre de 2026
 
 ## 1. Presentación
 
@@ -147,7 +147,7 @@ Conforme a los arts. 7 y 9 de la LGPD, cada finalidad tiene una base legal espec
 | Autenticación, control de permisos, mantenimiento de sesiones y recuperación de acceso | Interés legítimo (art. 7, IX) del Responsable y de las empresas clientes en prestar y utilizar el servicio contratado; ejecución de contrato (art. 7, V), cuando el propio usuario sea parte del contrato con el Responsable |
 | Generación de informes y demás funcionalidades contratadas | Interés legítimo (art. 7, IX) del Responsable y de las empresas clientes en prestar y utilizar el servicio contratado; ejecución de contrato (art. 7, V), cuando el propio usuario sea parte del contrato con el Responsable |
 | Conservación de registros de acceso a aplicaciones de internet | Cumplimiento de obligación legal (art. 7, II), conforme al art. 15 del Marco Civil de Internet de Brasil (Ley n.º 12.965/2014) |
-| Prevención del fraude, seguridad de los sistemas y de los titulares y auditoría | Interés legítimo (art. 7, IX) |
+| Prevención del fraude, seguridad de los sistemas y de los titulares, copias de seguridad y auditoría | Interés legítimo (art. 7, IX) |
 | Soporte técnico y mejora continua de las aplicaciones | Interés legítimo (art. 7, IX) |
 | Análisis estadístico de uso y planificación comercial | Interés legítimo (art. 7, IX), utilizando preferentemente información agregada |
 | Registro de negociaciones (sección 3.2) y seguimiento comercial de la actividad de los vendedores y de las marcas | Interés legítimo (art. 7, IX) |
@@ -169,15 +169,14 @@ Los datos son tratados por proveedores de servicios necesarios para el funcionam
 | --- | --- |
 | Railway | Alojamiento de la aplicación y de la base de datos |
 | Vercel | Alojamiento de las interfaces y, en la aplicación Sator, métricas de uso mediante Vercel Analytics |
-| Cloudflare R2 | Almacenamiento de los logotipos y de las fotos de perfil de los usuarios de Sator Admin |
+| Cloudflare R2 | Almacenamiento de los logotipos, de las fotos de perfil de los usuarios de Sator Admin y de las copias de seguridad cifradas (sección 7) |
 | Resend | Envío, por correo electrónico, de invitaciones de acceso, de mensajes de restablecimiento de contraseña y de los comentarios dirigidos al soporte |
 | Google (Gmail) | Buzón de correo del soporte y del Delegado de Protección de Datos, que recibe los comentarios y las comunicaciones enviadas a la dirección de la sección 16 |
 | MaxMind | Suministro de la base de datos GeoLite2; la consulta ocurre localmente y ningún dato de usuario se transmite a MaxMind |
-| DeepL | Traducción automática de las descripciones de cultivares registradas en Sator Admin; ningún dato personal se envía a DeepL |
 
 ### 6.1 Transferencia internacional de datos
 
-**Todos los proveedores anteriores están establecidos en los Estados Unidos de América**, excepto DeepL, establecida en Alemania. MaxMind y DeepL no reciben datos personales; para los demás proveedores, el funcionamiento de la plataforma implica una transferencia internacional de datos personales, conforme al Capítulo V de la LGPD.
+**Todos los proveedores anteriores están establecidos en los Estados Unidos de América.** MaxMind no recibe datos personales; para los demás proveedores, el funcionamiento de la plataforma implica una transferencia internacional de datos personales, conforme al Capítulo V de la LGPD.
 
 Cuando la transferencia sea necesaria para cumplir una obligación legal, ejecutar un contrato o ejercer regularmente derechos, se fundamenta en el art. 33, IX, de la LGPD. En todos los casos, el Responsable solo contrata proveedores que, en sus términos de tratamiento de datos, se comprometen a usar los datos personales únicamente para prestar el servicio y a protegerlos con medidas de seguridad y confidencialidad.
 
@@ -207,6 +206,9 @@ Los plazos de conservación son los siguientes:
 | Registros de uso diario (sección 4.3) | 6 meses, tras lo cual se eliminan; solo quedan totales mensuales de días de uso por código de acceso y por ciudad, sin identificador de dispositivo |
 | Historial de cálculos y comparaciones, con los nombres de clientes y de fincas (solo en el dispositivo del usuario) | Hasta que el usuario cierre la sesión, use "Borrar historial" o elimine el elemento; 90 días después de su último cambio, si no está fijado, con la eliminación en la primera consulta de la aplicación al historial tras ese plazo; si está fijado, hasta que el usuario lo elimine |
 | Sugerencias de clientes (solo en el dispositivo del usuario) | Hasta que el usuario cierre la sesión, use "Borrar historial" o elimine la sugerencia (opción "Olvidar"); 90 días después del último uso, con la eliminación en la primera consulta de la aplicación a las sugerencias tras ese plazo |
+| Copias de seguridad de la base de datos y de las imágenes | Hasta 35 días, tras lo cual se eliminan |
+
+Todos los días se hace una copia de seguridad cifrada de la base de datos y de las imágenes, para poder recuperar el sistema en caso de fallo. **Un dato eliminado o anonimizado en el sistema permanece en las copias ya hechas hasta que estas vencen, durante un máximo de 35 días**, y en ese período no se usa para ninguna otra finalidad. Si es necesario restaurar una copia, el Responsable repite las eliminaciones y anonimizaciones posteriores a ella de las que tenga registro.
 
 Finalizado el tratamiento, los datos se eliminan conforme al art. 15 de la LGPD, salvo los supuestos de conservación previstos en el art. 16.
 
@@ -235,6 +237,8 @@ La eliminación borra del sistema el registro, la foto de perfil y las sesiones 
 En la aplicación Sator el acceso se realiza mediante un código de acceso, y no mediante una cuenta individual. Las solicitudes relativas a los registros de acceso asociados a un código deben enviarse por el mismo canal.
 
 El cliente cuyo nombre figura en una negociación (sección 3.2) puede solicitar, por el mismo canal, la anonimización de su nombre y del nombre de la finca en todas las negociaciones en que figuren. Los demás datos de la negociación, que no lo identifican, se conservan.
+
+Los datos eliminados o anonimizados permanecen en las copias de seguridad hasta que estas vencen, conforme a la sección 7.
 
 ---
 

@@ -7,8 +7,8 @@ passagem do sistema é o `docs/HANDOFF.md`, não este.
 
 ## Estado atual
 
-- Em 2026-12-28, `main` e `development` estão na 5.35.4 (backup diário, imagem
-  regravada no reenvio). Última migration: `00040`. `LEGAL_VERSION`: `2026-10-19.3`.
+- Em 2026-12-28, `main` e `development` estão na 5.35.5 (backup diário, política
+  de privacidade atualizada). Última migration: `00040`. `LEGAL_VERSION`: `2026-12-28`.
 - Tags de rollback: `v5.29.0` (a mais nova) e `v5.13.3`.
 - O CI roda só em push para `main` e em PRs para os dois branches (desde
   2026-10-30). Um commit enviado só para `development` não passa por CI.
@@ -25,9 +25,6 @@ passagem do sistema é o `docs/HANDOFF.md`, não este.
 - **Serviço `reader`.** Existe na Railway (root `/reader`, branch `development`,
   rede privada). `dev-sator-api` e `sator-api` têm `READER_URL` e `READER_TOKEN`.
   Em 2026-12-28 o preenchimento da BRS Piatã funcionou no admin do dev.
-- **A política de privacidade ainda cita a DeepL** como operadora, e não diz que
-  dados apagados seguem até 30 dias nos backups. O texto depende de decisão do
-  dono.
 - **Fontes da Aruana.** Recadastrar os sete links de referência no formato da
   5.33.
 - **Códigos de teste.** Marcar os códigos do dono como teste no console. Depois

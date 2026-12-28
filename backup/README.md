@@ -29,8 +29,9 @@ todos os seguintes.
   disso. A regra de ciclo de vida os apaga depois.
 - **Cópia mensal** fora da Cloudflare, para o caso de a conta inteira se perder.
 
-Um cliente apagado do Sator continua nos backups até eles vencerem. Por isso a cópia
-mensal nova substitui a anterior: guardar todas desfaz o prazo.
+Um cliente apagado do Sator continua nos backups até eles vencerem. A política de
+privacidade (seção 7) promete no máximo 35 dias. Por isso, a cada dia 1º, a cópia mensal
+nova substitui a anterior, que é apagada: guardar mais de uma descumpre a política.
 
 ## Configurar
 
@@ -108,6 +109,10 @@ de `images/` para a raiz do bucket, com os mesmos nomes, que são os que o banco
 ```
 rclone copy images r2:<bucket dos logos>
 ```
+
+O backup traz de volta o que foi apagado depois dele, e a política promete refazer. As
+exclusões e anonimizações feitas no console estão na tabela `events` do banco antigo, se
+ele ainda abrir; os pedidos de titulares, na caixa de e-mail do suporte.
 
 Apague `sator.tar`, `db.dump` e `images/` ao terminar: estão decifrados.
 
