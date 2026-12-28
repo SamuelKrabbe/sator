@@ -7,19 +7,21 @@ passagem do sistema é o `docs/HANDOFF.md`, não este.
 
 ## Estado atual
 
-- Em 2026-12-28, `main` e `development` estão na 5.35.3 (layout de janela larga do
-  `app/`). Última migration: `00040`. `LEGAL_VERSION`: `2026-10-19.3`.
+- Em 2026-12-28, `main` e `development` estão na 5.35.4 (backup diário, imagem
+  regravada no reenvio). Última migration: `00040`. `LEGAL_VERSION`: `2026-10-19.3`.
 - Tags de rollback: `v5.29.0` (a mais nova) e `v5.13.3`.
 - O CI roda só em push para `main` e em PRs para os dois branches (desde
   2026-10-30). Um commit enviado só para `development` não passa por CI.
 
 ## Pendências do dono e de operação
 
-- **O backup diário ainda não está ligado.** O plano Hobby da Railway não tira
-  snapshot de volume. O job está em `backup/`, e o bucket e os tokens foram criados
-  em 2026-12-28. Falta o serviço na Railway e a primeira execução real, com
-  restauração (`backup/README.md`, "Configurar"). Até lá só existem dumps
-  manuais, o último de 2026-12-28.
+- **Backup diário ligado em 2026-12-28.** Serviço `sator-backup` na Railway, 06:00
+  UTC (`backup/README.md`). O primeiro arquivo foi baixado e restaurado: 23 tabelas,
+  as mesmas contagens do dump manual do dia, 20 logos íntegros. O plano Hobby não
+  tira snapshot de volume, então este é o único backup automático.
+- **Duas linhas de `images` sem arquivo no R2** (`22f01708...` e `33e15089...`, de
+  2026-07), já sem dono no dump de 2026-08-28. Inofensivas: reenviar um hash
+  conhecido regrava o arquivo.
 - **Serviço `reader`.** Existe na Railway (root `/reader`, branch `development`,
   rede privada). `dev-sator-api` e `sator-api` têm `READER_URL` e `READER_TOKEN`.
   Em 2026-12-28 o preenchimento da BRS Piatã funcionou no admin do dev.

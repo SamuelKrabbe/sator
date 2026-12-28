@@ -24,7 +24,8 @@ func main() {
 	if err != nil {
 		slog.Error("backup failed", "err", err)
 	} else {
-		slog.Info("backup done", "key", res.key, "bytes", res.size, "tables", res.tables, "images", res.images)
+		// Em stdout: a Railway marca como erro tudo o que sai em stderr, onde o slog escreve.
+		fmt.Printf("backup done key=%s bytes=%d tables=%d images=%d\n", res.key, res.size, res.tables, res.images)
 	}
 	if mailErr := notify(now, res, err); mailErr != nil {
 		slog.Error("notification failed", "err", mailErr)

@@ -70,9 +70,9 @@ vai em `BACKUP_AGE_RECIPIENTS`. Guarde o arquivo em dois lugares.
 Variáveis: as de `example.env`. `DATABASE_URL` é referência ao serviço do Postgres;
 `STORAGE_ENDPOINT`, `RESEND_API_KEY` e `EMAIL_FROM`, à `sator-api`.
 
-**4. Prove.** Rode uma vez fora do horário (`railway cron run`). O log termina em `backup done` com o número de tabelas
-e imagens. Baixe o arquivo e restaure como abaixo: backup que nunca foi restaurado não
-conta.
+**4. Prove.** Rode uma vez fora do horário: *Cron Runs*, *Run now*. O log termina em
+`backup done` com o número de tabelas e imagens. Baixe o arquivo e restaure como abaixo:
+backup que nunca foi restaurado não conta.
 
 ## Restaurar
 
@@ -113,8 +113,8 @@ Apague `sator.tar`, `db.dump` e `images/` ao terminar: estão decifrados.
 
 ## Se falhar
 
-O job tenta de novo na noite seguinte; `railway cron run` tenta já. O erro do e-mail diz
-a etapa:
+O job tenta de novo na noite seguinte; *Run now*, em *Cron Runs*, tenta já. O erro do
+e-mail diz a etapa:
 
 - `missing environment variables`: faltam as variáveis listadas.
 - `pg_dump: ... server version mismatch`: o Postgres mudou de major. Troque

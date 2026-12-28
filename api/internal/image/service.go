@@ -30,9 +30,13 @@ func (s *ImageService) UploadAndSave(
 		return ImageModel{}, err
 	}
 
-	// Hash conhecido reaproveita a linha existente em vez de subir de novo.
+	// Hash conhecido reaproveita a linha, mas regrava o arquivo: uma linha cujo objeto sumiu
+	// do bucket devolveria um logo quebrado a cada reenvio.
 	existing, err := s.q.GetImageByHash(ctx, processed.Hash)
 	if err == nil {
+		if err := s.storage.Upload(ctx, existing.StorageKey, processed.Buffer, processed.Size, processed.MimeType); err != nil {
+			return ImageModel{}, fmt.Errorf("cloud storage upload failed: %w", err)
+		}
 		return FromDB(existing), nil
 	}
 
