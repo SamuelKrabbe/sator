@@ -66,7 +66,7 @@ interface SPVResultDisplayProps {
     isComparisonFull: boolean;
     /** O form mudou depois deste cálculo: os números ficam à vista, esmaecidos e sem ação. */
     stale?: boolean;
-    /** O form que Recalcular envia: no desktop este é o único botão de envio, e o Enter depende dele. */
+    /** O form que Recalcular envia, já que o card fica fora dele. */
     formId?: string;
 }
 
@@ -126,7 +126,7 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                     {t('calculator.resultsTitle')}
                 </Text>
 
-                {stale && (
+                {stale && !isSideColumn && (
                     <Stack
                         data-testid="stale-result-notice"
                         gap={3}
@@ -183,60 +183,78 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
 
                         {/* Empilhado em toda largura, ação principal (PDF) por último: no desktop o card
                             também é coluna lateral estreita, onde um breakpoint de viewport espremia três numa linha. */}
-                        <Stack direction="column" gap={2} pt={3} mt={{ lg: 'auto' }} borderTop="1px solid" borderColor="border">
-                            <Pressable flex="1">
-                                {/* Tonal, não outline: ao lado do botão sólido de PDF, um outline parecia
-                                    desabilitado. */}
-                                <Button
-                                    width="100%"
-                                    size="md"
-                                    minH={12}
-                                    bg="secondaryContainer"
-                                    color="onSecondaryContainer"
-                                    fontWeight="semibold"
-                                    borderRadius="control"
-                                    _hover={{ bg: { _light: 'pasture.200', _dark: 'pasture.700' } }}
-                                    _active={{ bg: { _light: 'pasture.300', _dark: 'pasture.900' } }}
-                                    disabled={isComparisonFull}
-                                    onClick={onAddToComparison}
-                                >
-                                    {isComparisonFull ? t('comparison.limitReachedShort') : t('comparison.addButton')}
-                                </Button>
-                            </Pressable>
-                            <Stack direction="row" gap={2} minW={0}>
+                        {!(stale && isSideColumn) && (
+                            <Stack direction="column" gap={2} pt={3} mt={{ lg: 'auto' }} borderTop="1px solid" borderColor="border">
                                 <Pressable flex="1">
+                                    {/* Tonal, não outline: ao lado do botão sólido de PDF, um outline parecia
+                                        desabilitado. */}
                                     <Button
                                         width="100%"
                                         size="md"
                                         minH={12}
-                                        px={3}
                                         bg="secondaryContainer"
                                         color="onSecondaryContainer"
                                         fontWeight="semibold"
                                         borderRadius="control"
                                         _hover={{ bg: { _light: 'pasture.200', _dark: 'pasture.700' } }}
                                         _active={{ bg: { _light: 'pasture.300', _dark: 'pasture.900' } }}
-                                        onClick={handleShare}
+                                        disabled={isComparisonFull}
+                                        onClick={onAddToComparison}
                                     >
-                                        <MdNotes />
-                                        {t('common.sendSummary')}
+                                        {isComparisonFull ? t('comparison.limitReachedShort') : t('comparison.addButton')}
                                     </Button>
                                 </Pressable>
-                                <Box flex="1" minW={0}>
-                                    <Suspense fallback={null}>
-                                        <GeneratePdfDialog
-                                            spvResult={result}
-                                            spvFormState={formState}
-                                            spvAreaResult={currentAreaResult}
-                                            standards={standards}
-                                            onPdfDelivered={onPdfDelivered}
-                                        />
-                                    </Suspense>
-                                </Box>
+                                <Stack direction="row" gap={2} minW={0}>
+                                    <Pressable flex="1">
+                                        <Button
+                                            width="100%"
+                                            size="md"
+                                            minH={12}
+                                            px={3}
+                                            bg="secondaryContainer"
+                                            color="onSecondaryContainer"
+                                            fontWeight="semibold"
+                                            borderRadius="control"
+                                            _hover={{ bg: { _light: 'pasture.200', _dark: 'pasture.700' } }}
+                                            _active={{ bg: { _light: 'pasture.300', _dark: 'pasture.900' } }}
+                                            onClick={handleShare}
+                                        >
+                                            <MdNotes />
+                                            {t('common.sendSummary')}
+                                        </Button>
+                                    </Pressable>
+                                    <Box flex="1" minW={0}>
+                                        <Suspense fallback={null}>
+                                            <GeneratePdfDialog
+                                                spvResult={result}
+                                                spvFormState={formState}
+                                                spvAreaResult={currentAreaResult}
+                                                standards={standards}
+                                                onPdfDelivered={onPdfDelivered}
+                                            />
+                                        </Suspense>
+                                    </Box>
+                                </Stack>
                             </Stack>
-                        </Stack>
+                        )}
                     </Stack>
                 </motion.div>
+
+                {/* No lugar das ações, que não valem para números velhos: acima deles, o aviso
+                    esticava os dois painéis a cada edição. O Calcular está no form ao lado. */}
+                {stale && isSideColumn && (
+                    <Text
+                        data-testid="stale-result-notice"
+                        textStyle="body"
+                        bg="warningContainer"
+                        color="onWarningContainer"
+                        borderRadius="control"
+                        p={3}
+                        mt={3}
+                    >
+                        {t('calculator.staleResult')}
+                    </Text>
+                )}
             </Box>
         </motion.div>
     )

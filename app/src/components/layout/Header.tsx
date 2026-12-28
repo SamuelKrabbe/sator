@@ -33,7 +33,7 @@ function AccountTrigger(props: FlexProps) {
             boxSize="48px"
             flexShrink={0}
             borderRadius="full"
-            _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+            _hover={{ bg: 'surfaceContainer.high', cursor: 'pointer' }}
         >
             <Flex
                 align="center"

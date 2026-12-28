@@ -99,7 +99,7 @@ export function Sidebar() {
                 border="1px solid"
                 borderColor="border"
                 aria-label={isOpen ? t('sidebar.collapseMenu') : t('sidebar.expandMenu')}
-                _hover={{ bg: "surfaceContainer", color: "text" }}
+                _hover={{ bg: "surfaceContainer.high", color: "text" }}
                 onClick={toggle}
                 borderRadius="full"
                 position="absolute"
@@ -148,7 +148,7 @@ export function Sidebar() {
                                         justify={isOpen ? "flex-start" : "center"}
                                         textDecoration="none"
                                         _hover={{
-                                            bg: isActive ? "secondaryContainer" : "surfaceContainer",
+                                            bg: isActive ? "secondaryContainer" : "surfaceContainer.high",
                                             color: isActive ? "onSecondaryContainer" : "text",
                                         }}
                                     >
@@ -237,8 +237,9 @@ function AccountFooterRow({ isOpen, ref, ...props }: { isOpen: boolean } & FlexP
             py={2}
             borderRadius="control"
             color="muted"
+            cursor="pointer"
             transition="all 0.12s ease"
-            _hover={{ bg: "surfaceContainer", color: "text" }}
+            _hover={{ bg: "surfaceContainer.high", color: "text" }}
         >
             <Flex
                 align="center"

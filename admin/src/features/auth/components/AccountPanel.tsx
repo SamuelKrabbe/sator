@@ -64,7 +64,7 @@ function Row({ label, value, icon, onClick, trailing = true }: RowProps) {
       textAlign="left"
       color="text"
       borderRadius="control"
-      _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+      _hover={{ bg: 'surfaceContainer.high', cursor: 'pointer' }}
     >
       {icon ? <Icon as={icon} boxSize="20px" color="muted" flexShrink={0} /> : null}
       <Text textStyle="body" flex="1">
@@ -102,7 +102,7 @@ function RadioPane<T extends string>({ title, options, active, onSelect, onBack,
           boxSize="44px"
           borderRadius="full"
           color="muted"
-          _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+          _hover={{ bg: 'surfaceContainer.high', cursor: 'pointer' }}
         >
           <Icon as={MdArrowBack} boxSize="20px" />
         </Flex>
@@ -125,7 +125,7 @@ function RadioPane<T extends string>({ title, options, active, onSelect, onBack,
               px={4}
               borderRadius="control"
               color="text"
-              _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+              _hover={{ bg: 'surfaceContainer.high', cursor: 'pointer' }}
             >
               <Text textStyle="body" flex="1" textAlign="left">
                 {option.label}
@@ -151,7 +151,7 @@ function LinkRow({ to, label, icon, onClick }: { to: string; label: string; icon
       textAlign="left"
       color="text"
       borderRadius="control"
-      _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+      _hover={{ bg: 'surfaceContainer.high', cursor: 'pointer' }}
     >
       <RouterLink to={to} onClick={onClick}>
         <Icon as={icon} boxSize="20px" color="muted" flexShrink={0} />
@@ -211,7 +211,7 @@ function UserIdentity({ onClose }: { onClose: () => void }) {
         border="1px solid"
         borderColor="outline"
         color="text"
-        _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+        _hover={{ bg: 'surfaceContainer.high', cursor: 'pointer' }}
       >
         <RouterLink to="/profile" onClick={onClose}>
           <Text as="span" textStyle="body">

@@ -73,7 +73,7 @@ function Row({ label, value, icon, onClick, trailing = true, unseen = false }: R
       textAlign="left"
       color="text"
       borderRadius="control"
-      _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+      _hover={{ bg: 'surfaceContainer.high', cursor: 'pointer' }}
     >
       {icon ? <Icon as={icon} boxSize="20px" color="muted" flexShrink={0} /> : null}
       <Text textStyle="body" flex="1">
@@ -102,7 +102,7 @@ function PaneHeader({ title, onBack, backLabel }: { title: string; onBack: () =>
         boxSize="48px"
         borderRadius="full"
         color="muted"
-        _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+        _hover={{ bg: 'surfaceContainer.high', cursor: 'pointer' }}
       >
         <Icon as={MdArrowBack} boxSize="20px" />
       </Flex>
@@ -141,7 +141,7 @@ function RadioPane<T extends string>({ title, options, active, onSelect, onBack,
               px={4}
               borderRadius="control"
               color="text"
-              _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+              _hover={{ bg: 'surfaceContainer.high', cursor: 'pointer' }}
             >
               <Text textStyle="body" flex="1" textAlign="left">
                 {option.label}
@@ -276,7 +276,7 @@ function BrandIdentity() {
         border="1px solid"
         borderColor="outline"
         color="text"
-        _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+        _hover={{ bg: 'surfaceContainer.high', cursor: 'pointer' }}
       >
         <Text textStyle="body" color="muted" flex="1" textAlign="left">
           {t('auth.accessCodeLabel')}

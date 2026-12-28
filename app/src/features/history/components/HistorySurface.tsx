@@ -86,7 +86,7 @@ export function HistorySurface() {
         borderRadius="full"
         color="muted"
         cursor="pointer"
-        _hover={{ bg: 'surfaceContainer' }}
+        _hover={{ bg: 'surfaceContainer.high' }}
         position="relative"
       >
         <MdHistory size={24} />

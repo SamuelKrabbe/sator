@@ -56,7 +56,8 @@ export function BottomSheet({
   // um sheet de largura total desperdiça uma janela desktop.
   const asDialog = useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false
 
-  const dialogW = fitContent ? 'min(480px, 92vw)' : 'min(1100px, 92vw)'
+  // Da largura da coluna: mais largo que ela, título e fechar flutuavam longe das bordas.
+  const dialogW = `min(${fitContent ? '480px' : (contentMaxW ?? '1100px')}, 92vw)`
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const { dragY, isDragging, sheetRef, dragHandlers } = useSheetDragDismiss({
@@ -143,7 +144,7 @@ export function BottomSheet({
                 transition="border-color var(--chakra-durations-quick) var(--chakra-easings-m3Standard)"
                 bg="surface"
               >
-                <HStack justify="space-between" w="full" align="start" gap={3} maxW={contentMaxW} mx="auto">
+                <HStack justify="space-between" w="full" align={subtitle ? 'start' : 'center'} gap={3} maxW={contentMaxW} mx="auto">
                   <VStack align="start" gap={1} minW={0}>
                     <Drawer.Title srOnly={titleHidden}>
                       <Text textStyle="pageTitle" color="text">{title}</Text>

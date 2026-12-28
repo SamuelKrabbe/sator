@@ -97,4 +97,15 @@ describe("BottomSheet", () => {
 
         expect(screen.getByRole("button", { name: /fechar|close/i })).toBeInTheDocument();
     });
+
+    // Com o diálogo mais largo que a coluna, título e fechar flutuavam longe das bordas.
+    it("is as wide as its content column on a wide window, so the header reaches both edges", () => {
+        stubWideWindow();
+        open({ contentMaxW: "640px" });
+
+        const css = [...document.querySelectorAll("style")].map((s) => s.textContent).join("");
+        const rules = screen.getByRole("dialog").className.split(" ")
+            .map((c) => css.match(new RegExp(`\\.${c}\\{[^}]*\\}`))?.[0] ?? "").join("");
+        expect(rules).toContain("min(640px, 92vw)");
+    });
 });

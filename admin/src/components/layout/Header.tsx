@@ -25,6 +25,7 @@ function ProfileLink({ ref, ...props }: FlexProps & { ref?: React.Ref<HTMLDivEle
             justify="center"
             boxSize="44px"
             flexShrink={0}
+            cursor="pointer"
             {...props}
         >
             {/* O botão tem o alvo de 44px; o círculo fica menor para

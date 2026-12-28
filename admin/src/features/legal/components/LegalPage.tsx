@@ -33,7 +33,7 @@ function BackButton({ label }: { label?: string }) {
             w="fit-content"
             variant="ghost"
             color="text"
-            _hover={{ bg: "surfaceContainer", color: "text" }}
+            _hover={{ bg: "surfaceContainer.high", color: "text" }}
             size="sm"
             // A seta é a marca mais à esquerda da tela, então fica na borda do título em vez de recuada
             // pelo próprio padding.
@@ -90,7 +90,7 @@ export function LegalPage() {
                     aria-label={t('legal.backButton')}
                     variant="ghost"
                     color="text"
-                    _hover={{ bg: "surfaceContainer", color: "text" }}
+                    _hover={{ bg: "surfaceContainer.high", color: "text" }}
                     borderRadius="full"
                     onClick={back}
                 >

@@ -318,6 +318,7 @@ export function SPVCalculator() {
                 borderRadius="control"
                 _active={{ bg: "primary.active" }}
                 mt={isTwoPane ? 0 : 2}
+                px={isTwoPane ? 8 : undefined}
             >
                 {t('calculator.calculateButton')}
             </Button>
@@ -332,8 +333,6 @@ export function SPVCalculator() {
             variant="ghost"
             size="sm"
             minH={12}
-            // Na linha de um título, os 48px do alvo não podem afastar o título da borda.
-            my={isTwoPane ? -3 : 0}
             color="muted"
             disabled={!hasUserInput}
             onClick={handleClearForm}
@@ -453,7 +452,7 @@ export function SPVCalculator() {
             >
                 <Box minW={0} bg="surfaceContainer.low" borderWidth="1px" borderColor="border" borderRadius="surface" p={{ base: 4, xl: 6 }}>
                     <Stack as="form" id={formId} key={formGeneration} ref={formRef} onSubmit={handleCalculate} gap={6}>
-                        <FormGroup title={t('calculator.groupProduct')} action={clearButton}>
+                        <FormGroup title={t('calculator.groupProduct')}>
                             <SimpleGrid columns={{ base: 2, xl: 3 }} gap={3} alignItems="start">
                                 {cultivarField}
                                 {standardField}
@@ -469,6 +468,10 @@ export function SPVCalculator() {
                                 {quantityFields}
                             </SimpleGrid>
                         </FormGroup>
+                        <Flex justify="flex-end" gap={2}>
+                            {clearButton}
+                            <Box>{calculateButton}</Box>
+                        </Flex>
                     </Stack>
                 </Box>
                 {liveRegion}
@@ -484,14 +487,7 @@ export function SPVCalculator() {
                     position="sticky"
                     top={SIDE_PANE_TOP}
                 >
-                    {resultCard ?? (
-                        <ResultsEmpty
-                            isThrow={!isInline}
-                            areaInput={areaInput}
-                            onAreaChange={setAreaInput}
-                            action={calculateButton}
-                        />
-                    )}
+                    {resultCard ?? <ResultsEmpty />}
                 </Flex>
             </Grid>
         )

@@ -1309,41 +1309,25 @@ describe('SPVCalculator on a desktop window', () => {
         expect(within(screen.getByRole('group', { name: 'Plantio' })).getByLabelText('kg por hectare')).toBeInTheDocument()
     }, 15000)
 
-    it('holds the results pane, and Calculate in it, before the first calculation', async () => {
+    it('asks for nothing in the results pane before the first calculation', async () => {
         renderApp('/')
-
-        const results = await pane()
-        expect(within(results).getByRole('button', { name: 'Calcular resultados' })).toBeInTheDocument()
-        expect(screen.getAllByRole('button', { name: 'Calcular resultados' })).toHaveLength(1)
-    }, 15000)
-
-    it('shows the shape of the result before there is one, and keeps the area typed into it', async () => {
-        const user = await openReady()
 
         const results = within(await pane())
-        const labels = ['Sementes puras viáveis / m²', 'Plantas estabelecidas / m²', 'Investimento / ha']
-        labels.forEach((label) => expect(results.getByText(label)).toBeInTheDocument())
-        expect(results.getAllByText('—')).toHaveLength(3)
-
-        await user.type(results.getByLabelText('Área (ha)'), '100')
-        await user.click(results.getByRole('button', { name: 'Calcular resultados' }))
-
-        expect(await results.findByText('Total de sementes')).toBeInTheDocument()
-        expect(results.queryByText('—')).not.toBeInTheDocument()
-        labels.forEach((label) => expect(results.getByText(label)).toBeInTheDocument())
-        expect(results.getByLabelText('Área (ha)')).toHaveValue('100')
+        expect(results.getByText('Nenhum resultado ainda')).toBeInTheDocument()
+        expect(results.queryByRole('textbox')).not.toBeInTheDocument()
+        expect(results.queryByRole('button')).not.toBeInTheDocument()
     }, 15000)
 
-    it('clears an area typed into an otherwise untouched form', async () => {
-        const user = userEvent.setup()
-        sessionStorage.clear()
-        renderApp('/')
-        const area = within(await pane()).getByLabelText('Área (ha)')
+    it('ends the form with Calculate, and offers the area once there is a result', async () => {
+        const user = await openReady()
+        const form = screen.getByLabelText(/Preço por kg/).closest('form') as HTMLElement
 
-        await user.type(area, '100')
-        await user.click(screen.getByRole('button', { name: 'Limpar formulário' }))
+        await user.click(within(form).getByRole('button', { name: 'Calcular resultados' }))
 
-        await waitFor(() => expect(area).toHaveValue(''))
+        const results = within(await pane())
+        await user.type(await results.findByLabelText('Área (ha)'), '100')
+        expect(await results.findByText('Total de sementes')).toBeInTheDocument()
+        expect(results.queryByText('Nenhum resultado ainda')).not.toBeInTheDocument()
     }, 15000)
 
     it('keeps the pane title a heading once there is a result', async () => {
@@ -1362,7 +1346,7 @@ describe('SPVCalculator on a desktop window', () => {
         expect(within(screen.getByRole('group', { name: 'Plantio' })).getByText('Como informar a quantidade')).toBeInTheDocument()
     }, 15000)
 
-    it('calculates from the pane without moving the page, and still announces the result', async () => {
+    it('calculates without moving the page, and still announces the result', async () => {
         const user = await openReady()
         scrollIntoView.mockClear()
 
@@ -1375,22 +1359,20 @@ describe('SPVCalculator on a desktop window', () => {
         expect(scrollIntoView.mock.contexts).not.toContain(await pane())
     }, 15000)
 
-    // O Enter do último campo envia pelo botão dono do form; o user-event só procura botões
-    // dentro dele, então o Enter em si é verificado no Chromium.
-    it('keeps the pane button as the submit button of the form, calculating and recalculating', async () => {
+    it('says a result is stale in place of its actions, leaving one Calculate on screen', async () => {
         const user = await openReady()
-        const form = screen.getByLabelText(/Preço por kg/).closest('form')
-        const calculate = screen.getByRole<HTMLButtonElement>('button', { name: 'Calcular resultados' })
-        expect(calculate.form).toBe(form)
+        const calculate = screen.getByRole('button', { name: 'Calcular resultados' })
         await user.click(calculate)
-        await screen.findByTestId('result-content')
+        await screen.findByRole('button', { name: /Adicionar à comparação/ })
 
         await user.type(screen.getByLabelText(/Preço por kg/), '9')
-        const recalculate = await screen.findByRole<HTMLButtonElement>('button', { name: 'Recalcular' })
-        expect(recalculate.form).toBe(form)
-        await user.click(recalculate)
+        expect(await within(await pane()).findByTestId('stale-result-notice')).toBeInTheDocument()
+        expect(screen.queryByText('Adicionar à comparação')).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Recalcular' })).not.toBeInTheDocument()
 
+        await user.click(calculate)
         await waitFor(() => expect(screen.queryByTestId('stale-result-notice')).not.toBeInTheDocument())
+        expect(await screen.findByRole('button', { name: /Adicionar à comparação/ })).toBeInTheDocument()
     }, 15000)
 
     it('goes back to the empty pane when the form is cleared', async () => {
@@ -1401,6 +1383,6 @@ describe('SPVCalculator on a desktop window', () => {
         await user.click(screen.getByRole('button', { name: 'Limpar formulário' }))
 
         await waitFor(() => expect(screen.queryByTestId('result-content')).not.toBeInTheDocument())
-        expect(within(await pane()).getByRole('button', { name: 'Calcular resultados' })).toBeInTheDocument()
+        expect(within(await pane()).getByText('Nenhum resultado ainda')).toBeInTheDocument()
     }, 15000)
 })

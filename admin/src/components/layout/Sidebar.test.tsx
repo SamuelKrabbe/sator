@@ -73,6 +73,17 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Parceiros' })).toHaveFocus()
   })
 
+  it('shows the account row as clickable under the mouse', () => {
+    // O rodapé só existe onde a sidebar aparece.
+    const wide = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      matches: /min-width/.test(query), media: query, onchange: null, dispatchEvent: () => false,
+      addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {},
+    }))
+    renderSidebar()
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Conta' })).cursor).toBe('pointer')
+    wide.mockRestore()
+  })
+
   it('keeps every destination named while collapsed', () => {
     window.localStorage.setItem(COLLAPSED_KEY, 'true')
     renderSidebar()

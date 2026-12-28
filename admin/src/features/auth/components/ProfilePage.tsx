@@ -555,7 +555,7 @@ export function ProfilePage() {
                                         borderColor="border"
                                         borderRadius="control"
                                         bg="surface"
-                                        _hover={{ bg: "surfaceContainer" }}
+                                        _hover={{ bg: "surfaceContainer.high" }}
                                         onClick={() => setStepDownDialogOpen(true)}
                                         loading={demoteLoading}
                                         disabled={isLastSuperuser}
@@ -581,7 +581,7 @@ export function ProfilePage() {
                                 borderColor="border"
                                 borderRadius="control"
                                 bg="surface"
-                                _hover={{ bg: "surfaceContainer" }}
+                                _hover={{ bg: "surfaceContainer.high" }}
                                 onClick={handleLogout}
                                 w="full"
                                 justifyContent="flex-start"

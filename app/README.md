@@ -242,10 +242,9 @@ Abaixo de `lg` (1024px) vale o layout de celular. A partir dali três telas muda
 forma, por `useBreakpointValue(..., { ssr: false })` e nunca por `display` em CSS:
 
 - **Calculadora**: formulário em grupos (`FormGroup`) à esquerda e um painel de
-  resultado fixo à direita. Antes do cálculo o painel mostra `ResultsEmpty`: as mesmas
-  linhas do resultado (`ResultMetrics`) com traços, a área já editável e o botão
-  Calcular, que fica fora do `<form>` e o aciona pelo atributo `form`.
-  Calcular não rola nem move o formulário.
+  resultado fixo à direita. Calcular e Limpar ficam no fim do formulário; o painel só
+  mostra saída. Antes do cálculo ele traz `ResultsEmpty`, sem campo nem botão, porque a
+  área editável ali parecia um passo a preencher. Calcular não rola nem move o formulário.
   Os dois painéis têm a mesma altura em todo estado, com as ações na base do
   resultado; só uma janela mais baixa que o formulário encurta o painel.
 - **Cultivares**: lista e detalhe lado a lado (`CultivarDetailsPane`), sem dialog. A

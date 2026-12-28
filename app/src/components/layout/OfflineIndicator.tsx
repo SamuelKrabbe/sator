@@ -59,7 +59,7 @@ function OfflineButton() {
         flexShrink={0}
         borderRadius="full"
         color="muted"
-        _hover={{ bg: 'surfaceContainer', cursor: 'pointer' }}
+        _hover={{ bg: 'surfaceContainer.high', cursor: 'pointer' }}
       >
         {/* 24px como o glifo do histórico ao lado: um glifo de 20px na mesma caixa de 48px parecia um vão a mais. */}
         <Icon as={MdCloudOff} boxSize="24px" />

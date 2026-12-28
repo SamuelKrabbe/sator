@@ -7,9 +7,8 @@ passagem do sistema é o `docs/HANDOFF.md`, não este.
 
 ## Estado atual
 
-- Em 2026-12-28, `main` está na 5.34.0 e `development` na 5.35.0 (layout de
-  janela larga do `app/`), à espera de conferência no preview antes de ir para a
-  `main`. Última migration: `00040`. `LEGAL_VERSION`: `2026-10-19.3`.
+- Em 2026-12-28, `main` e `development` estão na 5.35.1 (layout de janela larga do
+  `app/`). Última migration: `00040`. `LEGAL_VERSION`: `2026-10-19.3`.
 - Tags de rollback: `v5.29.0` (a mais nova) e `v5.13.3`.
 - O CI roda só em push para `main` e em PRs para os dois branches (desde
   2026-10-30). Um commit enviado só para `development` não passa por CI.

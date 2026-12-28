@@ -141,7 +141,7 @@ export function HistoryRow({
             py={3}
             textAlign="start"
             cursor="pointer"
-            _hover={{ bg: 'surfaceContainer' }}
+            _hover={{ bg: 'surfaceContainer.high' }}
             _focusVisible={{ outline: '2px solid', outlineColor: 'primary', outlineOffset: '-2px' }}
           >
             {leading}
