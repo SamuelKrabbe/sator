@@ -1,4 +1,4 @@
-FROM golang:1.25.0-alpine AS builder
+FROM golang:1.27-alpine AS builder
 
 WORKDIR /app
 
@@ -9,7 +9,7 @@ COPY . .
 
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o reader .
 
-FROM docker.io/chromedp/headless-shell:155.0.8059.26
+FROM docker.io/chromedp/headless-shell:160.0.8195.45
 
 # O Chromium deixa filhos zumbis quando o PID 1 não os recolhe.
 RUN apt-get update \

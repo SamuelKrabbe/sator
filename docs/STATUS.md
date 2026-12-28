@@ -7,7 +7,7 @@ passagem do sistema é o `docs/HANDOFF.md`, não este.
 
 ## Estado atual
 
-- Em 2026-12-28, `main` e `development` estão na 5.35.1 (layout de janela larga do
+- Em 2026-12-28, `main` e `development` estão na 5.35.3 (layout de janela larga do
   `app/`). Última migration: `00040`. `LEGAL_VERSION`: `2026-10-19.3`.
 - Tags de rollback: `v5.29.0` (a mais nova) e `v5.13.3`.
 - O CI roda só em push para `main` e em PRs para os dois branches (desde
@@ -51,6 +51,22 @@ passagem do sistema é o `docs/HANDOFF.md`, não este.
 - **GeoIP.** O banco do MaxMind fica no filesystem do contêiner. Cada deploy
   baixa ~60MB contra o limite grátis de 30 downloads/dia. Um volume da Railway
   resolve; um serviço em crash loop queima a cota antes.
+
+## Dependências
+
+Atualização manual, sem Dependabot. A última foi em 2026-12-28: `npm audit` de 32
+para 4 avisos no `app/` e de 30 para 4 no `admin/` (todos moderados, só no build, sob
+o `vite-plugin-pwa`); `govulncheck` de 15 para 0 na `api/` e 0 no `reader/`.
+
+- **`pdfjs-dist` fica em `~5.5.207`.** O GHSA-hq66-cqwq-w95j atinge da 5.6.83 até
+  antes da 6.2.108. A 6 corrige, mas exige Safari 18: sem `Promise.withResolvers`
+  (iOS anterior ao 17.4), a prévia do PDF cai no texto de navegador sem suporte.
+- **`eslint-plugin-react-hooks` fica em `~7.0.1`.** A 7.1 acusa 37 `setState` em
+  efeito que já existiam.
+- **Chromium do `reader/` (160).** A CI não abre navegador: ao trocar a tag, rode o
+  teste `chromium_e2e` e compare uma leitura real com a da imagem anterior.
+- **Saltos de versão maior não feitos:** TypeScript 7, ESLint 10, Vite 8, Vitest 5,
+  motion 15, vite-plugin-pwa 2 e jsdom 31.
 
 ## Dívida de código
 
