@@ -20,13 +20,15 @@ export function ComparisonSubjects({ entries, labels, onRemove, ref }: Compariso
     const { t } = useLanguage()
 
     return (
-        <Stack gap={2} ref={ref}>
+        <Stack direction={{ base: 'column', lg: 'row' }} gap={2} ref={ref}>
             {entries.map((entry) => {
                 const label = labels[entry.id]
 
                 return (
                     <Flex
                         key={entry.id}
+                        flex={{ lg: '1' }}
+                        minW={0}
                         align="center"
                         justify="space-between"
                         gap={3}

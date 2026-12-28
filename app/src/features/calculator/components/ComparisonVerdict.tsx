@@ -41,7 +41,8 @@ export function ComparisonVerdict({ metrics, a, b, labels }: ComparisonVerdictPr
                     : t('comparison.verdictTie')}
             </Text>
 
-            <Flex gap={4} wrap="wrap">
+            {/* No desktop, três partes iguais: com wrap elas se juntavam à esquerda. */}
+            <Flex display={{ base: 'flex', lg: 'grid' }} gridTemplateColumns={{ lg: 'repeat(3, minmax(0, 1fr))' }} gap={4} wrap="wrap">
                 {HERO_KEYS.map((key) => {
                     const indicator = metrics.indicators.find((i) => i.key === key)
                     if (!indicator || indicator.deltaPercent === null) return null

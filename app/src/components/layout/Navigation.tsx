@@ -3,7 +3,7 @@
    viraria uma terceira superfície pública. */
 import { useBreakpointValue } from '@chakra-ui/react'
 import { useLocation } from 'react-router-dom'
-import { NAV_ITEMS } from '@/constants/navigation'
+import { NAV_ITEMS, RAIL_ITEMS } from '@/constants/navigation'
 import { NavigationBar } from './NavigationBar'
 import { NavigationRail } from './NavigationRail'
 
@@ -21,6 +21,6 @@ export function Navigation() {
   const variant = useNavigationVariant()
   const { pathname } = useLocation()
 
-  if (variant === 'rail') return <NavigationRail items={NAV_ITEMS} activePath={pathname} />
+  if (variant === 'rail') return <NavigationRail items={RAIL_ITEMS} activePath={pathname} />
   return <NavigationBar items={NAV_ITEMS} activePath={pathname} />
 }

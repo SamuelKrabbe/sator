@@ -1,11 +1,12 @@
 import type { ContextType } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthBrandResponse } from '@/features/partners'
 import type { CultivarWithDetailsResponse } from '@/features/cultivars'
 import { CultivarsContext } from '@/features/cultivars/context/CultivarsContext'
 import type { StandardWithPms } from '@/features/standards'
 import { MemoryRouter } from 'react-router-dom'
 import { act, render, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms } from '@/test/utils'
+import { stubWideWindow } from '@/test/wideWindow'
 import { CultivarList } from './CultivarList'
 
 const {
@@ -436,5 +437,50 @@ describe('CultivarList keyboard', () => {
         const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
         card.dispatchEvent(event)
         expect(event.defaultPrevented).toBe(true)
+    })
+})
+
+describe('CultivarList on a desktop window', () => {
+    let restore = () => { }
+    beforeEach(() => { restore = stubWideWindow() })
+    afterEach(() => restore())
+
+    function renderWide() {
+        const list = cultivars()
+        return renderListWith({ cultivars: list, cultivarsCount: list.length })
+    }
+    const card = (name: string) => screen.getAllByRole('button').find((el) => el.textContent?.includes(name))!
+
+    it('shows the first cultivar beside the list before any click', async () => {
+        renderWide()
+
+        const pane = await screen.findByRole('region', { name: 'BRS Piatã' })
+        expect(within(pane).getByRole('button', { name: 'Calcular com esta cultivar' })).toBeEnabled()
+        expect(card('BRS Piatã')).toHaveAttribute('aria-current', 'true')
+        expect(card('Xaraés')).not.toHaveAttribute('aria-current')
+        // O convite para abrir só faz sentido onde o detalhe está escondido.
+        expect(screen.queryByText('Detalhes')).not.toBeInTheDocument()
+    })
+
+    it('swaps the pane on a click, with no dialog over the list', async () => {
+        renderWide()
+        await screen.findByRole('region', { name: 'BRS Piatã' })
+
+        await userEvent.click(card('Xaraés'))
+
+        expect(await screen.findByRole('region', { name: 'Xaraés' })).toBeInTheDocument()
+        expect(screen.queryByRole('region', { name: 'BRS Piatã' })).not.toBeInTheDocument()
+        expect(card('Xaraés')).toHaveAttribute('aria-current', 'true')
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('follows the search until a cultivar is picked', async () => {
+        renderWide()
+        await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar cultivar' }), 'xar')
+        expect(await screen.findByRole('region', { name: 'Xaraés' })).toBeInTheDocument()
+
+        await userEvent.click(card('Xaraés'))
+        await userEvent.click(screen.getByRole('button', { name: 'Limpar busca' }))
+        expect(screen.getByRole('region', { name: 'Xaraés' })).toBeInTheDocument()
     })
 })

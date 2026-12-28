@@ -7,8 +7,9 @@ passagem do sistema é o `docs/HANDOFF.md`, não este.
 
 ## Estado atual
 
-- Em 2026-11-05, `main` e `development` apontam para o mesmo commit, versão
-  5.33.3. Última migration: `00040`. `LEGAL_VERSION`: `2026-10-19.3`.
+- Em 2026-12-28, `main` está na 5.34.0 e `development` na 5.35.0 (layout de
+  janela larga do `app/`), à espera de conferência no preview antes de ir para a
+  `main`. Última migration: `00040`. `LEGAL_VERSION`: `2026-10-19.3`.
 - Tags de rollback: `v5.29.0` (a mais nova) e `v5.13.3`.
 - O CI roda só em push para `main` e em PRs para os dois branches (desde
   2026-10-30). Um commit enviado só para `development` não passa por CI.
@@ -173,9 +174,11 @@ Nada abaixo foi visto no meio indicado. jsdom não conta.
   não está provada de ponta a ponta.
 - A checagem de rodapé e PDF da revenda (Task 14), que exige o banco local
   migrado e semeado.
-- Os cinco itens de desktop da 5.1.11 em `www.calculadoraspv.com.br` em tela
-  cheia: specs da cultivar em 4/4, `BottomSheet` como diálogo de 1100px, ícones
-  do `ClientDataHeader`, posição vertical dos diálogos, rail desde `md`.
+- Os itens de desktop da 5.1.11 em `www.calculadoraspv.com.br` em tela cheia:
+  `BottomSheet` como diálogo de 1100px, ícones do `ClientDataHeader`, posição
+  vertical dos diálogos, rail desde `md`.
+- O layout de janela larga (painel de resultado, lista e detalhe de cultivares,
+  tabelas da comparação) com dados reais; só foi visto no Chromium com stubs.
 - O material claro do toast nos apps reais (só num render isolado).
 - Se o `navigate` imperativo de `clearSession` vence o redirect do
   `ProtectedRoute` quando a desativação chega numa rota protegida.

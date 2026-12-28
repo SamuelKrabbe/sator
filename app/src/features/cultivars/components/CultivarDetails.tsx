@@ -15,6 +15,7 @@ import { MdImage, MdOpenInNew } from 'react-icons/md';
 import { knownUses, useCultivars } from '@/features/cultivars';
 import { openInCalculator } from '@/features/calculator/utils/calculatorLoad';
 import { useLanguage } from '@/i18n';
+import { SIDE_PANE_MAX_HEIGHT, SIDE_PANE_TOP } from '@/constants/layout';
 import { toaster, useColorMode } from '@/components/ui';
 import { BottomSheet, ErrorState, LoadingState } from '@/components/common';
 import { shareOrDownloadFile, sanitizeForFilename } from '@/lib/share';
@@ -40,9 +41,13 @@ interface CultivarDetailsProps {
     onOpenChange: (open: boolean) => void;
 }
 
+interface CultivarDetailsPaneProps {
+    selectedCultivarId: string | null;
+}
+
 // Acima de md a sheet é um dialog cujo header já fica na coluna limitada; um gutter
 // de seção ali recuaria o conteúdo além do título.
-const SECTION_PX = { base: 6, md: 0 };
+const SHEET_SECTION_PX = { base: 6, md: 0 };
 
 // Uma só cor de propósito: uma exigência alta não é "boa" como uma tolerância alta,
 // então vermelho-a-verde enganaria em metade das linhas.
@@ -106,18 +111,20 @@ const LinkLabel = ({ label }: { label: string }) => {
     );
 };
 
-export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: CultivarDetailsProps) {
+// Sheet no celular, painel ao lado da lista no desktop: as mesmas partes em duas molduras.
+function useDetailsParts(selectedCultivarId: string | null, sectionPx: typeof SHEET_SECTION_PX | number) {
     const { t, locale } = useLanguage();
     const { colorMode } = useColorMode();
     const navigate = useNavigate();
-    const { cultivars, details, isLoading, error, setCultivarId } = useCultivars();
+    const { cultivars, cultivarId, details, isLoading, error, setCultivarId } = useCultivars();
     const [isExporting, setIsExporting] = useState(false);
     const specsRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         setCultivarId(selectedCultivarId);
     }, [selectedCultivarId, setCultivarId]);
-
+    // Entre a troca e o efeito acima, o contexto ainda descreve a cultivar anterior.
+    const isPending = isLoading || cultivarId !== selectedCultivarId;
 
     const selectedCultivar = useMemo(
         () => cultivars.find((c) => c.id === selectedCultivarId),
@@ -197,140 +204,185 @@ export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: Cu
         }
     };
 
+    const title = selectedCultivar?.name ?? '—';
+
+    const actions = (
+        <IconButton
+            aria-label={t('cultivars.exportImageAriaLabel')}
+            size="md"
+            boxSize={12}
+            variant="ghost"
+            borderRadius="full"
+            color="primary"
+            _hover={{ bg: 'border' }}
+            loading={isExporting}
+            disabled={!details || !hasContent || isExporting}
+            onClick={handleExportImage}
+        >
+            <MdImage />
+        </IconButton>
+    );
+
+    const footer = isSeedlings ? (
+        <Text textStyle="bodySm" color="muted" textAlign="center" py={2}>
+            {t('cultivars.seedlingsNoCalculator')}
+        </Text>
+    ) : (
+        <Button
+            width="full"
+            size="md"
+            minH={12}
+            bg="primary"
+            color="onPrimary"
+            textStyle="label"
+            borderRadius="control"
+            _active={{ bg: 'primary.active' }}
+            disabled={!selectedCultivar}
+            onClick={() => selectedCultivar && openInCalculator(navigate, { kind: 'cultivar', cultivarName: selectedCultivar.name })}
+        >
+            {t('cultivars.calculateWith')}
+        </Button>
+    );
+
+    const body = isPending ? (
+        // Do cache o detalhe chega em ~70ms: sem o atraso, o esqueleto piscava a cada troca.
+        <Box p={6} animationName="fade-in" animationDuration="fast" animationDelay="200ms" animationFillMode="both">
+            <LoadingState rows={4} />
+        </Box>
+    ) : error ? (
+        <ErrorState message={t('cultivars.loadFailedBody')} />
+    ) : !details || !hasContent ? (
+        <Flex justify="center" align="center" h="200px">
+            <Text textStyle="body" color="muted">{t('cultivars.noDetails')}</Text>
+        </Flex>
+    ) : (
+        <>
+            <Stack ref={specsRef} gap={0} divideY="1px" divideColor="border">
+                {(uses.length > 0 || cycleLine) && (
+                    <Stack px={sectionPx} py={4} gap={3}>
+                        {uses.length > 0 && (
+                            <Flex as="ul" aria-label={t('cultivars.usesLabel')} wrap="wrap" gap={2} listStyleType="none">
+                                {uses.map((use) => (
+                                    <Box
+                                        as="li"
+                                        key={use}
+                                        px={3}
+                                        py={1}
+                                        borderRadius="control"
+                                        bg="secondaryContainer"
+                                        color="onSecondaryContainer"
+                                        textStyle="label"
+                                    >
+                                        {t(USE_LABELS[use])}
+                                    </Box>
+                                ))}
+                            </Flex>
+                        )}
+                        {cycleLine && <Text textStyle="body" color="muted">{cycleLine}</Text>}
+                    </Stack>
+                )}
+
+                {sections.map((section) => (
+                    <Box as="section" key={section.id} aria-label={t(section.title)} px={sectionPx} py={4}>
+                        <SectionHeader>{t(section.title)}</SectionHeader>
+                        <Stack gap={0} divideY="1px" divideColor="border">
+                            {section.scales.map((key) => (
+                                <ScaleRow key={key} label={t(SCALE_LABELS[key])} value={details[key]} />
+                            ))}
+                            {section.ranges.map((key) => (
+                                <DetailRow
+                                    key={key}
+                                    label={t(RANGES[key].label)}
+                                    value={formatRange(details[key], t(RANGES[key].unit), locale, t)}
+                                />
+                            ))}
+                        </Stack>
+                        {section.id === 'cattle' && section.ranges.some((k) => k !== 'dm_yield_t_ha_year') && (
+                            <Text textStyle="bodySm" color="muted" mt={2}>{t('cultivars.seasonalNote')}</Text>
+                        )}
+                    </Box>
+                ))}
+
+                {source && (
+                    <Box px={sectionPx} py={3}>
+                        <Text textStyle="bodySm" color="muted">{source}</Text>
+                    </Box>
+                )}
+            </Stack>
+            {/* Fora da exportação: um link não funciona num PNG. */}
+            {links.length > 0 && (
+                <Stack px={sectionPx} pb={4} gap={1} align="flex-start">
+                    {links.map((link) => (
+                        <Link
+                            key={link.url}
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            color="primary"
+                            textStyle="label"
+                            display="flex"
+                            alignItems="center"
+                            minH={12}
+                        >
+                            <LinkLabel label={link.label} />
+                        </Link>
+                    ))}
+                </Stack>
+            )}
+        </>
+    );
+
+    return { title, subtitle: t('cultivars.detailsSubtitle'), actions, footer, body };
+}
+
+export function CultivarDetails({ selectedCultivarId, isOpen, onOpenChange }: CultivarDetailsProps) {
+    const { title, subtitle, actions, footer, body } = useDetailsParts(selectedCultivarId, SHEET_SECTION_PX);
+
     return (
         <BottomSheet
             open={isOpen}
             onOpenChange={onOpenChange}
-            title={selectedCultivar?.name ?? '—'}
-            subtitle={t('cultivars.detailsSubtitle')}
-            actions={
-                <IconButton
-                    aria-label={t('cultivars.exportImageAriaLabel')}
-                    size="md"
-                    boxSize={12}
-                    variant="ghost"
-                    borderRadius="full"
-                    color="primary"
-                    _hover={{ bg: 'border' }}
-                    loading={isExporting}
-                    disabled={!details || !hasContent || isExporting}
-                    onClick={handleExportImage}
-                >
-                    <MdImage />
-                </IconButton>
-            }
-            footer={
-                isSeedlings ? (
-                    <Text textStyle="bodySm" color="muted" textAlign="center" py={2}>
-                        {t('cultivars.seedlingsNoCalculator')}
-                    </Text>
-                ) : (
-                    <Button
-                        width="full"
-                        size="md"
-                        minH={12}
-                        bg="primary"
-                        color="onPrimary"
-                        textStyle="label"
-                        borderRadius="control"
-                        _active={{ bg: 'primary.active' }}
-                        disabled={!selectedCultivar}
-                        onClick={() => selectedCultivar && openInCalculator(navigate, { kind: 'cultivar', cultivarName: selectedCultivar.name })}
-                    >
-                        {t('cultivars.calculateWith')}
-                    </Button>
-                )
-            }
-            // Cada seção abaixo tem padding próprio; os gutters do shell o dobrariam.
+            title={title}
+            subtitle={subtitle}
+            actions={actions}
+            footer={footer}
+            // Cada seção tem padding próprio; os gutters do shell o dobrariam.
             bodyProps={{ p: 0 }}
             contentMaxW="720px"
         >
-            {isLoading ? (
-                <Box p={6}>
-                    <LoadingState rows={4} />
-                </Box>
-            ) : error ? (
-                <ErrorState message={t('cultivars.loadFailedBody')} />
-            ) : !details || !hasContent ? (
-                <Flex justify="center" align="center" h="200px">
-                    <Text textStyle="body" color="muted">{t('cultivars.noDetails')}</Text>
-                </Flex>
-            ) : (
-                <>
-                    <Stack ref={specsRef} gap={0} divideY="1px" divideColor="border">
-                        {(uses.length > 0 || cycleLine) && (
-                            <Stack px={SECTION_PX} py={4} gap={3}>
-                                {uses.length > 0 && (
-                                    <Flex as="ul" aria-label={t('cultivars.usesLabel')} wrap="wrap" gap={2} listStyleType="none">
-                                        {uses.map((use) => (
-                                            <Box
-                                                as="li"
-                                                key={use}
-                                                px={3}
-                                                py={1}
-                                                borderRadius="control"
-                                                bg="secondaryContainer"
-                                                color="onSecondaryContainer"
-                                                textStyle="label"
-                                            >
-                                                {t(USE_LABELS[use])}
-                                            </Box>
-                                        ))}
-                                    </Flex>
-                                )}
-                                {cycleLine && <Text textStyle="body" color="muted">{cycleLine}</Text>}
-                            </Stack>
-                        )}
-
-                        {sections.map((section) => (
-                            <Box as="section" key={section.id} aria-label={t(section.title)} px={SECTION_PX} py={4}>
-                                <SectionHeader>{t(section.title)}</SectionHeader>
-                                <Stack gap={0} divideY="1px" divideColor="border">
-                                    {section.scales.map((key) => (
-                                        <ScaleRow key={key} label={t(SCALE_LABELS[key])} value={details[key]} />
-                                    ))}
-                                    {section.ranges.map((key) => (
-                                        <DetailRow
-                                            key={key}
-                                            label={t(RANGES[key].label)}
-                                            value={formatRange(details[key], t(RANGES[key].unit), locale, t)}
-                                        />
-                                    ))}
-                                </Stack>
-                                {section.id === 'cattle' && section.ranges.some((k) => k !== 'dm_yield_t_ha_year') && (
-                                    <Text textStyle="bodySm" color="muted" mt={2}>{t('cultivars.seasonalNote')}</Text>
-                                )}
-                            </Box>
-                        ))}
-
-                        {source && (
-                            <Box px={SECTION_PX} py={3}>
-                                <Text textStyle="bodySm" color="muted">{source}</Text>
-                            </Box>
-                        )}
-                    </Stack>
-                    {/* Fora da exportação: um link não funciona num PNG. */}
-                    {links.length > 0 && (
-                        <Stack px={SECTION_PX} pb={4} gap={1} align="flex-start">
-                            {links.map((link) => (
-                                <Link
-                                    key={link.url}
-                                    href={link.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    color="primary"
-                                    textStyle="label"
-                                    display="flex"
-                                    alignItems="center"
-                                    minH={12}
-                                >
-                                    <LinkLabel label={link.label} />
-                                </Link>
-                            ))}
-                        </Stack>
-                    )}
-                </>
-            )}
+            {body}
         </BottomSheet>
+    );
+}
+
+export function CultivarDetailsPane({ selectedCultivarId }: CultivarDetailsPaneProps) {
+    const { title, subtitle, actions, footer, body } = useDetailsParts(selectedCultivarId, 6);
+
+    return (
+        <Flex
+            as="section"
+            aria-label={title}
+            direction="column"
+            position="sticky"
+            top={SIDE_PANE_TOP}
+            // Altura fixa, não máxima: encolhendo a cada carregamento, o rodapé pularia a cada clique.
+            h={SIDE_PANE_MAX_HEIGHT}
+            bg="surface"
+            border="1px solid"
+            borderColor="border"
+            borderRadius="surface"
+            overflow="hidden"
+        >
+            <HStack justify="space-between" gap={3} px={6} py={3} borderBottom="1px solid" borderColor="border">
+                <Box minW={0}>
+                    <Text as="h2" textStyle="pageTitle" color="text" translate="no">{title}</Text>
+                    <Text textStyle="bodySm" color="muted">{subtitle}</Text>
+                </Box>
+                {actions}
+            </HStack>
+            {/* A key volta ao topo: a cultivar nova abria na altura em que a anterior parou. */}
+            <Box key={selectedCultivarId} flex="1" minH={0} overflowY="auto">{body}</Box>
+            <Box px={6} py={4} borderTop="1px solid" borderColor="border">{footer}</Box>
+        </Flex>
     );
 }

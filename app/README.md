@@ -236,6 +236,28 @@ erro de compilação. Confira em `dist/assets/`, nunca lendo o código.
 senão o Rollup o põe num chunk de vendor e a entrada arrasta esse chunk como
 eager.
 
+### Janelas largas
+
+Abaixo de `lg` (1024px) vale o layout de celular. A partir dali três telas mudam de
+forma, por `useBreakpointValue(..., { ssr: false })` e nunca por `display` em CSS:
+
+- **Calculadora**: formulário em grupos (`FormGroup`) à esquerda e um painel de
+  resultado fixo à direita. Antes do cálculo o painel mostra `ResultsEmpty`: as mesmas
+  linhas do resultado (`ResultMetrics`) com traços, a área já editável e o botão
+  Calcular, que fica fora do `<form>` e o aciona pelo atributo `form`.
+  Calcular não rola nem move o formulário.
+  Os dois painéis têm a mesma altura em todo estado, com as ações na base do
+  resultado; só uma janela mais baixa que o formulário encurta o painel.
+- **Cultivares**: lista e detalhe lado a lado (`CultivarDetailsPane`), sem dialog. A
+  cultivar do painel é derivada: a escolhida, senão a primeira visível na busca.
+- **Comparação**: indicadores e cultivares viram tabela (`ComparisonTable`), com o
+  nome no cabeçalho da coluna em vez de repetido em cada célula.
+
+Os painéis grudam em `SIDE_PANE_TOP` e rolam por dentro até `SIDE_PANE_MAX_HEIGHT`
+(`constants/layout.ts`). O rail começa pela Calculadora (`RAIL_ITEMS`); a barra do
+celular a mantém no meio. Em teste, `stubWideWindow` (`src/test/wideWindow.ts`)
+simula a janela larga; posição e rolagem só se provam no Chromium.
+
 ### Desfazer, não confirmar
 
 Toques destrutivos na calculadora (limpar o formulário, remover ou editar uma

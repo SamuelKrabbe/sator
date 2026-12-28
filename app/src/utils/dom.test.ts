@@ -20,6 +20,21 @@ describe('focusAndScrollIntoView', () => {
     expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' })
   })
 
+  // Sem teclado virtual não há resize: centralizar só fazia a página pular a cada clique.
+  it('moves the page only as far as needed when the pointer is a mouse', () => {
+    vi.useFakeTimers()
+    const original = window.matchMedia
+    window.matchMedia = ((query: string) => ({ matches: query === '(pointer: fine)' })) as typeof window.matchMedia
+    const field = document.body.appendChild(document.createElement('input'))
+    const scroll = vi.spyOn(field, 'scrollIntoView')
+
+    focusAndScrollIntoView(field)
+    vi.advanceTimersByTime(300)
+    window.matchMedia = original
+
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' })
+  })
+
   // O timer sobrevive ao teste que o armou. Sem o shim do setup ele lança de um Timeout
   // solto no runner mais lento do CI e mata o worker.
   it('leaves a scroll that fires after its field unmounted harmless', () => {

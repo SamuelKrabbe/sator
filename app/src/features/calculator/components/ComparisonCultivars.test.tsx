@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@/test/utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@/test/utils'
+import { stubWideWindow } from '@/test/wideWindow'
 import type { ComparisonEntry } from '@/features/calculator'
 import type { CultivarDetailsResponse } from '@/features/cultivars'
 import { dictionaries, interpolate, lookup, type DictKey } from '@/i18n'
@@ -76,5 +77,20 @@ describe('ComparisonCultivars', () => {
         renderPair(entry('Sem ficha'), entry('Outra'))
 
         expect(screen.queryByRole('region', { name: 'Cultivares' })).not.toBeInTheDocument()
+    })
+})
+
+describe('ComparisonCultivars on a desktop window', () => {
+    let restore = () => { }
+    beforeEach(() => { restore = stubWideWindow() })
+    afterEach(() => restore())
+
+    it('is a table with one column per cultivar and a dash for a missing value', () => {
+        renderPair(entry('Marandu'), entry('Brizantão'))
+
+        const table = screen.getByRole('table', { name: 'Cultivares' })
+        expect(within(table).getAllByRole('columnheader').slice(1).map((el) => el.textContent)).toEqual(['Marandu', 'Brizantão'])
+        const cells = within(screen.getByTestId('cultivar-row-drought_tolerance')).getAllByRole('cell')
+        expect(cells.map((el) => el.textContent)).toEqual(['Média/alta', '—'])
     })
 })

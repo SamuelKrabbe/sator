@@ -40,7 +40,7 @@ function result(overrides: Partial<Result> = {}): Result {
 }
 
 // A área agora fica na calculadora; isto faz o papel dela.
-function WithArea({ r, weightPerHectare, form = formState(), stale, onRecalculate }: { r: Result; weightPerHectare: string; form?: FormState; stale?: boolean; onRecalculate?: () => void }) {
+function WithArea({ r, weightPerHectare, form = formState(), stale, formId }: { r: Result; weightPerHectare: string; form?: FormState; stale?: boolean; formId?: string }) {
     const [areaInput, setAreaInput] = useState('')
     return (
         <SPVResult
@@ -53,7 +53,7 @@ function WithArea({ r, weightPerHectare, form = formState(), stale, onRecalculat
             onAddToComparison={vi.fn()}
             isComparisonFull={false}
             stale={stale}
-            onRecalculate={onRecalculate}
+            formId={formId}
         />
     )
 }
@@ -190,15 +190,20 @@ describe('SPVResult', () => {
 
 describe('SPVResult when the form changed after the calculation', () => {
     it('keeps the numbers in place, dimmed and out of reach, with a way to recalculate', async () => {
-        const onRecalculate = vi.fn()
-        render(<WithArea r={result()} weightPerHectare="15" stale onRecalculate={onRecalculate} />)
+        const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault())
+        render(
+            <>
+                <form id="calculator" onSubmit={onSubmit} />
+                <WithArea r={result()} weightPerHectare="15" stale formId="calculator" />
+            </>,
+        )
 
         expect(screen.getByTestId('stale-result-notice')).toHaveTextContent('Os dados mudaram')
         expect(screen.getByTestId('result-content')).toHaveAttribute('inert')
         expect(screen.getByText('100')).toBeInTheDocument()
 
         await userEvent.setup().click(screen.getByRole('button', { name: 'Recalcular' }))
-        expect(onRecalculate).toHaveBeenCalledTimes(1)
+        expect(onSubmit).toHaveBeenCalledTimes(1)
     })
 
     it('shows no notice on a current result', () => {

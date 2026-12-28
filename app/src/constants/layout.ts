@@ -23,3 +23,8 @@ export const HEADER_TOTAL_HEIGHT = {
   base: `calc(${HEADER_HEIGHT.base} + env(safe-area-inset-top))`,
   md: HEADER_TOTAL_HEIGHT_MD,
 };
+
+/** Painel lateral no desktop: gruda um respiro abaixo do cabeçalho e rola por dentro
+ * quando não cabe na janela. */
+export const SIDE_PANE_TOP = `calc(${HEADER_TOTAL_HEIGHT_MD} + 1rem)`;
+export const SIDE_PANE_MAX_HEIGHT = `calc(100dvh - ${HEADER_TOTAL_HEIGHT_MD} - 2rem)`;

@@ -1,9 +1,10 @@
-import { Box, Flex, Stack, Text } from '@chakra-ui/react'
+import { Box, Flex, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { useLanguage } from '@/i18n'
 import { useCachedCultivarDetails, useCultivars } from '@/features/cultivars'
 import { glanceRows, sourceLine } from '@/features/cultivars/components/detailsDisplay'
 import type { ComparisonEntry } from '@/features/calculator'
 import type { EntryLabel } from '../utils/entryLabel'
+import { ComparisonTable } from './ComparisonTable'
 
 interface ComparisonCultivarsProps {
     a: ComparisonEntry
@@ -17,6 +18,7 @@ interface ComparisonCultivarsProps {
  */
 export function ComparisonCultivars({ a, b, labels }: ComparisonCultivarsProps) {
     const { t, locale } = useLanguage()
+    const isWide = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false
     const { cultivars } = useCultivars()
     const idOf = (entry: ComparisonEntry) => cultivars.find((c) => c.name === entry.cultivarName)?.id
     const detailsA = useCachedCultivarDetails(idOf(a))
@@ -40,19 +42,34 @@ export function ComparisonCultivars({ a, b, labels }: ComparisonCultivarsProps) 
             <Text textStyle="sectionTitle" color="text">
                 {t('comparison.cultivarsTitle')}
             </Text>
-            <Stack gap={3}>
-                {rows.map((row) => (
-                    <Box key={row.key} data-testid={`cultivar-row-${row.key}`}>
-                        <Text textStyle="label" color="muted" mb={2}>
-                            {row.label}
-                        </Text>
-                        <Flex gap={2}>
-                            <GlanceValue name={nameOf(a)} value={row.a} />
-                            <GlanceValue name={nameOf(b)} value={row.b} />
-                        </Flex>
-                    </Box>
-                ))}
-            </Stack>
+            {isWide ? (
+                <ComparisonTable
+                    label={t('comparison.cultivarsTitle')}
+                    nameA={nameOf(a)}
+                    nameB={nameOf(b)}
+                    rows={rows.map((row) => ({
+                        key: row.key,
+                        testId: `cultivar-row-${row.key}`,
+                        label: row.label,
+                        a: row.a ?? '—',
+                        b: row.b ?? '—',
+                    }))}
+                />
+            ) : (
+                <Stack gap={3}>
+                    {rows.map((row) => (
+                        <Box key={row.key} data-testid={`cultivar-row-${row.key}`}>
+                            <Text textStyle="label" color="muted" mb={2}>
+                                {row.label}
+                            </Text>
+                            <Flex gap={2}>
+                                <GlanceValue name={nameOf(a)} value={row.a} />
+                                <GlanceValue name={nameOf(b)} value={row.b} />
+                            </Flex>
+                        </Box>
+                    ))}
+                </Stack>
+            )}
             {sources.map((line) => (
                 <Text key={line} textStyle="bodySm" color="muted">
                     {line}

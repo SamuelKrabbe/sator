@@ -10,6 +10,7 @@ import { formatCountValue, formatCurrency } from '@/utils/formatting'
 import { parseCalculatedNumber } from '@/utils/numbers'
 import { useLocation } from 'react-router-dom'
 import { act, screen, userEvent, waitFor, within, loginAs, acceptLegalTerms, renderApp } from '@/test/utils'
+import { stubWideWindow } from '@/test/wideWindow'
 declare const __APP_NAME__: string
 const BRAND_STORAGE_KEY = `@${__APP_NAME__.toLowerCase().replace(/\s+/g, '_')}:partner_brand`
 
@@ -565,7 +566,7 @@ describe('SPVCalculator flow', () => {
         expect(await screen.findByTestId('known-pms-input')).toBeInTheDocument()
     }, 15000)
 
-    it('adds the current result to the comparison and keeps the form filled', async () => {
+    it('adds the current result to the comparison and keeps the form and the result card', async () => {
         const user = userEvent.setup()
         await loginFillAndCalculate(user)
 
@@ -573,7 +574,20 @@ describe('SPVCalculator flow', () => {
 
         // O formulário mantém os valores para o usuário ajustar um e adicionar de novo.
         expect(await screen.findByDisplayValue(cultivar().name)).toBeInTheDocument()
-        expect(screen.queryByText(/resultados da análise/i)).not.toBeInTheDocument()
+        // Sumir com o card jogava o form para o lado no desktop, e os números seguem corretos.
+        expect(screen.getByText(/resultados da análise/i)).toBeInTheDocument()
+        expect(screen.queryByTestId('stale-result-notice')).not.toBeInTheDocument()
+    }, 15000)
+
+    it('refuses to add the same result to the comparison twice', async () => {
+        const user = userEvent.setup()
+        await loginFillAndCalculate(user)
+
+        await user.click(screen.getByRole('button', { name: /adicionar à comparação/i }))
+        await user.click(screen.getByRole('button', { name: /adicionar à comparação/i }))
+
+        expect(await screen.findByText(/este cálculo já está na comparação/i)).toBeInTheDocument()
+        expect(JSON.parse(sessionStorage.getItem('spv-calculator-comparisons') ?? '[]')).toHaveLength(1)
     }, 15000)
 
     it('clears every field when Clear form is pressed', async () => {
@@ -1239,3 +1253,154 @@ describe('SPVCalculator reverse calculation', () => {
     }, 15000)
 })
 
+describe('SPVCalculator on a desktop window', () => {
+    let restoreWindow: () => void
+    let scrollIntoView: MockInstance<Element['scrollIntoView']>
+
+    const readyForm = (overrides: Partial<FormState> = {}): FormState => ({
+        cultivarName: cultivar().name,
+        cultivarStandard: 'other',
+        customPMS: '200',
+        plantationMethod: 'throw',
+        plantationLineSpacing: '',
+        purityPoint: '98',
+        viability: '90',
+        germination: '85',
+        weightPerHectare: '15',
+        pricePerKg: '25',
+        quantityMode: 'weight',
+        plantTarget: '',
+        ...overrides,
+    })
+
+    beforeEach(() => {
+        restoreWindow = stubWideWindow()
+        scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
+        acceptLegalTerms()
+        localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify(brand()))
+        sessionStorage.setItem('spv-calculator-form', JSON.stringify(readyForm()))
+    })
+
+    afterEach(() => {
+        scrollIntoView.mockRestore()
+        restoreWindow()
+    })
+
+    const pane = () => screen.findByRole('region', { name: 'Resultados da análise' })
+
+    // Calcular nada faz até a lista chegar; uma opção na lista é o sinal de que chegou.
+    async function openReady() {
+        renderApp('/')
+        const user = userEvent.setup()
+        await user.click(await screen.findByDisplayValue(cultivar().name))
+        await screen.findByRole('option', { name: cultivar().name })
+        await user.keyboard('{Escape}')
+        return user
+    }
+
+    it('groups the form in the order a lot is described', async () => {
+        renderApp('/')
+
+        await pane()
+        expect(screen.getAllByRole('group', { name: /^(Produto|Lote|Plantio)$/ })
+            .map((group) => within(group).getByRole('heading').textContent)).toEqual(['Produto', 'Lote', 'Plantio'])
+        const lot = screen.getByRole('group', { name: 'Lote' })
+        expect(within(lot).getAllByRole('textbox')).toHaveLength(3)
+        expect(within(screen.getByRole('group', { name: 'Plantio' })).getByLabelText('kg por hectare')).toBeInTheDocument()
+    }, 15000)
+
+    it('holds the results pane, and Calculate in it, before the first calculation', async () => {
+        renderApp('/')
+
+        const results = await pane()
+        expect(within(results).getByRole('button', { name: 'Calcular resultados' })).toBeInTheDocument()
+        expect(screen.getAllByRole('button', { name: 'Calcular resultados' })).toHaveLength(1)
+    }, 15000)
+
+    it('shows the shape of the result before there is one, and keeps the area typed into it', async () => {
+        const user = await openReady()
+
+        const results = within(await pane())
+        const labels = ['Sementes puras viáveis / m²', 'Plantas estabelecidas / m²', 'Investimento / ha']
+        labels.forEach((label) => expect(results.getByText(label)).toBeInTheDocument())
+        expect(results.getAllByText('—')).toHaveLength(3)
+
+        await user.type(results.getByLabelText('Área (ha)'), '100')
+        await user.click(results.getByRole('button', { name: 'Calcular resultados' }))
+
+        expect(await results.findByText('Total de sementes')).toBeInTheDocument()
+        expect(results.queryByText('—')).not.toBeInTheDocument()
+        labels.forEach((label) => expect(results.getByText(label)).toBeInTheDocument())
+        expect(results.getByLabelText('Área (ha)')).toHaveValue('100')
+    }, 15000)
+
+    it('clears an area typed into an otherwise untouched form', async () => {
+        const user = userEvent.setup()
+        sessionStorage.clear()
+        renderApp('/')
+        const area = within(await pane()).getByLabelText('Área (ha)')
+
+        await user.type(area, '100')
+        await user.click(screen.getByRole('button', { name: 'Limpar formulário' }))
+
+        await waitFor(() => expect(area).toHaveValue(''))
+    }, 15000)
+
+    it('keeps the pane title a heading once there is a result', async () => {
+        const user = await openReady()
+        await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
+
+        const results = within(await pane())
+        await results.findByRole('button', { name: /Adicionar à comparação/ })
+        expect(results.getByRole('heading', { name: 'Resultados da análise' })).toBeInTheDocument()
+    }, 15000)
+
+    it('names the quantity mode in the row it shares with the planting method', async () => {
+        renderApp('/')
+
+        await pane()
+        expect(within(screen.getByRole('group', { name: 'Plantio' })).getByText('Como informar a quantidade')).toBeInTheDocument()
+    }, 15000)
+
+    it('calculates from the pane without moving the page, and still announces the result', async () => {
+        const user = await openReady()
+        scrollIntoView.mockClear()
+
+        await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
+
+        expect(await screen.findByTestId('result-content')).toBeInTheDocument()
+        expect(within(await pane()).getByTestId('result-content')).toBeInTheDocument()
+        await waitFor(() => expect(screen.getAllByRole('status').map((el) => el.textContent))
+            .toContainEqual(expect.stringMatching(/^Resultado calculado\./)))
+        expect(scrollIntoView.mock.contexts).not.toContain(await pane())
+    }, 15000)
+
+    // O Enter do último campo envia pelo botão dono do form; o user-event só procura botões
+    // dentro dele, então o Enter em si é verificado no Chromium.
+    it('keeps the pane button as the submit button of the form, calculating and recalculating', async () => {
+        const user = await openReady()
+        const form = screen.getByLabelText(/Preço por kg/).closest('form')
+        const calculate = screen.getByRole<HTMLButtonElement>('button', { name: 'Calcular resultados' })
+        expect(calculate.form).toBe(form)
+        await user.click(calculate)
+        await screen.findByTestId('result-content')
+
+        await user.type(screen.getByLabelText(/Preço por kg/), '9')
+        const recalculate = await screen.findByRole<HTMLButtonElement>('button', { name: 'Recalcular' })
+        expect(recalculate.form).toBe(form)
+        await user.click(recalculate)
+
+        await waitFor(() => expect(screen.queryByTestId('stale-result-notice')).not.toBeInTheDocument())
+    }, 15000)
+
+    it('goes back to the empty pane when the form is cleared', async () => {
+        const user = await openReady()
+        await user.click(screen.getByRole('button', { name: 'Calcular resultados' }))
+        await screen.findByTestId('result-content')
+
+        await user.click(screen.getByRole('button', { name: 'Limpar formulário' }))
+
+        await waitFor(() => expect(screen.queryByTestId('result-content')).not.toBeInTheDocument())
+        expect(within(await pane()).getByRole('button', { name: 'Calcular resultados' })).toBeInTheDocument()
+    }, 15000)
+})

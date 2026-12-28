@@ -21,3 +21,10 @@ export const NAV_ITEMS: NavItem[] = [
     { labelKey: "nav.calculator", path: "/", icon: MdOutlineCalculate, iconActive: MdCalculate },
     { labelKey: "nav.cultivars", path: "/cultivars", icon: MdOutlineGrass, iconActive: MdGrass },
 ];
+
+// O rail se lê de cima para baixo e não tem polegar a favorecer: ali o destino principal
+// vem primeiro.
+export const RAIL_ITEMS: NavItem[] = [
+    ...NAV_ITEMS.filter((item) => item.path === "/"),
+    ...NAV_ITEMS.filter((item) => item.path !== "/"),
+];

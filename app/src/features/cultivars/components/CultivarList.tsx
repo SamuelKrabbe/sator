@@ -1,4 +1,4 @@
-import { Box, Card, Flex, Icon, Stack, Text } from '@chakra-ui/react'
+import { Box, Card, Flex, Grid, Icon, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { useState, lazy, type KeyboardEvent, memo, useCallback, useEffect, useMemo, Suspense } from 'react'
 import { MdGrass, MdList, MdSearchOff } from "react-icons/md";
 import { useLanguage } from '@/i18n'
@@ -10,11 +10,10 @@ import { density } from '@/theme/density'
 
 // Por caminho: o barrel está no bundle principal, então importá-lo aqui resolvia para
 // código já carregado e a divisão nunca acontecia.
-const importCultivarDetails = () =>
-  import('./CultivarDetails')
-  .then(module => ({ default: module.CultivarDetails }));
+const importDetailsModule = () => import('./CultivarDetails')
 
-const CultivarDetails = lazy(importCultivarDetails);
+const CultivarDetails = lazy(() => importDetailsModule().then((m) => ({ default: m.CultivarDetails })))
+const CultivarDetailsPane = lazy(() => importDetailsModule().then((m) => ({ default: m.CultivarDetailsPane })))
 
 // Vendedores digitam sem acento no teclado do celular: "marandu" precisa achar "Marandú".
 function foldForSearch(value: string): string {
@@ -28,6 +27,9 @@ export function CultivarList() {
     const [selectedCultivarId, setSelectedCultivarId] = useState<string | null>(null)
     const [isOpen, setIsOpen] = useState(false)
     const [search, setSearch] = useState('')
+    // Lista e detalhe lado a lado (M3 list-detail): numa janela larga, o dialog cobria a
+    // lista que o vendedor ainda estava percorrendo.
+    const isTwoPane = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false
 
     const isFiltering = search.trim() !== ''
     const visibleCultivars = useMemo(() => {
@@ -42,13 +44,49 @@ export function CultivarList() {
     // Aquece o chunk assim que a lista monta, para o primeiro clique num card não travar
     // a animação de abertura do drawer num ida e volta de rede e eval.
     useEffect(() => {
-        void importCultivarDetails();
+        void importDetailsModule();
     }, [])
 
     const handleCultivarClick = useCallback((cultivarId: string) => {
         setSelectedCultivarId(cultivarId)
-        setIsOpen(true)
-    }, [])
+        // No desktop o painel já está à vista; aberto aqui, o dialog surgiria sozinho
+        // quando a janela encolhesse.
+        if (!isTwoPane) setIsOpen(true)
+    }, [isTwoPane])
+
+    // Derivado e não gravado: o painel nunca fica vazio, e uma sincronização que remova a
+    // cultivar escolhida cai na primeira da lista.
+    const picked = cultivars.find((c) => c.id === selectedCultivarId)
+    const paneCultivarId = (picked ?? visibleCultivars[0] ?? cultivars[0])?.id ?? null
+
+    const list = (
+        <>
+            <Stack gap={3} mb={4}>
+                <SearchBar value={search} onChange={setSearch} placeholder={t('cultivars.searchPlaceholder')} />
+                <Text textStyle="label" color="primary">
+                    {isFiltering
+                        ? t('cultivars.countFiltered', { shown: visibleCultivars.length, total: cultivarsCount })
+                        : `${cultivarsCount} ${cultivarsCount === 1 ? t('cultivars.cultivarAvailable') : t('cultivars.cultivarsAvailable')}`}
+                </Text>
+            </Stack>
+            {visibleCultivars.length === 0 ? (
+                <EmptyState icon={MdSearchOff} title={t('cultivars.noMatchTitle')} description={t('cultivars.noMatchBody')} />
+            ) : (
+                <Flex wrap="wrap" justify={isTwoPane ? 'flex-start' : 'center'} gap={3}>
+                    {visibleCultivars.map((cultivar) => (
+                        <CultivarCard
+                            key={cultivar.id}
+                            cultivar={cultivar}
+                            standards={standards}
+                            onSelect={handleCultivarClick}
+                            isCurrent={isTwoPane && cultivar.id === paneCultivarId}
+                            opensDetails={!isTwoPane}
+                        />
+                    ))}
+                </Flex>
+            )}
+        </>
+    )
 
     return (
         <>
@@ -61,34 +99,19 @@ export function CultivarList() {
                     <LoadingState rows={6} rowHeight={density.row} columns={["100%"]} />
                 ) : cultivarsCount === 0 ? (
                     <EmptyState icon={MdGrass} title={t('cultivars.emptyTitle')} description={t('cultivars.emptyBody')} />
+                ) : !isTwoPane ? (
+                    list
                 ) : (
-                    <>
-                        <Stack gap={3} mb={4}>
-                            <SearchBar value={search} onChange={setSearch} placeholder={t('cultivars.searchPlaceholder')} />
-                            <Text textStyle="label" color="primary">
-                                {isFiltering
-                                    ? t('cultivars.countFiltered', { shown: visibleCultivars.length, total: cultivarsCount })
-                                    : `${cultivarsCount} ${cultivarsCount === 1 ? t('cultivars.cultivarAvailable') : t('cultivars.cultivarsAvailable')}`}
-                            </Text>
-                        </Stack>
-                        {visibleCultivars.length === 0 ? (
-                            <EmptyState icon={MdSearchOff} title={t('cultivars.noMatchTitle')} description={t('cultivars.noMatchBody')} />
-                        ) : (
-                            <Flex wrap="wrap" justify="center" gap={3}>
-                                {visibleCultivars.map((cultivar) => (
-                                    <CultivarCard
-                                        key={cultivar.id}
-                                        cultivar={cultivar}
-                                        standards={standards}
-                                        onSelect={handleCultivarClick}
-                                    />
-                                ))}
-                            </Flex>
-                        )}
-                    </>
+                    <Grid templateColumns={{ lg: 'minmax(0, 1fr) 400px', xl: 'minmax(0, 1fr) 480px' }} gap={6} alignItems="start">
+                        <Box minW={0}>{list}</Box>
+                        <Suspense fallback={null}>
+                            <CultivarDetailsPane selectedCultivarId={paneCultivarId} />
+                        </Suspense>
+                    </Grid>
                 )}
             </Box>
 
+            {!isTwoPane && (
                 <Suspense fallback={null}>
                     <CultivarDetails
                         selectedCultivarId={selectedCultivarId}
@@ -96,6 +119,7 @@ export function CultivarList() {
                         onOpenChange={setIsOpen}
                     />
                 </Suspense>
+            )}
         </>
     )
 }
@@ -106,6 +130,8 @@ interface CultivarCardProps {
     // O id sobe em vez de uma closure descer: uma arrow por card é uma identidade nova
     // a cada render e anula o memo.
     onSelect: (cultivarId: string) => void
+    isCurrent: boolean
+    opensDetails: boolean
 }
 
 // Nomes de padrão são dados do usuário, nunca passam por t(). Um padrão sem PMS para
@@ -115,7 +141,7 @@ function formatStandardPms(value: number | undefined, locale: string): string {
     return toDisplayFormat(value, locale, 1, 1)
 }
 
-const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect }: CultivarCardProps) {
+const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect, isCurrent, opensDetails }: CultivarCardProps) {
     const { t, locale } = useLanguage();
     const handleClick = useCallback(() => onSelect(cultivar.id), [onSelect, cultivar.id]);
     // div com role=button não tem ativação nativa por teclado; preventDefault no Espaço evita rolar a página.
@@ -129,11 +155,13 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect 
         <Card.Root
             role="button"
             tabIndex={0}
-            width={{ base: '100%', md: 'calc(50% - 6px)', xl: 'calc(33.333% - 8px)' }}
+            aria-current={isCurrent ? 'true' : undefined}
+            // Uma coluna no lg: ali o painel de detalhes já leva 400px da janela.
+            width={{ base: '100%', md: 'calc(50% - 6px)', lg: '100%', xl: 'calc(50% - 6px)' }}
             borderRadius="surface"
-            bg="surface"
+            bg={isCurrent ? 'secondaryContainer' : 'surface'}
             border="1px solid"
-            borderColor="border"
+            borderColor={isCurrent ? 'primary' : 'border'}
             cursor="pointer"
             transition="all 0.15s ease"
             _hover={{ borderColor: "primary", boxShadow: "popover" }}
@@ -150,12 +178,14 @@ const CultivarCard = memo(function CultivarCard({ cultivar, standards, onSelect 
                       <Text textStyle="cardTitle" color="text" translate="no">
                           {cultivar.name}
                       </Text>
-                      <Stack direction="row" align="center" gap={1} color="primary">
-                          <Icon as={MdList} boxSize={density.icon} />
-                          <Text textStyle="label">
-                              {t('cultivars.details')}
-                          </Text>
-                      </Stack>
+                      {opensDetails && (
+                          <Stack direction="row" align="center" gap={1} color="primary">
+                              <Icon as={MdList} boxSize={density.icon} />
+                              <Text textStyle="label">
+                                  {t('cultivars.details')}
+                              </Text>
+                          </Stack>
+                      )}
                     </Stack>
 
                     {standards.length > 0 && (

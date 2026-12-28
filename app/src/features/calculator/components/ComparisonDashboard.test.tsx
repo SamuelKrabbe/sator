@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect } from 'vitest'
 // O render() de @/test/utils já envolve Provider (Chakra) e LanguageProvider;
 // envolver de novo montaria dois dicionários.
-import { render, screen } from '@/test/utils'
+import { render, screen, within } from '@/test/utils'
+import { stubWideWindow } from '@/test/wideWindow'
 import { computeComparisonMetrics } from '../utils/comparisonMetrics'
 import { ComparisonDashboard } from './ComparisonDashboard'
 import type { ComparisonEntry } from '@/features/calculator'
@@ -114,5 +115,30 @@ describe('ComparisonDashboard', () => {
         )
 
         expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+    })
+})
+
+describe('ComparisonDashboard on a desktop window', () => {
+    let restore = () => { }
+    beforeEach(() => { restore = stubWideWindow() })
+    afterEach(() => restore())
+
+    it('is a table: one row per indicator, one column per calculation', () => {
+        renderDashboard(
+            entry({ id: 'Marandu', weightPerHectare: '4', pricePerKg: '30' }),
+            entry({ id: 'Mombaça', weightPerHectare: '4', pricePerKg: '30', germination: '50' }),
+        )
+
+        const table = screen.getByRole('table', { name: 'Indicadores' })
+        expect(within(table).getByRole('columnheader', { name: 'Marandu' })).toBeInTheDocument()
+        expect(within(table).getByRole('columnheader', { name: 'Mombaça' })).toBeInTheDocument()
+
+        const row = within(table).getByRole('row', { name: /^Plantas estabelecidas por hectare/ })
+        const [a, b] = within(row).getAllByRole('cell')
+        expect(a).toHaveTextContent('melhor')
+        expect(b).not.toHaveTextContent('melhor')
+        // O nome já está no cabeçalho da coluna; repetido por linha era o ruído a tirar.
+        expect(row).not.toHaveTextContent('Marandu')
+        expect(screen.getByTestId('indicator-costPerThousandPlants')).toHaveTextContent('R$ 15,00/kg')
     })
 })

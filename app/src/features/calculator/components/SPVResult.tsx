@@ -2,21 +2,16 @@ import { Box, Button, Stack, Text, useBreakpointValue } from '@chakra-ui/react'
 import { motion } from 'motion/react'
 import { lazy, Suspense } from 'react'
 import { MdNotes } from 'react-icons/md'
-import { formatCountValue, formatCurrency, formatMass, formatValue } from '@/utils/formatting'
-import { parseCalculatedNumber } from '@/utils/numbers'
+import { formatValue } from '@/utils/formatting'
 import { useLanguage } from '@/i18n'
 import { springs } from '@/theme/springs'
-import { MetricRow } from '@/components/common'
 import { useRecordNegotiation } from '@/features/negotiations'
 import { shareOrCopyText } from '@/lib/share'
-import {
-  type FormState,
-  type Result,
-  NumericField
-} from '@/features/calculator'
+import type { FormState, Result } from '@/features/calculator'
 import type { StandardWithPms } from '@/features/standards'
 import { computeAreaResult } from '../utils/areaResult'
 import { buildResultShareText } from '../utils/shareText'
+import { ResultMetrics } from './ResultMetrics'
 
 import type { ClientData } from './GeneratePDFDialog';
 
@@ -26,6 +21,10 @@ const GeneratePdfDialog = lazy(() =>
   import("./GeneratePDFDialog")
   .then(module => ({ default: module.GeneratePdfDialog }))
 );
+
+// No painel do desktop o card ocupa a altura toda e as ações ficam na base dele.
+const paneStyle = { display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 } as const
+const paneContentStyle = { display: 'flex', flexDirection: 'column', flex: '1 0 auto' } as const
 
 // motion.create(Box) colide com a prop transition do próprio Chakra, então uma motion.div
 // o envolve. No mobile sobe na mola espacial; no desktop só aparece em fade.
@@ -67,16 +66,15 @@ interface SPVResultDisplayProps {
     isComparisonFull: boolean;
     /** O form mudou depois deste cálculo: os números ficam à vista, esmaecidos e sem ação. */
     stale?: boolean;
-    onRecalculate?: () => void;
+    /** O form que Recalcular envia: no desktop este é o único botão de envio, e o Enter depende dele. */
+    formId?: string;
 }
 
-export function SPVResult({ result, formState, weightPerHectare, areaInput, onAreaChange, standards, onPdfDelivered, onAddToComparison, isComparisonFull, stale = false, onRecalculate }: SPVResultDisplayProps) {
+export function SPVResult({ result, formState, weightPerHectare, areaInput, onAreaChange, standards, onPdfDelivered, onAddToComparison, isComparisonFull, stale = false, formId }: SPVResultDisplayProps) {
     const { t, locale, language } = useLanguage()
     const isThrow = formState.plantationMethod === 'throw'
-    const unit = isThrow ? t('calculator.unitM2') : t('calculator.unitLinearM')
-    // No lg+ o resultado é uma coluna lateral sticky ao lado do form: ali só fade, sem
-    // subida nem deslocamento de layout.
-    const isSideColumn = useBreakpointValue({ base: false, lg: true }) ?? false
+    // No lg+ o resultado é um painel sticky ao lado do form: ali só fade, sem subida.
+    const isSideColumn = useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false
 
     const currentAreaResult = computeAreaResult(areaInput, weightPerHectare, result.investmentPerHectare, language)
     const recordNegotiation = useRecordNegotiation()
@@ -102,12 +100,9 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
         })
     }
 
-    // Sementes puras viáveis por unidade é a base do argumento da comparação: uma métrica
-    // de destaque por tela.
-    const headlineValue = isThrow ? result.pureAndViableSeedsPerM2 : result.pureAndViableSeedsPerLinearM
-
     return (
         <motion.div
+            style={isSideColumn ? paneStyle : undefined}
             initial={{ opacity: 0, y: isSideColumn ? 0 : 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={isSideColumn ? entryTransitionDesktop : entryTransitionMobile}
@@ -119,12 +114,15 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                 borderColor="border"
                 borderRadius="surface"
                 overflow="hidden"
-                height={{ lg: 'fit-content' }}
-                position={{ lg: 'sticky' }}
-                top={{ lg: 4 }}
-                p={4}
+                // Um painel sticky mais alto que a janela esconderia o PDF até o fim da página.
+                overflowY={{ lg: 'auto' }}
+                display={{ lg: 'flex' }}
+                flexDirection={{ lg: 'column' }}
+                flex={{ lg: '1 1 auto' }}
+                minH={{ lg: 0 }}
+                p={{ base: 4, xl: 6 }}
             >
-                <Text textStyle="cardTitle" color="text" mb={4}>
+                <Text as="h2" textStyle="cardTitle" color="text" mb={4}>
                     {t('calculator.resultsTitle')}
                 </Text>
 
@@ -140,6 +138,8 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                     >
                         <Text textStyle="body">{t('calculator.staleResult')}</Text>
                         <Button
+                            type="submit"
+                            form={formId}
                             size="md"
                             minH={12}
                             width="full"
@@ -148,7 +148,6 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                             fontWeight="semibold"
                             borderRadius="control"
                             _active={{ bg: 'primary.active' }}
-                            onClick={onRecalculate}
                         >
                             {t('calculator.recalculate')}
                         </Button>
@@ -159,6 +158,7 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                     entregaria um cálculo que o form já não diz. */}
                 <motion.div
                     data-testid="result-content"
+                    style={isSideColumn ? paneContentStyle : undefined}
                     inert={stale}
                     animate={{ opacity: stale ? 0.38 : 1 }}
                     transition={entryTransitionDesktop}
@@ -172,59 +172,18 @@ export function SPVResult({ result, formState, weightPerHectare, areaInput, onAr
                         </Box>
                     )}
 
-                    <Stack gap={3}>
-                        <MetricRow
-                            label={t('calculator.pureSeedsPerUnit', { unit })}
-                            value={formatCountValue(parseCalculatedNumber(headlineValue), locale)}
-                            emphasis
+                    <Stack gap={3} flex={{ lg: '1' }}>
+                        <ResultMetrics
+                            isThrow={isThrow}
+                            result={result}
+                            areaInput={areaInput}
+                            onAreaChange={onAreaChange}
+                            areaResult={currentAreaResult}
                         />
-                        <MetricRow
-                            label={t('calculator.establishedPlantsPerUnit', { unit })}
-                            value={formatCountValue(
-                                parseCalculatedNumber(isThrow ? result.establishedPlantsPerM2 : result.establishedPlantsPerLinearM),
-                                locale,
-                            )}
-                        />
-                        <Box pt={3} borderTop="1px solid" borderColor="border">
-                            <MetricRow
-                                label={t('calculator.totalInvestmentPerHa')}
-                                value={formatCurrency(parseCalculatedNumber(result.investmentPerHectare), language)}
-                            />
-                        </Box>
-
-                        <Box pt={3} borderTop="1px solid" borderColor="border">
-                            <Text textStyle="label" color="muted" mb={3}>
-                                {t('calculator.calculateForArea')}
-                            </Text>
-                            <Box mb={3}>
-                                <NumericField
-                                    label={t('calculator.areaLabel')}
-                                    placeholder={t('calculator.valuePlaceholder')}
-                                    value={areaInput}
-                                    onChange={onAreaChange}
-                                    unit="ha"
-                                    onEnter="blur"
-                                />
-                            </Box>
-
-                            {currentAreaResult && (
-                                <Stack gap={2}>
-                                    <MetricRow
-                                        label={t('calculator.totalSeeds')}
-                                        value={formatMass(currentAreaResult.totalSeeds, locale)}
-                                        unit="kg"
-                                    />
-                                    <MetricRow
-                                        label={t('calculator.totalInvestment')}
-                                        value={formatCurrency(currentAreaResult.totalInvestment, language)}
-                                    />
-                                </Stack>
-                            )}
-                        </Box>
 
                         {/* Empilhado em toda largura, ação principal (PDF) por último: no desktop o card
                             também é coluna lateral estreita, onde um breakpoint de viewport espremia três numa linha. */}
-                        <Stack direction="column" gap={2} pt={3} borderTop="1px solid" borderColor="border">
+                        <Stack direction="column" gap={2} pt={3} mt={{ lg: 'auto' }} borderTop="1px solid" borderColor="border">
                             <Pressable flex="1">
                                 {/* Tonal, não outline: ao lado do botão sólido de PDF, um outline parecia
                                     desabilitado. */}

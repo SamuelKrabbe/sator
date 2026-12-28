@@ -1,4 +1,5 @@
 import { useCallback, useRef } from 'react'
+import { sameForm } from '@/features/calculator/utils/formState'
 import type { FormState, Result } from '@/features/calculator/types/spvCalculator'
 import { removeSession, writeSession } from '@/lib/sessionStore'
 import { listHistory, putHistory } from '../storage/historyStorage'
@@ -94,15 +95,17 @@ export function useHistorySession(brandId: string | undefined) {
     enqueue(async () => setSession(null))
   }, [enqueue, setSession])
 
-  // Um PDF entregue é um fato sobre o que o cliente recebeu; o snapshot só importa se a sessão
-  // já tinha terminado (entrada restaurada), e mesmo assim a entrega é registrada.
+  // Um PDF entregue é um fato sobre o que o cliente recebeu, então é registrado mesmo com a
+  // sessão já encerrada.
   const freeze = useCallback((client: DeliveredClient, snapshot: HistorySnapshot | null) => {
     if (!brandId) return
     enqueue(async () => {
       const entries = await listHistory(brandId)
-      const open = entries
-        .filter((entry) => !isComparisonHistory(entry))
-        .find((entry) => entry.id === sessionId.current && isOpen(entry))
+      const openEntries = entries.filter((entry) => !isComparisonHistory(entry)).filter(isOpen)
+      // Adicionar à comparação encerra a sessão com o resultado à vista; sem casar pelo form,
+      // o PDF dele viraria uma segunda linha do mesmo cálculo.
+      const open = openEntries.find((entry) => entry.id === sessionId.current)
+        ?? openEntries.find((entry) => snapshot !== null && sameForm(entry.form, snapshot.form))
       // O snapshot é o que o PDF imprimiu, então vence uma linha de sessão que pode estar defasada.
       const base: CalculationHistoryEntry | null = snapshot
         ? {

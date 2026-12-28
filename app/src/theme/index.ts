@@ -2,6 +2,7 @@ import { createSystem, defaultConfig, defineConfig } from "@chakra-ui/react"
 import { breakpoints, tokens, textStyles } from "./tokens"
 import { semanticTokens } from "./semantic"
 import { slotRecipes } from "./recipes"
+import { SIDE_PANE_TOP } from "@/constants/layout"
 
 const config = defineConfig({
   globalCss: {
@@ -14,6 +15,10 @@ const config = defineConfig({
       // O Chrome no Android toma um arrasto para baixo no topo como pull-to-refresh, o que
       // roubava o gesto de fechar o sheet num aparelho real. O DevTools nunca reproduz isso.
       overscrollBehaviorY: "none",
+    },
+    // O foco rola um campo até a borda da caixa, onde o cabeçalho sticky o cobriria.
+    body: {
+      scrollPaddingTop: { md: SIDE_PANE_TOP },
     },
     "#root": {
       // Gutters são do Container de cada rota; aqui duplicavam o padding de toda tela.

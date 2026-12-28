@@ -11,8 +11,10 @@ export function scrollPageToTop(behavior: ScrollBehavior = 'smooth'): void {
 // scrollIntoView tem de rodar depois desse resize, não na hora.
 export function focusAndScrollIntoView(el: HTMLElement): void {
   el.focus()
+  // Com mouse não há teclado virtual a desviar, e centralizar pulava a página a cada clique.
+  const block = window.matchMedia('(pointer: fine)').matches ? 'nearest' : 'center'
   setTimeout(() => {
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    el.scrollIntoView({ block, behavior: 'smooth' })
   }, 300)
 }
 

@@ -110,8 +110,7 @@ describe('useSPVCalculator comparisons', () => {
     expect(result.current.comparisons[0].standardName).toBe('Podium')
     // O form sobrevive para o usuário ajustar um campo e adicionar de novo.
     expect(result.current.form.cultivarName).toBe('Marandu')
-    // O resultado é limpo, forçando um novo Calculate antes de adicionar de novo.
-    expect(result.current.result).toBeNull()
+    expect(result.current.result).toEqual(result.current.comparisons[0].result)
   })
 
   it('removeComparison removes only the targeted entry', () => {
@@ -659,6 +658,21 @@ describe('useSPVCalculator history', () => {
     const [entry] = await stored()
     expect(entry).toMatchObject({ clientName: 'Ana', form: { pricePerKg: '30' } })
     expect(entry.farmName).toBeUndefined()
+  })
+
+  it("a PDF delivered after an 'added' comparison freezes the calculation's own entry", async () => {
+    const { result } = renderHook(() => useSPVCalculator())
+    await calculateWith(result, filled())
+    act(() => { result.current.addToComparison() })
+
+    const frozen = nextWrite()
+    act(() => { result.current.freezeHistory({ clientName: 'Ana', farmName: '' }) })
+    await frozen
+
+    const entries = await stored()
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({ clientName: 'Ana', form: { pricePerKg: '30' } })
+    expect(entries[0].frozenAt).toBeDefined()
   })
 
   it('a pinned session entry is left as pinned, and the delivery becomes its own frozen entry', async () => {

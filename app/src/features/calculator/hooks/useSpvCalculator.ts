@@ -210,9 +210,7 @@ export function useSPVCalculator() {
     });
     // Uma adição recusada não pode custar ao usuário o cálculo que ele acabou de fazer.
     if (added !== 'added') return added;
-    // Mesmo efeito de editar qualquer campo: o usuário precisa calcular de novo antes de
-    // adicionar, o que impede adicionar duas vezes a mesma entrada por engano.
-    setResult(null);
+    // O resultado fica: os números seguem corretos, e addComparison já recusa a mesma entrada.
     flushAreaPatch();
     history.end();
     return 'added';
