@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Um passo por camada, para a falha nomear a camada que divergiu. Cada um roda
       # mesmo se um anterior falhou, então uma execução só reporta tudo.
@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Uma implementação do update em duas árvores: custou dois defeitos em aparelho
       # real, e o admin/ já rodou uma cópia velha cujo botão não fazia nada.
@@ -66,7 +66,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Um throttle, duas árvores. A janela dele impede que uma edição em massa custe
       # um refetch e uma regravação do cache por linha em cada aparelho conectado.
@@ -78,7 +78,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # O arrastar-para-fechar levou várias rodadas em Android real; a sheet de conta
       # tem um formato só nos dois apps, então os dois levam esta mesma cópia.
@@ -107,7 +107,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Seis famílias de ícones já conviveram, traço aberto do Lucide ao lado do
       # preenchimento do Material. Ninguém reporta essa mistura, mas todos a sentem.
